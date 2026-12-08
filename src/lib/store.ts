@@ -1,0 +1,175 @@
+import { useSyncExternalStore } from 'react'
+import type { AppState, BodyEntry, Exercise, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import { BY_ID } from '../data/exercises'
+import type { Generated } from './generator'
+import { paramsFor, roleOf } from './goals'
+import { effectiveProfile } from './kit'
+import { prescribe } from './progression'
+import { doneSets } from './stats'
+import { todayISO } from './units'
+
+const KEY = 'workstep-v1'
+const empty: AppState = { profile: null, history: [], current: null, cursor: 0 }
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return empty
+    const s = JSON.parse(raw) as AppState
+    if (!Array.isArray(s.history)) return empty
+    return { ...empty, ...s }
+  } catch { return empty }
+}
+
+let state: AppState = load()
+if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo')) {
+  import('./demo').then(m => { set(m.demoState(new URLSearchParams(location.search).get('demo') === 'session')) })
+}
+const listeners = new Set<() => void>()
+function set(next: AppState, stamp = true) {
+  state = stamp ? { ...next, updatedAt: Date.now() } : next
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage full or blocked: keep in memory */ }
+  listeners.forEach(l => l())
+}
+export const getState = () => state
+export const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }
+/** Replace local data with a newer cloud copy without re-stamping it. An open workout stays local. */
+export function applyRemote(remote: AppState) { set({ ...empty, ...remote, current: state.current }, false) }
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, getState)
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10)
+
+export const actions = {
+  saveProfile(p: Profile) {
+    const slotsChanged = state.profile && state.profile.daysPerWeek !== p.daysPerWeek
+    set({ ...state, profile: p, cursor: slotsChanged || !state.profile ? 0 : state.cursor })
+  },
+  patchProfile(patch: Partial<Profile>) {
+    if (!state.profile) return
+    actions.saveProfile({ ...state.profile, ...patch })
+  },
+  setPref(id: string, v: 'more' | 'less' | null) {
+    if (!state.profile) return
+    const prefs = { ...state.profile.prefs }
+    if (v) prefs[id] = v; else delete prefs[id]
+    set({ ...state, profile: { ...state.profile, prefs } })
+  },
+  toggleExclusion(id: string) {
+    if (!state.profile) return
+    const ex = state.profile.exclusions
+    set({ ...state, profile: { ...state.profile, exclusions: ex.includes(id) ? ex.filter(x => x !== id) : [...ex, id] } })
+  },
+  setToday(minutes: number, setup: Setup) {
+    set({ ...state, todayMinutes: { date: todayISO(), minutes, setup } })
+  },
+  skipDay() { set({ ...state, cursor: state.cursor + 1 }) },
+
+  start(g: Generated, setup: Setup, minutes: number) {
+    if (!state.profile || state.current) return
+    const rec: WorkoutRecord = {
+      id: uid(), date: todayISO(), slotSeq: state.cursor, name: g.day.name, status: 'active', setup, minutes, deload: g.deload,
+      exercises: g.exercises.map(e => structuredClone(e)), extras: g.extras.map(x => ({ ...x })), startedAt: Date.now(), lastActiveAt: Date.now(),
+    }
+    set({ ...state, current: rec })
+  },
+  patchCurrent(fn: (r: WorkoutRecord) => void) {
+    if (!state.current) return
+    const next = structuredClone(state.current); fn(next); next.lastActiveAt = Date.now(); set({ ...state, current: next })
+  },
+  logSet(ei: number, si: number, patch: Partial<PerformedSet>) {
+    actions.patchCurrent(r => {
+      const ex = r.exercises[ei]; const prev = ex.performed[si]
+      const next: PerformedSet = { ...prev, ...patch }
+      if ('weight' in patch || 'reps' in patch) next.edited = true
+      ex.performed[si] = next
+      // Carry a changed load (or rep count) forward to later sets the user hasn't touched.
+      if ('weight' in patch && patch.weight !== prev.weight)
+        for (let j = si + 1; j < ex.performed.length; j++) if (!ex.performed[j].edited && !ex.performed[j].done) ex.performed[j].weight = patch.weight!
+      if ('reps' in patch && patch.reps !== prev.reps && patch.done === undefined)
+        for (let j = si + 1; j < ex.performed.length; j++) if (!ex.performed[j].edited && !ex.performed[j].done) ex.performed[j].reps = patch.reps!
+    })
+  },
+  toggleDone(ei: number, si: number) {
+    const s = state.current?.exercises[ei].performed[si]; if (!s) return
+    actions.logSet(ei, si, { done: !s.done })
+  },
+  addSet(ei: number) {
+    actions.patchCurrent(r => {
+      const ex = r.exercises[ei]; const last = ex.performed[ex.performed.length - 1]
+      ex.performed.push({ weight: last?.weight ?? 0, reps: last?.reps ?? 8, done: false })
+    })
+  },
+  removeSet(ei: number, si: number) {
+    actions.patchCurrent(r => { const ex = r.exercises[ei]; if (ex.performed.length > 1) ex.performed.splice(si, 1) })
+  },
+  skipExercise(ei: number, skipped: boolean) {
+    actions.patchCurrent(r => { r.exercises[ei].skipped = skipped })
+  },
+  setNote(ei: number, note: string) { actions.patchCurrent(r => { r.exercises[ei].note = note.slice(0, 120) }) },
+  swap(ei: number, newEx: Exercise) {
+    const p = state.profile; if (!p || !state.current) return
+    const cur = state.current
+    const old = cur.exercises[ei]
+    const owed = old.performed.filter(s => !s.done).length || old.planned.length
+    const role = roleOf(newEx, old.role === 'lead')
+    const rp = paramsFor(p.goal, p.experience, newEx, role, cur.minutes)
+    const rx = prescribe(newEx, owed, rp, { profile: effectiveProfile(p, cur.setup), history: state.history, setup: cur.setup, today: todayISO(), deload: cur.deload })
+    actions.patchCurrent(r => {
+      const doneKept = old.performed.filter(s => s.done)
+      r.exercises[ei] = { ...old, performed: doneKept, planned: old.planned.slice(0, doneKept.length) }
+      const swapped: WorkoutExercise = {
+        exerciseId: newEx.id, name: newEx.name, role, planned: rx.planned, performed: rx.planned.map(s => ({ ...s, done: false })),
+        restSec: rp.rest, basis: rx.basis, why: rx.why, swappedFrom: old.exerciseId,
+      }
+      if (doneKept.length) r.exercises.splice(ei + 1, 0, swapped); else r.exercises[ei] = swapped
+    })
+  },
+  finish(feedback?: WorkoutRecord['feedback']) {
+    const cur = state.current; if (!cur) return
+    const rec: WorkoutRecord = { ...cur, status: 'completed', endedAt: Date.now(), feedback }
+    const anyDone = rec.exercises.some(e => doneSets(e).length > 0)
+    if (!anyDone) { set({ ...state, current: null }); return }
+    set({ ...state, current: null, history: [rec, ...state.history], cursor: state.cursor + 1 })
+  },
+  cancel() { set({ ...state, current: null }) },
+  toggleExtra(i: number) { actions.patchCurrent(r => { if (r.extras?.[i]) r.extras[i].done = !r.extras[i].done }) },
+  jumpTo(n: number) { set({ ...state, cursor: state.cursor + n }) },
+  /** Saves an abandoned workout (6h idle, or past local midnight) as an early finish. It never advances the plan. */
+  expireStale(now = Date.now()) {
+    const c = state.current; if (!c) return
+    const last = c.lastActiveAt ?? c.startedAt
+    const crossedMidnight = c.date !== todayISO(new Date(now))
+    if (now - last < 6 * 3_600_000 && !crossedMidnight) return
+    const any = c.exercises.some(e => doneSets(e).length > 0)
+    set({ ...state, current: null, history: any ? [{ ...c, status: 'completed', endedAt: last }, ...state.history] : state.history })
+  },
+  logBody(kg: number, date = todayISO(), waistCm?: number) {
+    const log = (state.bodyLog ?? []).filter(e => e.date !== date)
+    const entry: BodyEntry = { date, kg, ...(waistCm ? { waistCm } : {}) }
+    const bodyLog = [entry, ...log].sort((a, b) => (a.date < b.date ? 1 : -1))
+    set({ ...state, bodyLog, profile: state.profile && bodyLog[0].date === date ? { ...state.profile, bodyweightKg: kg } : state.profile })
+  },
+  removeBody(date: string) { set({ ...state, bodyLog: (state.bodyLog ?? []).filter(e => e.date !== date) }) },
+  saveWeightPlan(plan: WeightPlan | null) {
+    const goalSwitch = plan && state.profile && state.profile.goal !== 'Lose Fat' ? { ...state.profile, goal: 'Lose Fat' as const } : state.profile
+    set({ ...state, weightPlan: plan, profile: goalSwitch })
+  },
+  importHistory(records: WorkoutRecord[]) {
+    const have = new Set(state.history.map(h => h.id))
+    const fresh = records.filter(r => !have.has(r.id))
+    set({ ...state, history: [...state.history, ...fresh].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)) })
+    return fresh.length
+  },
+  exportJSON: () => JSON.stringify(state, null, 2),
+  importJSON(text: string): boolean {
+    try {
+      const s = JSON.parse(text) as AppState
+      if (!s || !Array.isArray(s.history) || (s.profile && typeof s.profile.daysPerWeek !== 'number')) return false
+      set({ ...empty, ...s }); return true
+    } catch { return false }
+  },
+  reset() { set(empty) },
+}
+export { BY_ID }

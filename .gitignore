@@ -1,0 +1,13 @@
+node_modules
+dist
+*.local
+.taste-skill
+.env
+tsconfig.tsbuildinfo
+# third-party design skills: reinstall from skills-lock.json (npx skills experimental_install)
+.claude/skills/
+.agents/
+# local-only tooling state
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/live/

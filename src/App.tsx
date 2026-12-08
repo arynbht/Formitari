@@ -1,0 +1,45 @@
+import { useState } from 'react'
+import { CalendarDays, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
+import { useAppState } from './lib/store'
+import { Body } from './ui/Body'
+import { Onboarding } from './ui/Onboarding'
+import { Plan } from './ui/Plan'
+import { Progress } from './ui/Progress'
+import { Session } from './ui/Session'
+import { Settings } from './ui/Settings'
+import { Today } from './ui/Today'
+
+type Tab = 'today' | 'plan' | 'progress' | 'body' | 'settings'
+const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
+  { id: 'today', label: 'Today', Icon: Dumbbell }, { id: 'plan', label: 'Plan', Icon: CalendarDays },
+  { id: 'progress', label: 'Progress', Icon: LineChart }, { id: 'body', label: 'Body', Icon: Scale }, { id: 'settings', label: 'Settings', Icon: Cog },
+]
+
+export default function App() {
+  const state = useAppState()
+  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV ? (location.hash.slice(1) as Tab | '') : '') || 'today')
+  const profile = state.profile
+  if (!profile) return <Onboarding />
+
+  const inSession = !!state.current && tab === 'today'
+  const nav = TABS.map(t => (
+    <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+      <t.Icon size={22} aria-hidden="true" /><span>{t.id === 'today' && state.current ? 'Workout' : t.label}</span>
+    </button>
+  ))
+  return (
+    <div className="shell">
+      <nav className="rail" aria-label="Main"><div className="brand">WorkStep</div>{nav}</nav>
+      <main className="main">
+        {tab === 'today' && (inSession && state.current
+          ? <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
+          : <Today state={state} profile={profile} />)}
+        {tab === 'plan' && <Plan state={state} profile={profile} />}
+        {tab === 'progress' && <Progress state={state} profile={profile} />}
+        {tab === 'body' && <Body state={state} profile={profile} />}
+        {tab === 'settings' && <Settings profile={profile} />}
+      </main>
+      {!inSession && <nav className="tabbar" aria-label="Main">{nav}</nav>}
+    </div>
+  )
+}

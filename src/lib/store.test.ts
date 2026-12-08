@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Profile } from '../types'
+
+const mem = new Map<string, string>()
+vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) })
+
+const profile: Profile = {
+  name: 'T', goal: 'Build Muscle', experience: 'Intermediate', daysPerWeek: 3, sessionMinutes: 45, unit: 'kg', bodyweightKg: 80,
+  equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'Bodyweight'], support: ['Bench', 'Rack', 'Pull-up bar', 'Dip bars', 'Box'],
+  dumbbells: [], exclusions: [], prefs: {}, weekdays: [0, 2, 4], startedOn: '2026-01-05',
+}
+
+async function fresh() {
+  vi.resetModules(); mem.clear()
+  const store = await import('./store'); const gen = await import('./generator')
+  store.actions.saveProfile(profile)
+  const g = gen.generateWorkout({ profile, history: [], seq: 0, today: '2026-01-20' })
+  return { ...store, g, gen }
+}
+
+describe('store', () => {
+  beforeEach(() => { mem.clear() })
+
+  it('carries a changed load forward to untouched sets only', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.start(g, 'home', 45)
+    actions.logSet(0, 2, { weight: 99 }); actions.logSet(0, 0, { weight: 50 })
+    const sets = getState().current!.exercises[0].performed
+    expect(sets[0].weight).toBe(50); expect(sets[1].weight).toBe(50); expect(sets[2].weight).toBe(99)
+  })
+
+  it('finishing with a done set saves history and advances the cursor once; an empty workout does neither', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.start(g, 'home', 45); actions.finish()
+    expect(getState().history.length).toBe(0); expect(getState().cursor).toBe(0)
+    actions.start(g, 'home', 45); actions.toggleDone(0, 0); actions.finish('about-right')
+    expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(1); expect(getState().current).toBeNull()
+  })
+
+  it('swap keeps done sets with the old exercise and owes the rest to the new one', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.start(g, 'home', 45); actions.toggleDone(1, 0)
+    const before = getState().current!.exercises.length
+    const { rankedReplacements } = await import('./generator')
+    const cur = getState().current!
+    const alt = rankedReplacements(cur.exercises[1], cur.exercises, profile, 'home')[0]
+    actions.swap(1, alt)
+    const after = getState().current!
+    expect(after.exercises.length).toBe(before + 1)
+    expect(after.exercises[1].performed.every(s => s.done)).toBe(true)
+    expect(after.exercises[2].exerciseId).toBe(alt.id); expect(after.exercises[2].swappedFrom).toBe(cur.exercises[1].exerciseId)
+  })
+
+  it('expires a workout idle for 6+ hours (saved if it has sets, plan not advanced) and keeps a recent one', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.start(g, 'home', 45); actions.toggleDone(0, 0)
+    const last = getState().current!.lastActiveAt!
+    actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
+    actions.expireStale(last + 7 * 3_600_000)
+    expect(getState().current).toBeNull(); expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(0)
+  })
+
+  it('expires an empty stale workout without saving it', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.start(g, 'home', 45); actions.expireStale(Date.now() + 8 * 3_600_000)
+    expect(getState().history.length).toBe(0); expect(getState().current).toBeNull()
+  })
+
+  it('changing days per week restarts the split; other edits keep your place', async () => {
+    const { actions, getState } = await fresh()
+    actions.jumpTo(2); actions.patchProfile({ sessionMinutes: 30 }); expect(getState().cursor).toBe(2)
+    actions.patchProfile({ daysPerWeek: 4 }); expect(getState().cursor).toBe(0)
+  })
+
+  it('logging a weigh-in updates the bodyweight used for estimates, and a plan switches the goal to Lose Fat', async () => {
+    const { actions, getState } = await fresh()
+    actions.logBody(76.5, '2026-01-20'); expect(getState().profile!.bodyweightKg).toBe(76.5)
+    actions.saveWeightPlan({ sex: 'male', age: 30, heightCm: 180, activity: 'light', startKg: 76.5, targetKg: 70, weeklyPct: 0.5, startDate: '2026-01-20' })
+    expect(getState().profile!.goal).toBe('Lose Fat')
+  })
+
+  it('persists to localStorage and reloads the same state', async () => {
+    const { actions } = await fresh(); actions.jumpTo(1)
+    vi.resetModules(); const again = await import('./store')
+    expect(again.getState().profile?.name).toBe('T'); expect(again.getState().cursor).toBe(1)
+  })
+
+  it('import/export round-trips and rejects junk', async () => {
+    const { actions } = await fresh()
+    const json = actions.exportJSON()
+    expect(actions.importJSON('not json')).toBe(false); expect(actions.importJSON('{"history":5}')).toBe(false)
+    expect(actions.importJSON(json)).toBe(true)
+  })
+})
+
+describe('performance', () => {
+  it('generates every day of every split quickly', async () => {
+    const { generateWorkout } = await import('./generator')
+    const t0 = performance.now(); let n = 0
+    for (const d of [2, 3, 4, 5, 6] as const) for (let seq = 0; seq < d; seq++) for (const m of [20, 45, 90]) { generateWorkout({ profile: { ...profile, daysPerWeek: d }, history: [], seq, minutes: m, today: '2026-01-20' }); n++ }
+    const per = (performance.now() - t0) / n
+    console.log(`generation: ${per.toFixed(2)} ms per workout over ${n} workouts`)
+    expect(per).toBeLessThan(25)
+  })
+})
