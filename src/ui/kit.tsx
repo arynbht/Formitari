@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+
+export function Seg<T extends string | number>({ value, options, onChange, label }: {
+  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string
+}) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(o => (
+        <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  )
+}
+
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className="chip" aria-pressed={on} onClick={onClick}>{children}</button>
+}
+
+export function Notice({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'info'; children: ReactNode }) {
+  return <div className={`notice ${tone}`} role={tone === 'bad' ? 'alert' : 'status'}>{children}</div>
+}
+
+/** A native <dialog> bottom sheet: escapes clipping, traps focus, closes on Escape. */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current; if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+  return (
+    <dialog ref={ref} className="sheet" onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }} aria-label={title}>
+      <div className="sheet-in">
+        <div className="row between"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button></div>
+        {open && children}
+      </div>
+    </dialog>
+  )
+}
+
+/** Numeric field that keeps a draft string while typing and commits on blur / Enter. */
+export function NumField({ value, onCommit, label, step = 1, min = 0, max = 2000, className, placeholder }: {
+  value: number; onCommit: (n: number) => void; label: string; step?: number; min?: number; max?: number; className?: string; placeholder?: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (Number.isFinite(value) ? String(value) : '')
+  const commit = () => {
+    if (draft === null) return
+    const n = parseFloat(draft.replace(',', '.'))
+    if (Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, n)))
+    setDraft(null)
+  }
+  return (
+    <input
+      type="text" inputMode="decimal" aria-label={label} className={className} placeholder={placeholder} value={shown}
+      onFocus={e => e.currentTarget.select()}
+      onChange={e => setDraft(e.target.value)} onBlur={commit}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { commit(); (e.target as HTMLInputElement).blur() }
+        if (e.key === 'ArrowUp') { e.preventDefault(); onCommit(Math.min(max, value + step)); setDraft(null) }
+        if (e.key === 'ArrowDown') { e.preventDefault(); onCommit(Math.max(min, value - step)); setDraft(null) }
+      }}
+    />
+  )
+}
+
+export const fmtDuration = (sec: number) => {
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+export const minutesLabel = (sec: number) => `${Math.round(sec / 60)} min`
