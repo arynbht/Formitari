@@ -1,0 +1,240 @@
+import type { Capability, Exercise, Extra, Profile, Setup, WeightPlan, WorkoutExercise, WorkoutRecord } from '../types'
+import { BY_ID, EXERCISES } from '../data/exercises'
+import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
+import { paramsFor, roleOf, type RoleParams } from './goals'
+import { slotAt, type DayDef, type SlotSpec } from './plan'
+import { prescribe } from './progression'
+import { completed, deficit, weeklyVolume } from './stats'
+import { buildExtras, extrasSeconds } from './extras'
+import { assignPairs, plannedSeconds } from './supersets'
+import { exerciseSeconds, maxExercises } from './time'
+import { daysBetween, hash, todayISO } from './units'
+
+export const BLOCK_LENGTH = 4 // sessions a main lift stays put before it rotates
+
+export interface Feasibility {
+  status: 'ok' | 'limited' | 'infeasible'
+  reason: string
+  alternatives: string[]
+}
+export interface Generated {
+  day: DayDef
+  exercises: WorkoutExercise[]
+  extras: Extra[]
+  feasibility: Feasibility
+  deload: boolean
+  seconds: number
+  targetCount: number
+  trimmed: boolean
+}
+export interface GenInput {
+  profile: Profile
+  history: WorkoutRecord[]
+  seq: number
+  setup?: Setup
+  minutes?: number
+  today?: string
+  day?: DayDef
+  weightPlan?: WeightPlan | null
+}
+
+export function isDeloadWeek(p: Profile, today: string): boolean {
+  const week = Math.floor(daysBetween(p.startedOn, today) / 7)
+  return week >= 5 && (week + 1) % 6 === 0
+}
+
+interface Item { spec: SlotSpec; ex: Exercise; rp: RoleParams; role: WorkoutExercise['role']; ideal: number; drop: number }
+
+const TIER_SCORE = { staple: 30, variant: 18, niche: 6 }
+const famKey = (e: Exercise) => `${e.family}|${e.pattern}`
+
+function score(ex: Exercise, spec: SlotSpec, ctx: {
+  p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number
+  vol: Record<string, number>; loaded: boolean; dayName: string
+}): number {
+  const { p } = ctx
+  let s = TIER_SCORE[ex.tier]
+  if (p.prefs[ex.id] === 'more') s += 40
+  if (p.prefs[ex.id] === 'less') s -= 40
+  const seed = spec.stable ? `b${ctx.block}` : `o${ctx.occurrence}`
+  s += hash(`${seed}|${ctx.dayName}|${spec.key}|${ex.id}`) * (spec.stable ? 20 : 14)
+  if (!spec.stable) {
+    const idx = ctx.recent.indexOf(ex.id)              // variety: avoid what this day just used
+    if (idx >= 0) s -= [22, 14, 8][idx] ?? 0
+  }
+  if (ctx.usedPatterns.has(ex.pattern) && !spec.repeatPattern) s -= 16
+  if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
+  if (p.experience === 'Beginner' && (ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'nordic-curl' || ex.id === 'deadlift')) s -= 28
+  if (spec.lead) s += ex.equipment === 'Barbell' ? 10 : ex.equipment === 'Dumbbell' ? 6 : 0   // leads favour free weights
+  if (!spec.stable) s += deficit(ex.muscle, ctx.vol, p.experience) * 8
+  return s
+}
+
+export function generateWorkout(input: GenInput): Generated {
+  const { profile, history, seq } = input
+  const setup = input.setup ?? 'home'
+  const minutes = input.minutes ?? profile.sessionMinutes
+  const today = input.today ?? todayISO()
+  const prof = effectiveProfile(profile, setup)
+  const caps = capabilities(prof)
+  const day = input.day ?? slotAt(profile, seq)
+  const done = completed(history)
+  const sameDay = done.filter(h => h.name === day.name)
+  const occurrence = sameDay.length
+  const block = Math.floor(occurrence / BLOCK_LENGTH)
+  const recent = sameDay.slice(0, 3).map(h => h.exercises.map(e => e.exerciseId))
+  const vol = weeklyVolume(history, today)
+  const deload = isDeloadWeek(profile, today)
+  const cap = maxExercises(profile.experience, minutes)
+  const loaded = hasLoadedKit(caps)
+
+  const used = new Set<string>(), usedFam = new Set<string>(), usedPatterns = new Set<string>()
+  const picks: { spec: SlotSpec; ex: Exercise }[] = []
+  const unmet: SlotSpec[] = []
+
+  const eligible = (e: Exercise, spec?: SlotSpec) =>
+    canPerform(e, caps) && !profile.exclusions.includes(e.id) && !used.has(e.id) && !usedFam.has(famKey(e)) &&
+    (!spec?.lead || e.compound || !EXERCISES.some(o => spec.muscles.includes(o.muscle) && spec.patterns.includes(o.pattern) && o.compound && canPerform(o, caps)))
+
+  const claim = (spec: SlotSpec, ex: Exercise) => {
+    picks.push({ spec, ex }); used.add(ex.id); usedFam.add(famKey(ex)); usedPatterns.add(ex.pattern)
+  }
+  const best = (pool: Exercise[], spec: SlotSpec) => {
+    let top: Exercise | null = null, topScore = -Infinity
+    for (const e of pool) {
+      // recent[i] holds the exercise ids of the i-th most recent session of this day
+      const seen = Array.from({ length: 3 }, (_, i) => (recent[i]?.includes(e.id) ? e.id : ''))
+      const sc = score(e, spec, { p: profile, usedPatterns, recent: seen, occurrence, block, vol, loaded, dayName: day.name })
+      if (sc > topScore) { topScore = sc; top = e }
+    }
+    return top
+  }
+
+  for (const spec of [...day.specs].sort((a, b) => a.priority - b.priority)) {
+    const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && eligible(e, spec))
+    const pick = best(pool, spec)
+    if (pick) claim(spec, pick); else if (spec.required) unmet.push(spec)
+  }
+
+  // Gear-limited days (e.g. bodyweight only): top up with any performable work for the day's focus muscles.
+  const target = Math.min(cap, day.specs.length)
+  const extraSpec = (m: string): SlotSpec => ({ key: `extra-${m}`, muscles: [m as never], patterns: [], priority: 9, repeatPattern: true })
+  let guard = 0
+  while (picks.length < Math.min(target, 4) && guard++ < 8) {
+    let added = false
+    for (const m of day.focus) {
+      if (picks.length >= Math.min(target, 4)) break
+      if (m === 'Core' && picks.some(p => p.ex.muscle === 'Core')) continue
+      const spec = extraSpec(m)
+      const pool = EXERCISES.filter(e => e.muscle === m && eligible(e) && !usedPatterns.has(e.pattern))
+      const pick = best(pool, spec)
+      if (pick) { claim(spec, pick); added = true }
+    }
+    if (!added) break
+  }
+
+  // Build items, in run order: lead, compounds, isolation, core.
+  const order = { lead: 0, compound: 1, isolation: 2, core: 3 } as const
+  const items: Item[] = picks.map(({ spec, ex }) => {
+    const role = roleOf(ex, !!spec.lead)
+    const rp = paramsFor(profile.goal, profile.experience, ex, role, minutes)
+    let ideal = rp.sets
+    if (deload) ideal = Math.max(2, ideal - 1)
+    const drop = spec.required || spec.lead ? spec.priority - 100 : spec.priority - deficit(ex.muscle, vol, profile.experience) * 2
+    return { spec, ex, rp, role, ideal, drop }
+  }).sort((a, b) => a.spec.priority - b.spec.priority).slice(0, cap)
+    .sort((a, b) => order[a.role] - order[b.role] || a.spec.priority - b.spec.priority)
+
+  // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
+  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan)
+  const budget = minutes * 60 - extrasSeconds(extras)
+  const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
+
+  const sets = new Map<Item, number>(items.map(i => [i, i.ideal]))
+  const live = [...items]
+  const secondsOf = () => {
+    const rows = live.map(i => Object.assign(i, { sets: sets.get(i)!, rest: i.rp.rest }))
+    return plannedSeconds(rows as never[], assignPairs(rows as never[], superOn), minutes)
+  }
+  const byDrop = [...items].sort((a, b) => b.drop - a.drop)
+  let trimmed = false
+  for (const i of items) if (i.role !== 'lead' && sets.get(i)! > 3) sets.set(i, 3)
+  if (secondsOf() > budget) trimmed = true
+  for (const i of byDrop) { if (secondsOf() <= budget) break; if (i.role !== 'lead' && sets.get(i)! > 2) sets.set(i, 2) }
+  for (const i of items.filter(x => x.role === 'lead')) while (secondsOf() > budget && sets.get(i)! > 3) sets.set(i, sets.get(i)! - 1)
+  for (const i of byDrop) {
+    if (secondsOf() <= budget || live.length <= 3) break
+    if (i.role === 'lead') continue
+    live.splice(live.indexOf(i), 1); sets.delete(i)
+  }
+  // Hand sets back (never above ideal) while it still fits.
+  for (let pass = 0; pass < 3; pass++) {
+    for (const i of [...live].sort((a, b) => a.drop - b.drop)) {
+      const s = sets.get(i)!
+      if (s < i.ideal && s < (i.role === 'lead' ? i.ideal : 3)) {
+        sets.set(i, s + 1)
+        if (secondsOf() > budget) sets.set(i, s)
+      }
+    }
+  }
+
+  const pairIds = assignPairs(live.map(i => Object.assign(i, { sets: sets.get(i)!, rest: i.rp.rest })) as never[], superOn) as Map<Item, number>
+  const exercises: WorkoutExercise[] = live.map(i => {
+    const n = sets.get(i)!
+    const rx = prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload })
+    return {
+      exerciseId: i.ex.id, name: i.ex.name, role: i.role, planned: rx.planned,
+      performed: rx.planned.map(s => ({ ...s, done: false })), restSec: i.rp.rest, basis: rx.basis, why: rx.why,
+      ...(pairIds.has(i) ? { pair: pairIds.get(i) } : {}),
+    }
+  })
+  const seconds = secondsOf() + extrasSeconds(extras)
+
+  // Honest reporting
+  const alternatives = suggestAlternatives(unmet, profile, caps)
+  let feasibility: Feasibility
+  if (!exercises.length) {
+    feasibility = { status: 'infeasible', reason: 'Not enough equipment for this day.', alternatives }
+  } else if (unmet.length) {
+    feasibility = { status: 'limited', reason: `Missing ${unmet.map(u => describeSpec(u)).join(', ')}.`, alternatives }
+  } else if (picks.length < target) {
+    feasibility = { status: 'limited', reason: `Only ${picks.length} of ${target} movements are possible with this kit.`, alternatives }
+  } else {
+    feasibility = { status: 'ok', reason: 'Full session.', alternatives: [] }
+  }
+  return { day, exercises, extras: exercises.length ? extras : [], feasibility, deload, seconds, targetCount: target, trimmed: trimmed && live.length < items.length }
+}
+
+const SPEC_LABEL: Record<string, string> = {
+  vertical_pull: 'a vertical pull', horizontal_pull: 'a row', horizontal_push: 'a horizontal press', incline_push: 'an incline press',
+  vertical_push: 'an overhead press', squat: 'a squat', hinge: 'a hip hinge', elbow_extension: 'triceps work', elbow_flexion: 'biceps curls',
+  calf_raise: 'calf work', lunge: 'a lunge', hip_extension: 'a glute bridge/thrust', knee_flexion: 'a hamstring curl',
+}
+const describeSpec = (s: SlotSpec) => SPEC_LABEL[s.patterns[0]] ?? s.patterns[0].replace('_', ' ')
+
+function suggestAlternatives(unmet: SlotSpec[], p: Profile, caps: Set<Capability>): string[] {
+  const out = new Set<string>()
+  for (const spec of unmet) {
+    for (const e of EXERCISES.filter(x => spec.muscles.includes(x.muscle) && spec.patterns.includes(x.pattern))) {
+      if (p.exclusions.includes(e.id) && canPerform(e, caps)) { out.add(`Allow ${e.name}`); continue }
+      const missing = e.needs.filter(n => !caps.has(n))
+      if (missing.length === 1) out.add(`Add ${missing[0]}`)
+    }
+  }
+  return [...out].slice(0, 4)
+}
+
+/** Swap candidates: same primary muscle, performable, not already in the day (spec §9). */
+export function rankedReplacements(current: WorkoutExercise, dayExercises: WorkoutExercise[], p: Profile, setup: Setup): Exercise[] {
+  const caps = capabilities(effectiveProfile(p, setup))
+  const ex = BY_ID[current.exerciseId]
+  if (!ex) return []
+  const inDay = new Set(dayExercises.map(e => e.exerciseId))
+  const fams = new Set(dayExercises.filter(e => e.exerciseId !== ex.id).map(e => BY_ID[e.exerciseId]).filter(Boolean).map(famKey))
+  return EXERCISES
+    .filter(e => e.muscle === ex.muscle && e.id !== ex.id && !inDay.has(e.id) && canPerform(e, caps) && !p.exclusions.includes(e.id) && !fams.has(famKey(e)))
+    .map(e => ({ e, s: (e.pattern === ex.pattern ? 4 : 0) + e.secondary.filter(m => ex.secondary.includes(m)).length + (e.equipment === ex.equipment ? 1 : 0) + (e.tier === 'staple' ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.e)
+}
+
+export { exerciseSeconds }
