@@ -1,0 +1,199 @@
+// End-to-end check in a real browser (Edge via playwright-core). Usage: node e2e/run.mjs [baseUrl]
+import { chromium } from 'playwright-core'
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { createClient } from '@libsql/client'
+
+const BASE = process.argv[2] ?? 'http://localhost:5199'
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
+const results = []
+const ok = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
+const SYNC_KEY = 'e2e-sync-key-' + Math.random().toString(36).slice(2) + '-workstep'
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true })
+const errors = []
+async function newPage(ctx) {
+  const page = await ctx.newPage()
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+  return page
+}
+async function axe(page, label) {
+  await page.evaluate(axeSrc)
+  const r = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map(v => ({ id: v.id, n: v.nodes.length, impact: v.impact, sample: v.nodes[0].target.join(' ') })))
+  ok(`a11y: ${label}`, r.length === 0, r.map(v => `${v.id}(${v.n}) ${v.sample}`).join('; '))
+}
+
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })
+const page = await newPage(ctx)
+await page.goto(BASE)
+
+// ---- Onboarding
+await page.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
+await axe(page, 'onboarding')
+await page.getByRole('textbox', { name: /name/i }).fill('Test')
+await page.getByRole('button', { name: /Get Stronger/ }).click()
+await page.getByRole('button', { name: 'Continue' }).click()
+await page.getByRole('button', { name: /Intermediate/ }).click()
+await page.getByRole('button', { name: 'Continue' }).click()
+await page.getByRole('button', { name: '4', exact: true }).click()
+await page.getByRole('button', { name: '45 min' }).click()
+await page.getByRole('button', { name: 'Continue' }).click()
+await page.getByRole('button', { name: 'Full gym' }).click()
+await page.getByRole('button', { name: 'Build my plan' }).click()
+await page.getByRole('heading', { name: 'Upper A' }).waitFor()
+ok('onboarding completes and shows the first day', true)
+await axe(page, 'today')
+
+// ---- Today
+const rows = await page.locator('.ex-row').count()
+ok('today lists exercises', rows >= 4, `${rows} rows`)
+await page.locator('.ex-row').first().click()
+ok('why-this-number expands', await page.getByText('Why this number').first().isVisible())
+await page.getByRole('button', { name: '30 min' }).click()
+const rows30 = await page.locator('section[aria-label="Today\'s exercises"] .ex-row').count()
+ok('shorter session trims exercises', rows30 <= rows, `${rows30} <= ${rows}`)
+await page.getByRole('button', { name: '45 min' }).click()
+
+// ---- Session
+await page.getByRole('button', { name: /Start workout/ }).click()
+await page.getByRole('progressbar').waitFor()
+await axe(page, 'session')
+const total = await page.locator('.check').count()
+await page.getByRole('button', { name: 'Complete set 1' }).first().click()
+await page.getByRole('timer').waitFor()
+ok('rest timer starts after completing a set', true)
+ok('progress counts the set', (await page.getByText(/1\/\d+ sets/).count()) > 0)
+await page.getByRole('button', { name: 'Dismiss rest timer' }).click()
+// weight edit carries forward to untouched sets
+const w1 = page.getByLabel('Set 1 weight').first(), w2 = page.getByLabel('Set 2 weight').first()
+await w1.fill('77'); await w1.press('Enter')
+ok('changed load carries to later sets', (await w2.inputValue()) === '77', await w2.inputValue())
+// note
+const note = page.getByLabel(/^Note for/).first()
+await note.fill('seat 4'); 
+ok('note field accepts text', (await note.inputValue()) === 'seat 4')
+// add set
+const before = await page.locator('.check').count()
+await page.getByRole('button', { name: 'Add set' }).first().click()
+ok('add set', (await page.locator('.check').count()) === before + 1)
+// swap
+await page.getByRole('button', { name: /^Swap / }).nth(1).click()
+const sheetItems = page.locator('dialog.sheet[open] .ex-row')
+await sheetItems.first().waitFor()
+ok('swap sheet lists alternatives', (await sheetItems.count()) > 0)
+await axe(page, 'swap sheet')
+const swapName = await sheetItems.first().locator('.ex-name').innerText()
+await sheetItems.first().click()
+ok('swap replaces the exercise', (await page.getByRole('heading', { name: new RegExp(swapName) }).count()) > 0, swapName)
+// skip + restore
+await page.getByRole('button', { name: /^Skip / }).nth(2).click()
+ok('skip marks exercise skipped', (await page.locator('.ex-skipped').count()) === 1)
+await page.getByRole('button', { name: /^Restore / }).first().click()
+// reload keeps the workout
+await page.reload()
+await page.getByRole('progressbar').waitFor()
+ok('reload keeps the active workout and the note', (await page.getByLabel(/^Note for/).first().inputValue()) === 'seat 4')
+// complete everything
+const checks = page.locator('.check[aria-pressed="false"]')
+for (let i = await checks.count(); i > 0; i--) await checks.first().click()
+await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {})
+for (const cb of await page.locator('.check-row input').all()) await cb.check()
+ok('all sets can be completed', (await page.locator('.check[aria-pressed="false"]').count()) === 0)
+await page.getByRole('button', { name: 'Save workout' }).click()
+await page.getByRole('heading', { name: 'Progress' }).waitFor()
+ok('finishing saves history and opens Progress', (await page.getByText('History').count()) > 0)
+await axe(page, 'progress')
+
+// ---- Next day advanced + PR/recovery on Today
+await page.getByRole('button', { name: 'Today' }).last().click()
+await page.getByRole('heading', { name: 'Lower A' }).waitFor()
+ok('plan advanced to the next day', true)
+
+// ---- Plan tab
+await page.getByRole('button', { name: 'Plan' }).last().click()
+await page.getByRole('heading', { name: 'Plan', exact: true }).waitFor()
+await axe(page, 'plan')
+await page.getByRole('button', { name: 'Show all' }).click()
+ok('library expands', (await page.locator('section[aria-label="Exercise library"] li').count()) > 100)
+
+// ---- Body tab: weigh-in + weight-loss plan
+await page.getByRole('button', { name: 'Body' }).last().click()
+await page.getByRole('button', { name: 'Log weigh-in' }).click()
+ok('weigh-in logs', (await page.getByRole('button', { name: /Delete weigh-in/ }).count()) === 1)
+await page.getByRole('button', { name: 'Start this plan' }).click()
+await page.getByText('kcal / day').waitFor()
+ok('weight-loss plan shows calories, protein and steps', (await page.locator('.facts dd').count()) === 4)
+await axe(page, 'body')
+await page.getByRole('button', { name: 'Today' }).last().click()
+await page.getByText('After the lifting').waitFor()
+ok('plan adds a finisher and cool-down to the workout', true)
+
+// ---- Settings: ICS, CSV, sync
+await page.getByRole('button', { name: 'Settings' }).last().click()
+await page.getByRole('heading', { name: 'Settings' }).waitFor()
+await axe(page, 'settings')
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download calendar reminders/ }).click()])
+const ics = readFileSync(await dl.path(), 'utf8')
+ok('calendar download has 4 weekly events', (ics.match(/BEGIN:VEVENT/g) || []).length === 4)
+const dir = mkdtempSync(join(tmpdir(), 'ws-e2e-')); const csv = join(dir, 'h.csv')
+writeFileSync(csv, 'Date,Exercise Name,Weight (kg),Reps\n2025-12-01,Back Squat,100,5\n2025-12-01,Back Squat,100,5\n2025-12-03,Barbell Bench Press,80,6\n2025-12-03,Zzz Unknown,10,10\n')
+await page.locator('input[type=file][accept*=csv]').setInputFiles(csv)
+await page.getByText(/Imported 3 sets/).waitFor()
+ok('csv import reports imported and unmatched rows', (await page.getByText(/Zzz Unknown/).count()) > 0)
+
+await page.getByLabel(/Sync key/).fill(SYNC_KEY)
+await page.getByRole('button', { name: 'Connect' }).click()
+await page.getByText(/^Synced/).waitFor({ timeout: 15000 })
+ok('cloud sync connects and pushes', true)
+
+// ---- Second device pulls everything
+const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
+const p2 = await newPage(ctx2)
+await p2.goto(BASE)
+await p2.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
+// new device is empty: seed a profile locally by completing onboarding fast, then connect to pull
+await p2.getByRole('button', { name: 'Continue' }).click(); await p2.getByRole('button', { name: 'Continue' }).click(); await p2.getByRole('button', { name: 'Continue' }).click()
+await p2.getByRole('button', { name: 'Build my plan' }).click()
+await p2.getByRole('button', { name: 'Progress' }).last().click()
+await p2.getByRole('button', { name: 'Settings' }).last().click()
+await p2.getByLabel(/Sync key/).fill(SYNC_KEY)
+await p2.getByRole('button', { name: 'Connect' }).click()
+await p2.getByText(/^Synced/).waitFor({ timeout: 15000 })
+await p2.getByRole('button', { name: 'Progress' }).last().click()
+await p2.getByText('History').waitFor()
+const hist2 = await p2.locator('section[aria-label="History"] li').count()
+ok('second device receives history from the first (merged, nothing lost)', hist2 >= 3, `${hist2} entries`)
+await ctx2.close()
+
+// ---- Layout at narrow and landscape sizes
+for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
+  const c = await browser.newContext({ viewport: { width: w, height: h } })
+  const p = await newPage(c)
+  await p.goto(BASE + '/?demo')
+  await p.getByRole('heading', { name: /Upper|Lower|Push|Pull|Legs/ }).first().waitFor()
+  for (const tab of ['Today', 'Plan', 'Progress', 'Body', 'Settings']) {
+    await p.getByRole('button', { name: tab }).last().click()
+    const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    ok(`no horizontal overflow: ${tab} @${w}x${h}`, over <= 0, over > 0 ? `${over}px` : '')
+  }
+  await c.close()
+}
+ok('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
+await browser.close()
+// Remove the test row this run created in the sync database (only this run's own key).
+export async function cleanup(key) {
+  const f = new URL('../.env.local', import.meta.url)
+  if (!existsSync(f)) return
+  const env = Object.fromEntries(readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
+  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN })
+  await db.execute({ sql: 'DELETE FROM workstep_state WHERE user_id = ?', args: [createHash('sha256').update(key).digest('hex')] })
+}
+await cleanup(SYNC_KEY).catch(e => console.log('cleanup skipped:', e.message))
+const failed = results.filter(r => !r.pass)
+console.log(`\n${results.length - failed.length}/${results.length} passed`)
+process.exit(failed.length ? 1 : 0)

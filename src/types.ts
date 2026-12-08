@@ -1,0 +1,131 @@
+export type Muscle =
+  | 'Chest' | 'Back' | 'Shoulders' | 'Side Delts' | 'Rear Delts'
+  | 'Biceps' | 'Triceps' | 'Quads' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Core'
+
+export type Equipment = 'Barbell' | 'Dumbbell' | 'Machine' | 'Cable' | 'Kettlebell' | 'Bodyweight'
+export type Support = 'Bench' | 'Rack' | 'Pull-up bar' | 'Dip bars' | 'Box'
+export type Capability = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'kettlebell'
+  | 'bench' | 'rack' | 'pull-up bar' | 'dip bars' | 'box'
+
+/** Fixed tagging: flyes, raises and upright rows have their own patterns (spec F7). */
+export type Pattern =
+  | 'horizontal_push' | 'incline_push' | 'vertical_push' | 'chest_fly'
+  | 'horizontal_pull' | 'vertical_pull' | 'upright_row'
+  | 'squat' | 'lunge' | 'hinge' | 'hip_extension' | 'knee_extension' | 'knee_flexion' | 'calf_raise'
+  | 'elbow_flexion' | 'elbow_extension' | 'lateral_raise' | 'rear_delt'
+  | 'core_flexion' | 'core_stability'
+
+export type Tier = 'staple' | 'variant' | 'niche'
+
+export interface Exercise {
+  id: string
+  name: string
+  muscle: Muscle              // primary muscle: the only one used for coverage and caps
+  secondary: Muscle[]         // counted at half weight for volume/fatigue only
+  equipment: Equipment
+  pattern: Pattern
+  needs: Capability[]
+  tier: Tier
+  compound: boolean
+  family: string              // variants in a family never share a day, and share strength (e1RM)
+  famRatio: number            // this variant's load relative to the family reference lift
+  bw: number                  // starting working load as a fraction of bodyweight (intermediate, ~8 reps)
+  hold?: boolean              // timed hold: reps field holds seconds
+  range?: [number, number]    // rep range override
+  cue: string
+}
+
+export type Goal = 'Build Muscle' | 'Lose Fat' | 'Get Stronger' | 'General Fitness'
+export type Experience = 'Beginner' | 'Intermediate' | 'Advanced'
+export type Unit = 'kg' | 'lb'
+export type Setup = 'home' | 'hotel' | 'bodyweight'
+
+export interface Profile {
+  name: string
+  goal: Goal
+  experience: Experience
+  daysPerWeek: 2 | 3 | 4 | 5 | 6
+  sessionMinutes: number
+  unit: Unit
+  bodyweightKg: number
+  equipment: Equipment[]
+  support: Support[]
+  dumbbells: number[]         // owned dumbbell loads in kg (empty = full adjustable rack)
+  exclusions: string[]
+  prefs: Record<string, 'more' | 'less'>
+  weekdays: number[]          // 0=Mon..6=Sun preferred training days
+  startedOn: string           // ISO date, drives planned deload weeks
+  pairExercises?: boolean     // supersets for Intermediate/Advanced at 45 min or less (default on)
+}
+
+export interface PlannedSet { weight: number; reps: number }
+export interface PerformedSet { weight: number; reps: number; rir?: number; done: boolean; edited?: boolean }
+
+export type Basis =
+  | 'estimate' | 'transfer' | 'first-time' | 'rep-increase' | 'load-increase' | 'repeat'
+  | 'stalled' | 'mixed-load' | 'hold' | 'deload' | 'comeback' | 'easy-jump' | 'added-load'
+
+export interface WorkoutExercise {
+  exerciseId: string
+  name: string
+  role: 'lead' | 'compound' | 'isolation' | 'core'
+  planned: PlannedSet[]
+  performed: PerformedSet[]
+  restSec: number
+  basis: Basis
+  why: string
+  skipped?: boolean
+  swappedFrom?: string
+  note?: string
+  pair?: number                 // exercises sharing a pair id are a superset
+}
+
+export interface Extra {
+  id: string
+  name: string
+  kind: 'finisher' | 'mobility'
+  seconds: number
+  cue: string
+  done: boolean
+}
+
+export interface WorkoutRecord {
+  id: string
+  date: string
+  slotSeq: number
+  name: string
+  status: 'active' | 'completed'
+  setup: Setup
+  minutes: number
+  deload: boolean
+  exercises: WorkoutExercise[]
+  extras?: Extra[]
+  lastActiveAt?: number
+  startedAt: number
+  endedAt?: number
+  feedback?: 'too-much' | 'about-right' | 'too-little'
+}
+
+export interface BodyEntry { date: string; kg: number; waistCm?: number }
+
+export interface WeightPlan {
+  sex: 'female' | 'male'
+  age: number
+  heightCm: number
+  activity: 'low' | 'light' | 'moderate' | 'high'
+  startKg: number
+  targetKg: number
+  weeklyPct: number            // % of bodyweight per week, 0.25 to 1
+  startDate: string
+}
+
+export interface AppState {
+  profile: Profile | null
+  history: WorkoutRecord[]      // newest first
+  current: WorkoutRecord | null
+  cursor: number                // slot sequence number: slot = cursor % slots.length
+  todayMinutes?: { date: string; minutes: number; setup: Setup }
+  bodyLog?: BodyEntry[]         // newest first
+  weightPlan?: WeightPlan | null
+  updatedAt?: number            // last local change, used by cloud sync (last write wins)
+}
