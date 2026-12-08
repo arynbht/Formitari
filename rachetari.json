@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "kit": "0.1.0",
+  "reviewBudget": {
+    "linesPerRun": 400,
+    "cardsPerRun": 3,
+    "minutesPerDay": 45
+  },
+  "riskPaths": {
+    "auth": [
+      "**/auth/**",
+      "**/*auth*",
+      "api/**",
+      "src/lib/sync.ts"
+    ],
+    "personalData": [
+      "**/pii/**",
+      "**/personal-data/**",
+      "**/privacy/**",
+      "src/lib/store.ts",
+      "src/lib/merge.ts",
+      "src/lib/importCsv.ts",
+      "src/lib/sync.ts",
+      "api/**"
+    ],
+    "migrations": [
+      "**/migrations/**",
+      "**/migrate/**",
+      "**/*.sql"
+    ],
+    "contracts": [
+      "**/contracts/**",
+      "**/*.proto",
+      "**/openapi.*",
+      "**/*.graphql"
+    ],
+    "ciAgentConfig": [
+      ".github/**",
+      ".claude/**",
+      "**/CLAUDE.md",
+      "**/AGENTS.md",
+      "rachetari.json",
+      ".env*",
+      "**/.env*",
+      "skills-lock.json",
+      ".impeccable/**"
+    ],
+    "dependencies": [
+      "**/package.json",
+      "**/pnpm-lock.yaml",
+      "**/package-lock.json",
+      "**/yarn.lock",
+      "pnpm-workspace.yaml",
+      "**/.npmrc",
+      "**/requirements*.txt",
+      "**/pyproject.toml",
+      "**/poetry.lock",
+      "**/uv.lock",
+      "**/go.mod",
+      "**/go.sum",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "**/Gemfile",
+      "**/Gemfile.lock",
+      "package.json",
+      "package-lock.json",
+      "skills-lock.json"
+    ],
+    "secrets": [
+      ".env*",
+      "**/.env*",
+      "api/**"
+    ]
+  },
+  "models": {
+    "budget": "medium",
+    "roles": {
+      "planner": {
+        "model": "sonnet",
+        "effort": "high"
+      },
+      "builder": {
+        "model": "sonnet",
+        "effort": "medium"
+      },
+      "reviewer": {
+        "model": "opus",
+        "effort": "high"
+      }
+    }
+  },
+  "ci": {
+    "policy": "cheap"
+  },
+  "branches": {
+    "staging": true
+  },
+  "notes": "Day-run project. No night runs until sandboxing exists. Everything under riskPaths is needs-you. Review budget set small by the owner."
+}
