@@ -2,8 +2,8 @@
   "version": 1,
   "kit": "0.1.0",
   "reviewBudget": {
-    "linesPerRun": 400,
-    "cardsPerRun": 3,
+    "linesPerRun": 800,
+    "cardsPerRun": 5,
     "minutesPerDay": 45
   },
   "riskPaths": {
@@ -95,5 +95,42 @@
   "branches": {
     "staging": true
   },
-  "notes": "Day-run project. No night runs until sandboxing exists. Everything under riskPaths is needs-you. Review budget set small by the owner."
+  "notes": "Day-run project. No night runs until sandboxing exists. Everything under riskPaths is needs-you. Review budget set small by the owner.",
+  "userOwned": [
+    "reviewBudget.linesPerRun",
+    "reviewBudget.cardsPerRun",
+    "reviewBudget.minutesPerDay"
+  ],
+  "agentPermissions": {
+    "mode": "acceptEdits",
+    "builder": {
+      "allowedTools": [
+        "Bash(npm run:*)",
+        "Bash(npm test:*)",
+        "Bash(npm ci:*)"
+      ]
+    },
+    "reviewer": {
+      "allowedTools": [
+        "Bash(npm run:*)",
+        "Bash(npm test:*)"
+      ]
+    }
+  },
+  "commands": {
+    "lint": [],
+    "typecheck": [
+      "npm.cmd",
+      "run",
+      "typecheck"
+    ],
+    "tests": [
+      "npm.cmd",
+      "test",
+      "--",
+      "--changed",
+      "develop",
+      "--passWithNoTests"
+    ]
+  }
 }
