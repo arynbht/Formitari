@@ -1,0 +1,44 @@
+Status: draft, written by /setup
+
+# Constraints: what the repo already does
+
+## Dependencies
+- Five runtime dependencies (`react`, `react-dom`, `@libsql/client`, `lucide-react`, `@fontsource-variable/geist`). No UI library, router or state library. `package-lock.json` is committed and installs with `npm ci`.
+- Third-party design skills are pinned in `skills-lock.json` and kept out of git (`.claude/skills/`).
+
+## Errors
+- The sync client (`src/lib/sync.ts`) turns a failed `/api/sync` call into a status of `error` with a message; it does not throw to the UI.
+- `api/sync.ts` answers with a JSON `error` field and an HTTP status.
+
+## Tests
+- Vitest, `environment: node`, files `src/**/*.test.ts`: `generator`, `features`, `store`. They cover the pure logic in `src/lib/`; there are no component tests.
+- A real-browser journey lives in `e2e/run.mjs` (`npm run e2e`, needs the dev server and Microsoft Edge). It is not part of `npm run check`.
+- Gate: `npm run check` = `tsc -b --noEmit` + `vitest run` + `vite build`.
+
+## Types
+- `tsconfig.json` has `strict`, `noUnusedLocals` and `noUnusedParameters` on; it covers `src` and `api`.
+- No linter, formatter, dead-code check or pre-commit hook is configured.
+
+## Must not change
+- `api/sync.ts` and the `workstep_state` table in Turso (real data). The sync key is hashed server-side and never stored; the Turso token stays server-side.
+- The merge rules in `src/lib/merge.ts` (history and weigh-ins are unions, settings follow the newest edit) and the stored `AppState` shape in `src/types.ts`, since devices sync it.
+- `.env*` files are never committed.
+
+## Slop
+
+Defaults from the direction kit, for you to edit for this repo: delete a line that
+doesn't apply here and add any this repo needs. The `deslop` skill removes what this list
+names from a card's diff.
+
+- comments that restate the code, or narrate the change ("added", "now we", "fix")
+- try/catch that only logs, rethrows or swallows
+- null and type checks on values the types already guarantee
+- a helper, wrapper or abstraction used once
+- unused exports, parameters, variables and branches; leftover debug logging
+- `any`, casts and suppressions used to quiet the type checker or linter
+- logic that duplicates an existing utility (search before writing)
+- fallbacks, flags and compatibility shims nobody asked for
+- renaming or reformatting lines the card didn't need to touch
+- a new dependency for something small
+- tests that assert the mock or the implementation, not the behaviour
+- docs, READMEs, banners and emoji nobody asked for
