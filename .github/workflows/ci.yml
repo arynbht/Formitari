@@ -20,6 +20,9 @@ on:
 
 permissions:
   contents: read
+  # gitleaks-action lists the PR's commits through the API, which a private repo
+  # only allows with pull-requests: read.
+  pull-requests: read
 
 # Superseded PR runs are cancelled. Push runs are grouped by commit, so a merge
 # never cancels the one before it.
