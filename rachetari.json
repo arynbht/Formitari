@@ -105,6 +105,19 @@
     "mode": "acceptEdits",
     "builder": {
       "allowedTools": [
+        "Edit",
+        "Write",
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git add:*)",
+        "Bash(git commit:*)",
+        "Bash(git log:*)",
+        "Bash(node:*)",
+        "Bash(npx tsc:*)",
+        "Bash(npx vitest:*)",
         "Bash(npm run:*)",
         "Bash(npm test:*)",
         "Bash(npm ci:*)"
@@ -112,6 +125,15 @@
     },
     "reviewer": {
       "allowedTools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git log:*)",
+        "Bash(node:*)",
+        "Bash(npx tsc:*)",
+        "Bash(npx vitest:*)",
         "Bash(npm run:*)",
         "Bash(npm test:*)"
       ]
