@@ -143,7 +143,7 @@ html { scrollbar-color: var(--line) transparent; }
   .btn.quiet:hover { background: var(--sunk); color: var(--ink); }
   .btn.danger:hover { background: color-mix(in oklch, var(--bad-bg) 85%, var(--bad)); }
   .icon-btn:hover { background: var(--sunk); color: var(--ink); }
-  .seg button:not([aria-pressed='true']):hover { background: color-mix(in oklch, var(--surface) 55%, transparent); color: var(--ink); }
+  .seg button:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--ink); }
   .chip:hover { background: color-mix(in oklch, var(--sunk) 82%, var(--ink)); }
   .chip[aria-pressed='true']:hover { background: var(--accent-soft); }
   .tab:hover { color: var(--ink); }
