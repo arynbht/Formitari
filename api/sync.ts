@@ -27,33 +27,36 @@ async function readBody(req: IncomingMessage): Promise<string> {
   for await (const c of req) { size += (c as Buffer).length; if (size > MAX_BYTES) throw new Error('too-large'); chunks.push(c as Buffer) }
   return Buffer.concat(chunks).toString('utf8')
 }
+/** The origin of BETTER_AUTH_URL: null when unset, BAD when it is not an http(s) URL (a scheme-less value parses to origin "null"). */
+const BAD = Symbol('bad-origin')
+function configuredOrigin(base: string | undefined): string | null | typeof BAD {
+  if (!base) return null
+  try { const u = new URL(base); return u.protocol === 'http:' || u.protocol === 'https:' ? u.origin : BAD } catch { return BAD }
+}
+const isJson = (req: IncomingMessage) => String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() === 'application/json'
 /** Same-origin check for writes. A request with no Origin header (not a browser) passes. With no configured origin, nothing to compare. */
-function foreignOrigin(req: IncomingMessage, configured: string | null): boolean {
+function foreignOrigin(req: IncomingMessage, configured: string | null | typeof BAD): boolean {
   const origin = req.headers.origin
-  if (origin === undefined || !configured) return false
+  if (origin === undefined || !configured || configured === BAD) return false
   return origin !== configured
 }
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 /** Parses and validates a PUT body. Returns null for anything malformed; never throws. */
-function parsePut(text: string): { data: Record<string, unknown>; updatedAt: number } | null {
+function parsePut(text: string): { data: Record<string, unknown>; updatedAt: number } | 'bad' | 'clock' {
   let body: unknown
-  try { body = JSON.parse(text) } catch { return null }
-  if (!isObject(body) || !isObject(body.data) || !Array.isArray(body.data.history)) return null
+  try { body = JSON.parse(text) } catch { return 'bad' }
+  if (!isObject(body) || !isObject(body.data) || !Array.isArray(body.data.history)) return 'bad'
   const at = body.updatedAt
-  if (typeof at !== 'number' || !Number.isFinite(at) || at < 0 || at > Date.now() + MAX_SKEW_MS) return null
+  if (typeof at !== 'number' || !Number.isFinite(at) || at < 0) return 'bad'
+  if (at > Date.now() + MAX_SKEW_MS) return 'clock'
   return { data: body.data, updatedAt: at }
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {
-    const write = req.method === 'PUT' || req.method === 'POST'
-    if (write) {
-      // Sync has no BETTER_AUTH_URL dependency: compare only when it is set.
-      const base = process.env.BETTER_AUTH_URL
-      let configured: string | null = null
-      try { configured = base ? new URL(base).origin : null } catch { configured = null }
-      if (foreignOrigin(req, configured)) return send(res, 403, { error: 'Cross-origin request refused.' })
-    }
+    // Sync has no BETTER_AUTH_URL dependency: compare only when it is set to a valid http(s) URL; unset or malformed skips the check.
+    const configured = configuredOrigin(process.env.BETTER_AUTH_URL)
+    if ((req.method === 'PUT' || req.method === 'POST') && configured !== BAD && foreignOrigin(req, configured)) return send(res, 403, { error: 'Cross-origin request refused.' })
     const key = String(req.headers['x-sync-key'] ?? '')
     if (key.length < 16) return send(res, 401, { error: 'A sync key of at least 16 characters is required.' })
     const userId = createHash('sha256').update(key).digest('hex')
@@ -65,9 +68,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return send(res, 200, { data: JSON.parse(String(r.rows[0].data)), updatedAt: Number(r.rows[0].updated_at) })
     }
     if (req.method === 'PUT') {
-      if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) return send(res, 415, { error: 'Content-Type must be application/json.' })
+      if (!isJson(req)) return send(res, 415, { error: 'Content-Type must be application/json.' })
       const body = parsePut(await readBody(req))
-      if (!body) return send(res, 400, { error: 'Bad payload.' })
+      if (body === 'clock') return send(res, 400, { error: "This device's clock is ahead. Check its date and time." })
+      if (body === 'bad') return send(res, 400, { error: 'Bad payload.' })
       // Last write wins, but never let an older device overwrite a newer one.
       // A write ignored for being older still answers { ok: true }: the client (src/lib/sync.ts) treats any non-2xx as a sync error. See T-0036 Q1.
       await c.execute({

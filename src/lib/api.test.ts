@@ -1,18 +1,19 @@
 // Tests for the hardening of api/state.ts and api/sync.ts (T-0036). Both handlers run against a local file: database
 // in a temp folder; the Better Auth instance is replaced by a stub that maps the cookie "s=<id>" to a user id.
 import { Readable } from 'node:stream'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createClient } from '@libsql/client'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../api/_auth', () => ({
+const stubAuth = vi.hoisted(() => () => ({
   auth: { api: { getSession: async ({ headers }: { headers: Headers }) => {
     const m = /(?:^|;\s*)s=(\w+)/.exec(headers.get('cookie') ?? '')
     return m ? { user: { id: m[1] } } : null
   } } },
 }))
+vi.mock('../../api/_auth', stubAuth)
 
 const dir = mkdtempSync(join(tmpdir(), 't0036-'))
 process.env.TURSO_DATABASE_URL = 'file:' + join(dir, 't.db').split(String.fromCharCode(92)).join('/')
@@ -20,8 +21,8 @@ process.env.TURSO_AUTH_TOKEN = 'dummy'
 process.env.BETTER_AUTH_URL = 'http://localhost:5436'
 
 type Handler = (req: never, res: never) => Promise<void>
-async function call(h: Handler, method: string, headers: Record<string, string>, body?: string) {
-  const req = Object.assign(Readable.from(body === undefined ? [] : [Buffer.from(body)]), { method, headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) })
+async function call(h: Handler, method: string, headers: Record<string, string>, body?: string | Buffer[]) {
+  const req = Object.assign(Readable.from(body === undefined ? [] : typeof body === 'string' ? [Buffer.from(body)] : body), { method, headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) })
   const out = { code: 0, text: '', headers: {} as Record<string, string> }
   const res = { statusCode: 0, setHeader: (k: string, v: string) => { out.headers[k] = v }, end: (t?: string) => { out.code = res.statusCode; out.text = t ?? '' } }
   await h(req as never, res as never)
@@ -33,8 +34,13 @@ const good = (updatedAt: number, extra: object = {}) => JSON.stringify({ data: {
 const KEY = 'k'.repeat(20)
 
 let state: Handler, sync: Handler
+let db: ReturnType<typeof createClient>
+afterAll(() => {
+  db.close()
+  try { rmSync(dir, { recursive: true, force: true }) } catch { /* the handlers' own clients may still hold the file on Windows; it is in the temp folder */ }
+})
 beforeAll(async () => {
-  const db = createClient({ url: process.env.TURSO_DATABASE_URL!, authToken: 'dummy' })
+  db = createClient({ url: process.env.TURSO_DATABASE_URL!, authToken: 'dummy' })
   await db.execute('CREATE TABLE account_state (user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)')
   state = (await import('../../api/state')).default as Handler
   sync = (await import('../../api/sync')).default as Handler
@@ -54,10 +60,12 @@ describe.each(cases)('%s writes', (_name, h, auth) => {
     expect((await put({ ...JSON_H, origin: 'http://localhost:5436' }, good(now))).code).toBe(200)
     expect((await put(JSON_H, good(now))).code).toBe(200)
     expect((await call(h(), 'POST', { ...auth, ...JSON_H, origin: 'https://evil.example' }, good(now))).code).toBe(403)
+    for (const origin of ['null', 'https://localhost:5436', 'http://localhost:5437', 'http://localhost']) expect((await put({ ...JSON_H, origin }, good(now))).code, origin).toBe(403)
   })
   it('requires application/json with 415', async () => {
     expect((await put({ 'content-type': 'text/plain' }, good(now))).code).toBe(415)
     expect((await put({}, good(now))).code).toBe(415)
+    for (const ct of ['application/jsonp', 'application/json-patch+json', 'text/json']) expect((await put({ 'content-type': ct }, good(now))).code, ct).toBe(415)
     expect((await put({ 'content-type': 'application/json; charset=utf-8' }, good(now))).code).toBe(200)
   })
   it('rejects bad timestamps with 400 and leaves the row alone', async () => {
@@ -77,6 +85,16 @@ describe.each(cases)('%s writes', (_name, h, auth) => {
       expect(typeof r.json.error).toBe('string')
     }
   })
+  it('tells a device with a fast clock so, and keeps "Bad payload." for the rest', async () => {
+    const ahead = await put(JSON_H, good(now + 6 * 60_000))
+    expect(ahead.code).toBe(400)
+    expect(ahead.json.error).toContain('clock is ahead')
+    expect((await put(JSON_H, good(-1))).json.error).toBe('Bad payload.')
+  })
+  it('keeps the 2 MB limit for a chunked body', async () => {
+    const chunk = Buffer.from('x'.repeat(700_000))
+    expect((await put(JSON_H, [Buffer.from('{"data":{"history":[],"p":"'), chunk, chunk, chunk, Buffer.from('"},"updatedAt":1}')] as never)).code).toBe(413)
+  })
   it('keeps the 2 MB limit', async () => {
     const r = await put(JSON_H, good(now, { pad: 'x'.repeat(2_100_000) }))
     expect(r.code).toBe(413)
@@ -89,7 +107,34 @@ describe.each(cases)('%s writes', (_name, h, auth) => {
   })
 })
 
+describe.each([['localhost:5436'], ['not a url'], ['ftp://localhost:5436']])('malformed BETTER_AUTH_URL %s', (bad) => {
+  const keep = process.env.BETTER_AUTH_URL
+  afterAll(() => { process.env.BETTER_AUTH_URL = keep })
+  it('state answers JSON 503 for every method; sync skips the origin check', async () => {
+    process.env.BETTER_AUTH_URL = bad
+    for (const m of ['GET', 'PUT']) {
+      const r = await call(state, m, { cookie: 's=alice', ...JSON_H, origin: 'http://localhost:5436' }, m === 'PUT' ? good(Date.now()) : undefined)
+      expect(r.code).toBe(503)
+      expect(typeof r.json.error).toBe('string')
+    }
+    const k = { 'x-sync-key': 'm'.repeat(20), ...JSON_H, origin: 'http://localhost:5436' }
+    expect((await call(sync, 'PUT', k, good(Date.now()))).code).toBe(200)
+    expect((await call(sync, 'PUT', { ...k, origin: 'null' }, good(Date.now()))).code).toBe(200)
+  })
+})
+
 describe('state', () => {
+  it('answers JSON 503 when the auth module fails to load', async () => {
+    vi.resetModules()
+    vi.doMock('../../api/_auth', () => { throw new Error('BETTER_AUTH_SECRET must be set') })
+    const fresh = (await import('../../api/state')).default as Handler
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const r = await call(fresh, 'GET', { cookie: 's=alice' })
+    expect(r.code).toBe(503)
+    expect(typeof r.json.error).toBe('string')
+    expect(JSON.stringify(spy.mock.calls)).not.toContain('SECRET')
+    spy.mockRestore(); vi.doMock('../../api/_auth', stubAuth)
+  })
   it('returns 401 without a session, even for writes', async () => {
     expect((await call(state, 'GET', {})).code).toBe(401)
     expect((await call(state, 'PUT', JSON_H, good(Date.now()))).code).toBe(401)
