@@ -1,6 +1,6 @@
 import type { Exercise, Profile, Setup, WorkoutExercise } from '../types'
 import { BY_ID, EXERCISES } from '../data/exercises'
-import { canPerform, capabilities, effectiveProfile, roundLoad } from './kit'
+import { canPerform, capabilities, effectiveProfile, increment, roundLoad } from './kit'
 import { famKey } from './generator'
 import { startingEstimate } from './progression'
 
@@ -21,6 +21,7 @@ export type FreeWeightResult =
   | { kind: 'not-machine' }
 
 const MAX_OPTIONS = 3
+const START_LIGHT = 0.95   // same margin prescribe uses for family transfers
 const EQUIP_RANK: Record<string, number> = { Dumbbell: 0, Kettlebell: 1, Bodyweight: 2 }
 const TIER_RANK = { staple: 0, variant: 1, niche: 2 }
 
@@ -32,6 +33,16 @@ function convert(kg: number, from: Exercise, to: Exercise): number {
   if (to.equipment === 'Bodyweight') return 0
   if (from.family === to.family && from.famRatio > 0 && to.famRatio > 0) return kg * (to.famRatio / from.famRatio)
   return from.bw > 0 ? kg * (to.bw / from.bw) : 0
+}
+
+/** Snap down, never up: the largest owned dumbbell or increment step at or below `kg`, else the lightest available. */
+function floorLoad(kg: number, e: Exercise, p: Profile): number {
+  if (e.equipment === 'Dumbbell' && p.dumbbells.length > 0) {
+    const owned = [...p.dumbbells].sort((a, b) => a - b)
+    return owned.filter(d => d <= kg + 1e-9).pop() ?? owned[0]
+  }
+  const step = increment(e, p)
+  return +(Math.max(1, Math.floor(kg / step + 1e-9)) * step).toFixed(2)
 }
 
 export function freeWeightOptions(current: WorkoutExercise, dayExercises: WorkoutExercise[], profile: Profile, setup: Setup): FreeWeightResult {
@@ -55,7 +66,10 @@ export function freeWeightOptions(current: WorkoutExercise, dayExercises: Workou
     .slice(0, MAX_OPTIONS)
     .map((e): FreeWeightOption => {
       const converted = kg > 0 ? convert(kg, ex, e) : startingEstimate(e, prof, Math.max(1, reps))
-      const load = e.equipment === 'Bodyweight' || converted <= 0 ? 0 : roundLoad(converted, e, prof)
+      // The ratio can say heavier (a cable ratio of 0.7 against a dumbbell 1.0 gives 1.43x). A stack or sled
+      // load overstates what a hand can hold, so cap at the source load, take 5% off and round down.
+      const safe = kg > 0 ? Math.min(converted, kg) * START_LIGHT : converted
+      const load = e.equipment === 'Bodyweight' || converted <= 0 ? 0 : kg > 0 ? floorLoad(safe, e, prof) : roundLoad(converted, e, prof)
       const db = e.equipment === 'Dumbbell'
       return { exercise: e, load, converted, capped: db && converted > maxOwned, floored: db && converted > 0 && converted < minOwned }
     })
