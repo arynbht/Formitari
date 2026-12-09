@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Play, SkipForward, TriangleAlert, Zap } from 'lucide-react'
+import { ChevronDown, Dumbbell, Play, SkipForward, TriangleAlert } from 'lucide-react'
 import type { AppState, Basis, Profile, Setup } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout } from '../lib/generator'
@@ -11,7 +11,7 @@ import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
-import { minutesLabel, Notice, Seg } from './kit'
+import { EmptyState, minutesLabel, Notice, ScreenHeader, Section, Seg } from './kit'
 
 const BASIS_LABEL: Partial<Record<Basis, string>> = {
   estimate: 'Estimated', transfer: 'From a similar lift', 'rep-increase': '+1 rep', 'load-increase': 'Heavier', 'easy-jump': 'Heavier', repeat: 'Repeat',
@@ -31,8 +31,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
     [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan],
   )
+  const dateLabel = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })
   const slotNo = (state.cursor % (profile.daysPerWeek)) + 1
   const streak = weekStreak(state.history, profile.daysPerWeek, today)
+  const setCount = gen.exercises.reduce((n, e) => n + e.planned.length, 0)
   const next = slotAt(profile, state.cursor + 1)
   const offer = useMemo(() => freshnessOffer(profile, state.cursor, state.history), [profile, state.cursor, state.history])
 
@@ -48,16 +50,32 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
 
   return (
     <div className="stack-lg">
-      <div className="page-head">
-        <h1>{gen.day.name}</h1>
-        <p className="muted">Day {slotNo} of {profile.daysPerWeek}{streak > 0 ? ` · ${streak}-week streak` : ''} · then {next.name}</p>
+      <div className="today-top">
+        <div className="today-caption">
+          <span>{dateLabel}</span>
+          {streak > 0 && <span className="today-streak">{streak} wk streak</span>}
+        </div>
+        <ScreenHeader
+          title={gen.day.name}
+          sub={<>
+            <span>{gen.day.focus.slice(0, 4).join(', ')}</span>
+            <span>Day {slotNo} of {profile.daysPerWeek}. {next.name} is next.</span>
+          </>}
+        />
+        {gen.exercises.length > 0 && <p className="today-summary">
+          <span><b className="num">{gen.exercises.length}</b> exercises</span>
+          <span><b className="num">{setCount}</b> sets</span>
+          <span>about <b className="num">{Math.round(gen.seconds / 60)}</b> min</span>
+        </p>}
       </div>
 
-      <div className="stack-sm">
-        <div className="row wrap" style={{ gap: 'var(--s3)' }}>
+      <div className="today-controls">
+        <div className="today-ctl"><span className="today-ctl-label">Time</span>
           <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
         </div>
-        <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
+        <div className="today-ctl"><span className="today-ctl-label">Gear</span>
+          <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
+        </div>
       </div>
 
       {gen.feasibility.status === 'infeasible' && (
@@ -76,6 +94,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
 
       {gen.exercises.length > 0 ? (
+        <Section title="Exercises">
         <section className="panel" aria-label="Today's exercises">
           <ul className="list">
             {gen.exercises.map((e, i) => {
@@ -114,16 +133,25 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             })}
           </ul>
         </section>
+        </Section>
       ) : null}
       {gen.exercises.length > 0 && gen.extras.length > 0 && (
+        <Section title="After the lifting">
         <section className="panel" aria-label="Finisher and cool-down">
-          <div style={{ padding: 'var(--s3) var(--s4) 0' }}><h2>After the lifting</h2></div>
           <ul className="list">{gen.extras.map(x => (
             <li key={x.id} className="ex-row" style={{ cursor: 'default' }}><span className="ex-idx" /><span><span className="ex-name">{x.name}</span><span className="ex-meta" style={{ display: 'block' }}>{x.cue}</span></span><span className="tag">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span></li>))}</ul>
         </section>
+        </Section>
       )}
       {gen.exercises.length === 0 && (
-        <div className="panel empty"><Dumbbell size={24} /><h2>Nothing to build yet</h2><p>This day needs gear you haven’t added. Add equipment in Settings or pick “Hotel” or “Bodyweight” above.</p></div>
+        <EmptyState
+          icon={<Dumbbell size={24} />}
+          title="Nothing to build yet"
+          action={<>
+            {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>}
+            {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>}
+          </>}
+        >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
       )}
 
       <div className="stack-sm sticky-cta">
@@ -131,7 +159,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           <Play size={18} fill="currentColor" /> Start workout · {minutesLabel(gen.seconds)}
         </button>
         <div className="row between">
-          <span className="muted xs row" style={{ gap: 4 }}><Zap size={12} /> {gen.exercises.length} exercises{gen.trimmed ? ` · fitted to ${minutes} min` : ''}</span>
+          <span className="muted xs">{gen.trimmed ? `Fitted to ${minutes} min` : ''}</span>
           <button className="btn quiet sm" onClick={() => actions.skipDay()}><SkipForward size={16} /> Skip this day</button>
         </div>
       </div>
