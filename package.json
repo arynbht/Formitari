@@ -9,12 +9,15 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
+    "migrate": "node scripts/migrate.mjs",
     "e2e": "node e2e/run.mjs",
     "check": "tsc -b --noEmit && vitest run && vite build"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@libsql/client": "^0.18.0",
+    "@libsql/kysely-libsql": "^0.4.1",
+    "better-auth": "^1.7.30",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
