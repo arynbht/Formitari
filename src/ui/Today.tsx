@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Play, SkipForward, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Dumbbell, Link2, Play, TriangleAlert } from 'lucide-react'
 import type { AppState, Basis, Profile, Setup } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout } from '../lib/generator'
@@ -11,11 +11,12 @@ import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
+import './today.css'
 import { EmptyState, minutesLabel, Notice, ScreenHeader, Section, Seg } from './kit'
 
+// Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
 const BASIS_LABEL: Partial<Record<Basis, string>> = {
-  estimate: 'Estimated', transfer: 'From a similar lift', 'rep-increase': '+1 rep', 'load-increase': 'Heavier', 'easy-jump': 'Heavier', repeat: 'Repeat',
-  stalled: 'Reset', 'mixed-load': 'Hold', hold: 'Hold', deload: 'Deload', comeback: 'Comeback', 'added-load': 'Add load', 'first-time': 'First time',
+  'rep-increase': '+1 rep', 'load-increase': 'Heavier', 'easy-jump': 'Heavier', stalled: 'Reset', deload: 'Deload', comeback: 'Comeback', 'first-time': 'First time',
 }
 const MINUTES = [20, 30, 45, 60, 90]
 const SETUPS: { value: Setup; label: string }[] = [{ value: 'home', label: 'My gear' }, { value: 'hotel', label: 'Hotel' }, { value: 'bodyweight', label: 'Bodyweight' }]
@@ -100,33 +101,44 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             {gen.exercises.map((e, i) => {
               const ex = BY_ID[e.exerciseId]; const first = e.planned[0]
               const isOpen = open === e.exerciseId
+              const basis = BASIS_LABEL[e.basis]
+              const load = first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'
+              const ramp = isOpen && (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
+              const plates = isOpen && ex.equipment === 'Barbell' && first.weight > 0 ? describePlates(first.weight, profile.unit) : ''
+              const b = isOpen ? bestSet(state.history, e.exerciseId) : undefined
+              const note = isOpen ? lastNote(state.history, e.exerciseId) : ''
+              const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
               return (
                 <li key={e.exerciseId}>
-                  <button className="ex-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
-                    <span className="ex-idx">{i + 1}</span>
-                    <span>
-                      <span className="ex-name">{e.name}</span>
-                      <span className="ex-meta" style={{ display: 'block' }}>
-                        {e.planned.length} × {first.reps}{ex.hold ? ' s' : ''} · {first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'}
-                      </span>
+                  <button className="ex-row today-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
+                    <span className="ex-idx num">{i + 1}</span>
+                    <span className="today-row-main">
+                      <span className="ex-name today-name">{e.name}</span>
+                      {(e.pair || basis) && (
+                        <span className="today-basis">
+                          {e.pair && <span className="pair-tag today-pair"><Link2 size={14} aria-hidden="true" /> Superset</span>}
+                          {basis && <span>{basis}</span>}
+                        </span>
+                      )}
                     </span>
-                    <span className="row" style={{ gap: 6 }}>
-                      {e.pair && <span className="tag pair-tag">Superset</span>}
-                      {BASIS_LABEL[e.basis] && <span className="tag">{BASIS_LABEL[e.basis]}</span>}
-                      <ChevronDown size={16} style={{ transform: isOpen ? 'rotate(180deg)' : undefined, transition: 'transform 160ms var(--ease-out)' }} />
+                    <span className="today-load">
+                      <span className="today-load-text">
+                        <span className="today-load-num num">{load}</span>
+                        <span className="today-sets num">{e.planned.length} × {first.reps}{ex.hold ? ' s' : ''}</span>
+                      </span>
+                      <ChevronDown className="today-chev" size={18} aria-hidden="true" />
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3) calc(28px + var(--s3) + var(--s4))' }}>
-                      <span><strong>Why this number.</strong> {e.why}</span>
-                      <span><strong>How.</strong> {ex.cue}</span>
-                      {(e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' && rampSets(ex, first.weight, profile).length > 0 && (
-                        <span><strong>Warm up.</strong> {describeRamp(rampSets(ex, first.weight, profile), profile)}, then your working sets.</span>)}
-                      {ex.equipment === 'Barbell' && first.weight > 0 && describePlates(first.weight, profile.unit) && <span><strong>Plates.</strong> {describePlates(first.weight, profile.unit)}</span>}
-                      {(() => { const b = bestSet(state.history, e.exerciseId); return b && first.weight > 0 ? <span><strong>{beats(b, first.weight, first.reps) ? 'New best target.' : 'Best so far.'}</strong> {fmtWeight(b.weight, profile.unit)} × {b.reps}</span> : null })()}
-                      {lastNote(state.history, e.exerciseId) && <span><strong>Your note.</strong> {lastNote(state.history, e.exerciseId)}</span>}
-                      <span>Rest {Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`} · {ex.tier}</span>
-                    </div>
+                    <dl className="today-detail">
+                      <div><dt>Why this number</dt><dd>{e.why}</dd></div>
+                      <div><dt>How</dt><dd>{ex.cue}</dd></div>
+                      {ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(ramp, profile)}, then your working sets.</dd></div>}
+                      {plates && <div><dt>Plates</dt><dd>{plates}</dd></div>}
+                      {b && first.weight > 0 && <div><dt>{beats(b, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(b.weight, profile.unit)} × {b.reps}</dd></div>}
+                      {note && <div><dt>Your note</dt><dd>{note}</dd></div>}
+                      <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
+                    </dl>
                   )}
                 </li>
               )
@@ -139,7 +151,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         <Section title="After the lifting">
         <section className="panel" aria-label="Finisher and cool-down">
           <ul className="list">{gen.extras.map(x => (
-            <li key={x.id} className="ex-row" style={{ cursor: 'default' }}><span className="ex-idx" /><span><span className="ex-name">{x.name}</span><span className="ex-meta" style={{ display: 'block' }}>{x.cue}</span></span><span className="tag">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span></li>))}</ul>
+            <li key={x.id} className="today-extra">
+              <span className="today-extra-text"><span className="today-name">{x.name}</span><span className="today-extra-cue">{x.cue}</span></span>
+              <span className="today-extra-time num">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span>
+            </li>))}</ul>
         </section>
         </Section>
       )}
@@ -154,14 +169,15 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
       )}
 
-      <div className="stack-sm sticky-cta">
-        <button className="btn primary block" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
-          <Play size={18} fill="currentColor" /> Start workout · {minutesLabel(gen.seconds)}
+      <div className="today-end">
+        {gen.exercises.length > 0 && gen.trimmed && <p className="muted small">Fitted to {minutes} min</p>}
+        <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
+      </div>
+
+      <div className={`today-dock${gen.exercises.length ? '' : ' today-dock-idle'}`}>
+        <button className="btn primary block today-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
+          <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
         </button>
-        <div className="row between">
-          <span className="muted xs">{gen.trimmed ? `Fitted to ${minutes} min` : ''}</span>
-          <button className="btn quiet sm" onClick={() => actions.skipDay()}><SkipForward size={16} /> Skip this day</button>
-        </div>
       </div>
     </div>
   )

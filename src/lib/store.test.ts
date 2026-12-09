@@ -52,12 +52,16 @@ describe('store', () => {
   })
 
   it('expires a workout idle for 6+ hours (saved if it has sets, plan not advanced) and keeps a recent one', async () => {
-    const { actions, getState, g } = await fresh()
-    actions.start(g, 'home', 45); actions.toggleDone(0, 0)
-    const last = getState().current!.lastActiveAt!
-    actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
-    actions.expireStale(last + 7 * 3_600_000)
-    expect(getState().current).toBeNull(); expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(0)
+    // Local noon, so "an hour later" never crosses midnight (which expires a workout on its own)
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 0, 14, 12, 0, 0))
+    try {
+      const { actions, getState, g } = await fresh()
+      actions.start(g, 'home', 45); actions.toggleDone(0, 0)
+      const last = getState().current!.lastActiveAt!
+      actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
+      actions.expireStale(last + 7 * 3_600_000)
+      expect(getState().current).toBeNull(); expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(0)
+    } finally { vi.useRealTimers() }
   })
 
   it('expires an empty stale workout without saving it', async () => {
