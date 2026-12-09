@@ -46,7 +46,7 @@ export function isDeloadWeek(p: Profile, today: string): boolean {
 interface Item { spec: SlotSpec; ex: Exercise; rp: RoleParams; role: WorkoutExercise['role']; ideal: number; drop: number }
 
 const TIER_SCORE = { staple: 30, variant: 18, niche: 6 }
-const famKey = (e: Exercise) => `${e.family}|${e.pattern}`
+export const famKey = (e: Exercise) => `${e.family}|${e.pattern}`
 
 function score(ex: Exercise, spec: SlotSpec, ctx: {
   p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number

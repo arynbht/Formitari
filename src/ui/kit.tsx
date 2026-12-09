@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import './kit.css'
 
 export function Seg<T extends string | number>({ value, options, onChange, label }: {
   value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string
@@ -19,6 +20,41 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
 
 export function Notice({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'info'; children: ReactNode }) {
   return <div className={`notice ${tone}`} role={tone === 'bad' ? 'alert' : 'status'}>{children}</div>
+}
+
+/** Screen title block: the H1, a quiet line under it, and an optional action on the right. */
+export function ScreenHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
+  return (
+    <header className="k-header">
+      <div className="k-header-text">
+        <h1>{title}</h1>
+        {sub && <div className="k-header-sub">{sub}</div>}
+      </div>
+      {action && <div className="k-header-action">{action}</div>}
+    </header>
+  )
+}
+
+/** A titled group of content with an optional action beside the heading. */
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="k-section">
+      <div className="k-section-head"><h2>{title}</h2>{action}</div>
+      {children}
+    </section>
+  )
+}
+
+/** What to show when there is nothing to list: an icon, the reason, and what to do next. */
+export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="k-empty">
+      {icon && <span className="k-empty-icon" aria-hidden="true">{icon}</span>}
+      <h2>{title}</h2>
+      {children && <p>{children}</p>}
+      {action && <div className="k-empty-action">{action}</div>}
+    </div>
+  )
 }
 
 /** A native <dialog> bottom sheet: escapes clipping, traps focus, closes on Escape. */
