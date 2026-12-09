@@ -47,7 +47,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
   const trained = useMemo(() => {
     const ids = new Map<string, number>()
     for (const h of done) for (const e of h.exercises) if (doneSets(e).length) ids.set(e.exerciseId, (ids.get(e.exerciseId) ?? 0) + 1)
-    return [...ids.entries()].filter(([id]) => BY_ID[id]?.equipment !== 'Bodyweight' || e1rmSeries(state.history, id).some(p => p.e1rm > 0)).sort((a, b) => b[1] - a[1]).map(([id]) => id)
+    return [...ids.entries()].filter(([id]) => BY_ID[id] && (BY_ID[id].equipment !== 'Bodyweight' || e1rmSeries(state.history, id).some(p => p.e1rm > 0))).sort((a, b) => b[1] - a[1]).map(([id]) => id)
   }, [done, state.history])
   const [pick, setPick] = useState<string | null>(null)
   const selected = pick && trained.includes(pick) ? pick : trained[0]
@@ -68,7 +68,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
     return (
       <div className="stack-lg">
         <div className="page-head"><h1>Progress</h1></div>
-        <EmptyState icon={<LineChart size={24} />} title="Log your first workout to see progress here">Weekly sets per muscle, a strength line for each lift and your streak show up after you save a workout.</EmptyState>
+        <EmptyState icon={<LineChart size={24} />} title="Log your first workout to see your numbers here">Weekly sets per muscle, a strength line for each lift and your streak show up after you save a workout.</EmptyState>
       </div>
     )
   }
@@ -143,7 +143,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
                   <li key={h.id}>
                     <button className="ex-row prog-row" onClick={() => setOpen(isOpen ? null : h.id)} aria-expanded={isOpen}>
                       <span className="prog-row-text"><span className="ex-name">{h.name}</span><span className="ex-meta" style={{ display: 'block' }}>{shortDate(h.date, today)} · {sets} sets{h.endedAt ? ` · ${Math.max(1, Math.round((h.endedAt - h.startedAt) / 60000))} min` : ''}</span></span>
-                      {hasPr(h) ? <span className="tag ok">PR</span> : fb ? <span className="tag warn">{fb}</span> : null}
+                      {(hasPr(h) || fb) && <span className="prog-tags">{hasPr(h) && <span className="tag ok">PR</span>}{fb && <span className="tag warn">{fb}</span>}</span>}
                     </button>
                     {isOpen && (
                       <div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3)' }}>
