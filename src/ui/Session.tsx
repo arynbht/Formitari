@@ -12,6 +12,7 @@ import { SWITCH_SEC } from '../lib/supersets'
 import { describeRamp, rampSets } from '../lib/warmup'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
+import { setMachinesBusy, useMachinesBusy } from './busy'
 import { fmtDuration, NumField, Notice, Seg, SetMarks, Sheet, type SetMark } from './kit'
 
 /** The second line under a one-tap option: its load and any snap note. */
@@ -72,11 +73,14 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     setNoMatch(null)
     setSwapIdx(null)
   }
+  const busy = useMachinesBusy(cur.id)
+  const [askBusy, setAskBusy] = useState(false)
   const machineTaken = (ei: number) => {
     const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
-    if (r.kind === 'options') applyOption(ei, r.options[0])
+    if (r.kind === 'options') { applyOption(ei, r.options[0]); setAskBusy(true) }
     else { setNoMatch(ei); setSwapIdx(ei) }
   }
+  const hasMachines = cur.exercises.some(e => !e.skipped && isMachineLike(BY_ID[e.exerciseId]))
 
   // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
   const activeEx = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
@@ -111,6 +115,24 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
 
       <div className="stack-lg ss-page" data-resting={rest ? 'true' : undefined}>
 
+      {(hasMachines || busy) && (
+        <div className="ss-busy">
+          <button type="button" className="btn ss-busy-btn" aria-pressed={busy} onClick={() => { setMachinesBusy(cur.id, !busy); setAskBusy(false) }}><Dumbbell size={18} aria-hidden="true" />Machines busy</button>
+          <p className="muted xs">{busy ? 'Later machine and cable exercises offer a dumbbell version. Nothing swaps on its own.' : 'Offer dumbbell versions of the machine exercises still to come.'}</p>
+          {askBusy && !busy && (
+            <Notice tone="info">
+              <span className="ss-busy-ask">
+                <span>Machine taken for the rest of today?</span>
+                <span className="ss-busy-ask-btns">
+                  <button type="button" className="btn sm" onClick={() => { setMachinesBusy(cur.id, true); setAskBusy(false) }}>Yes, for today</button>
+                  <button type="button" className="btn quiet sm" onClick={() => setAskBusy(false)}>Not now</button>
+                </span>
+              </span>
+            </Notice>
+          )}
+        </div>
+      )}
+
       {cur.exercises.map((we, ei) => {
         const ex = BY_ID[we.exerciseId]
         const hold = !!ex?.hold
@@ -137,6 +159,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         }
         const noMatchHere = noMatch === ei
         const bwJump = !!we.swappedFrom && ex?.equipment === 'Bodyweight' && isMachineLike(BY_ID[we.swappedFrom])
+        const offer = busy && isMachineLike(ex) && !we.skipped && !collapsed && we.performed.every(x => !x.done)
+          ? (() => { const r = freeWeightOptions(we, cur.exercises, profile, cur.setup); return r.kind === 'options' ? r.options[0] : null })()
+          : null
         const wStep = unit === 'lb' ? 5 : 2.5
         return (
           <section key={we.exerciseId + ei} className={`panel ss-card ${ei === activeEx ? 'ss-card-active' : ''} ${collapsed ? 'ss-card-done' : ''} ${we.skipped ? 'ex-skipped' : ''}`} aria-label={we.name}>
@@ -162,6 +187,12 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
               <div className="ss-taken">
                 <button type="button" className="btn quiet ss-taken-btn" aria-label={`Machine taken: ${we.name}`} onClick={() => machineTaken(ei)}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>
                 {noMatchHere && <Notice tone="info"><span>No dumbbell version of this one. Pick any swap instead.</span></Notice>}
+              </div>
+            )}
+            {offer && (
+              <div className="ss-offer">
+                <span className="ss-offer-text">{offer.exercise.name}{offer.exercise.equipment !== 'Bodyweight' && offer.load > 0 ? `, ${fmtWeight(offer.load, unit)}` : ''}</span>
+                <button type="button" className="btn sm ss-offer-btn" aria-label={`Use it: ${offer.exercise.name} instead of ${we.name}`} onClick={() => applyOption(ei, offer)}>Use it</button>
               </div>
             )}
             {bwJump && !we.skipped && !collapsed && <p className="muted xs ss-bw-note">Bodyweight can be a bigger jump than the machine. Start easy.</p>}
