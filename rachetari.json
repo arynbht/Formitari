@@ -2,9 +2,9 @@
   "version": 1,
   "kit": "0.1.0",
   "reviewBudget": {
-    "linesPerRun": 800,
-    "cardsPerRun": 5,
-    "minutesPerDay": 45
+    "linesPerRun": 3000,
+    "cardsPerRun": 12,
+    "minutesPerDay": 135
   },
   "riskPaths": {
     "auth": [
