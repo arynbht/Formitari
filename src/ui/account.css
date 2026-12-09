@@ -1,6 +1,6 @@
 /* Account section of Settings (T-0026). Namespaced acct-. Colour only through tokens. */
 .acct { max-width: 480px; }
-.acct-seg { justify-self: stretch; }
-.acct-seg button { flex: 1; }
+.acct .acct-seg { justify-self: stretch; }
+.acct .acct-seg button { flex: 1; }
 .acct-who { display: grid; gap: 2px; margin: 0; }
 .acct-email { overflow-wrap: anywhere; font-weight: 620; }
