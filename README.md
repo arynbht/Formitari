@@ -24,6 +24,10 @@ npm run e2e        # real-browser journey (needs the dev server and Microsoft Ed
 
 `api/sync.ts` is a serverless function backed by Turso. Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (see `.env.example`) on the server; the token never reaches the browser. In Settings you enter a private sync key (16+ characters); it is hashed server-side into a row id. Devices merge: history and weigh-ins are unions, settings come from the newest edit. Only the `workstep_state` table is used.
 
+## Accounts
+
+Email and password accounts use Better Auth (`api/_auth.ts`) on the same Turso database. Set `BETTER_AUTH_SECRET` (a random string of 32+ characters, kept the same across deploys) and `BETTER_AUTH_URL` (the site's public URL) on the server, next to `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Create the tables once with `npm run migrate`, which applies `migrations/*.sql` in name order and skips files already recorded in `_migrations`. It only adds tables and never touches `workstep_state`. A `file:` database URL (for example `file:.scratch/auth.db`) works locally with no token.
+
 ## Design
 
 `PRODUCT.md` and `DESIGN.md` describe the product and visual system. The design skills (Impeccable, taste, Emil Kowalski) are pinned in `skills-lock.json` and kept out of git.
