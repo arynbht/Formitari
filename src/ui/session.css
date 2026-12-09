@@ -92,7 +92,7 @@
 .ss-card .ss-bw-note { padding: var(--s1) var(--s4) 0; }
 .ss-sheet-note { margin-bottom: var(--s3); }
 dialog.sheet .ss-taken-list { margin-bottom: var(--s3); }
-dialog.sheet .ss-taken-row .ex-name { overflow-wrap: anywhere; }
+dialog.sheet .ss-taken-row .ex-name { overflow-wrap: break-word; }
 dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in oklch, var(--sunk) 55%, transparent); } }
 
@@ -106,3 +106,6 @@ dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-al
 .ss-card .ss-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: var(--s1) var(--s4) 0; padding: var(--s1) var(--s1) var(--s1) var(--s3); background: var(--accent-soft); border-radius: var(--r-ctl); }
 .ss-card .ss-offer-text { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-sm); color: var(--ink); }
 .ss-card .ss-offer-btn { flex: none; min-height: 48px; }
+.ss-card .ss-ask { padding: var(--s2) var(--s4) 0; }
+.ss-card .ss-offer-sub { display: block; }
+.ss-taken-h { margin: 0 0 var(--s1); font-size: var(--t-sm); font-weight: 650; color: var(--ink); }

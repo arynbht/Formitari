@@ -63,24 +63,28 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   }, [swapIdx, cur, profile])
 
   // Swap in a free-weight option, then set its converted load on every set not yet done.
+  const [askBusyId, setAskBusyId] = useState<string | null>(null)
   const applyOption = (ei: number, o: FreeWeightOption) => {
     const from = cur.exercises[ei].exerciseId
     actions.swap(ei, o.exercise)
-    actions.patchCurrent(r => {
+    // Never write a 0 load on a weighted exercise: fall back to the converted load, else keep the planned one.
+    const bw = o.exercise.equipment === 'Bodyweight'
+    const load = bw ? o.load : o.load > 0 ? o.load : o.converted
+    if (bw || load > 0) actions.patchCurrent(r => {
       const ni = r.exercises.findIndex(e => e.exerciseId === o.exercise.id && e.swappedFrom === from)
-      if (ni >= 0) r.exercises[ni] = withLoad(r.exercises[ni], o.load)
+      if (ni >= 0) r.exercises[ni] = withLoad(r.exercises[ni], load)
     })
+    setAskBusyId(o.exercise.id)
     setNoMatch(null)
     setSwapIdx(null)
   }
   const busy = useMachinesBusy(cur.id)
-  const [askBusy, setAskBusy] = useState(false)
   const machineTaken = (ei: number) => {
     const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
-    if (r.kind === 'options') { applyOption(ei, r.options[0]); setAskBusy(true) }
+    if (r.kind === 'options') applyOption(ei, r.options[0])
     else { setNoMatch(ei); setSwapIdx(ei) }
   }
-  const hasMachines = cur.exercises.some(e => !e.skipped && isMachineLike(BY_ID[e.exerciseId]))
+  const hasMachines = cur.exercises.some(e => !e.skipped && isMachineLike(BY_ID[e.exerciseId]) && e.performed.some(x => !x.done))
 
   // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
   const activeEx = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
@@ -117,19 +121,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
 
       {(hasMachines || busy) && (
         <div className="ss-busy">
-          <button type="button" className="btn ss-busy-btn" aria-pressed={busy} onClick={() => { setMachinesBusy(cur.id, !busy); setAskBusy(false) }}><Dumbbell size={18} aria-hidden="true" />Machines busy</button>
+          <button type="button" className="btn ss-busy-btn" aria-pressed={busy} onClick={() => { setMachinesBusy(cur.id, !busy); setAskBusyId(null) }}><Dumbbell size={18} aria-hidden="true" />Machines busy</button>
           <p className="muted xs">{busy ? 'Later machine and cable exercises offer a dumbbell version. Nothing swaps on its own.' : 'Offer dumbbell versions of the machine exercises still to come.'}</p>
-          {askBusy && !busy && (
-            <Notice tone="info">
-              <span className="ss-busy-ask">
-                <span>Machine taken for the rest of today?</span>
-                <span className="ss-busy-ask-btns">
-                  <button type="button" className="btn sm" onClick={() => { setMachinesBusy(cur.id, true); setAskBusy(false) }}>Yes, for today</button>
-                  <button type="button" className="btn quiet sm" onClick={() => setAskBusy(false)}>Not now</button>
-                </span>
-              </span>
-            </Notice>
-          )}
         </div>
       )}
 
@@ -157,7 +150,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           if (!wasDone) { pendingScroll.current = true; const sec = isPairFirst ? SWITCH_SEC : we.restSec; setRest({ end: Date.now() + sec * 1000, total: sec }) }
           else setRest(null)
         }
-        const noMatchHere = noMatch === ei
         const bwJump = !!we.swappedFrom && ex?.equipment === 'Bodyweight' && isMachineLike(BY_ID[we.swappedFrom])
         const offer = busy && isMachineLike(ex) && !we.skipped && !collapsed && we.performed.every(x => !x.done)
           ? (() => { const r = freeWeightOptions(we, cur.exercises, profile, cur.setup); return r.kind === 'options' ? r.options[0] : null })()
@@ -183,15 +175,27 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                 </button>}
               </div>
             </div>
-            {isMachineLike(ex) && !we.skipped && !collapsed && (
+            {askBusyId === we.exerciseId && !!we.swappedFrom && !busy && !collapsed && (
+              <div className="ss-ask">
+                <Notice tone="info">
+                  <span className="ss-busy-ask">
+                    <span>Machine taken for the rest of today?</span>
+                    <span className="ss-busy-ask-btns">
+                      <button type="button" className="btn sm" onClick={() => { setMachinesBusy(cur.id, true); setAskBusyId(null) }}>Yes, for today</button>
+                      <button type="button" className="btn quiet sm" onClick={() => setAskBusyId(null)}>Not now</button>
+                    </span>
+                  </span>
+                </Notice>
+              </div>
+            )}
+            {isMachineLike(ex) && !we.skipped && !collapsed && !offer && (
               <div className="ss-taken">
                 <button type="button" className="btn quiet ss-taken-btn" aria-label={`Machine taken: ${we.name}`} onClick={() => machineTaken(ei)}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>
-                {noMatchHere && <Notice tone="info"><span>No dumbbell version of this one. Pick any swap instead.</span></Notice>}
               </div>
             )}
             {offer && (
               <div className="ss-offer">
-                <span className="ss-offer-text">{offer.exercise.name}{offer.exercise.equipment !== 'Bodyweight' && offer.load > 0 ? `, ${fmtWeight(offer.load, unit)}` : ''}</span>
+                <span className="ss-offer-text">{offer.exercise.name}{offer.exercise.equipment !== 'Bodyweight' && offer.load > 0 ? `, ${fmtWeight(offer.load, unit)}` : ''}{offer.exercise.equipment === 'Bodyweight' && <span className="muted xs ss-offer-sub">Bodyweight · can be a bigger jump</span>}</span>
                 <button type="button" className="btn sm ss-offer-btn" aria-label={`Use it: ${offer.exercise.name} instead of ${we.name}`} onClick={() => applyOption(ei, offer)}>Use it</button>
               </div>
             )}
@@ -303,12 +307,15 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       )}
 
       <Sheet open={swapIdx !== null} onClose={() => { setSwapIdx(null); setNoMatch(null) }} title="Swap exercise">
-        {swapIdx !== null && noMatch === swapIdx && <div className="ss-sheet-note"><Notice tone="info"><span>No dumbbell version of this one. Pick any swap instead.</span></Notice></div>}
+        {swapIdx !== null && noMatch === swapIdx && <div className="ss-sheet-note"><Notice tone="info"><span>No close free-weight match. Pick any swap instead.</span></Notice></div>}
         {takenOptions.length > 0 && swapIdx !== null && (
-          <ul className="list ss-taken-list" aria-label="Machine taken">{takenOptions.map((o, i) => (
+          <>
+          <p className="ss-taken-h" id="ss-taken-h">Machine taken? Swap to:</p>
+          <ul className="list ss-taken-list" aria-labelledby="ss-taken-h">{takenOptions.map((o, i) => (
             <li key={o.exercise.id}><button className="k-swap-row ss-taken-row" onClick={() => applyOption(swapIdx, o)}>
-              <span className="k-swap-text"><span className="ex-name">{i === 0 ? 'Machine taken: ' : ''}{o.exercise.name}</span><span className="ex-meta">{optionLine(o, unit)}</span></span><span className="tag k-swap-tag">{i === 0 ? 'Best fit' : 'Option'}</span>
+              <span className="k-swap-text"><span className="ex-name">{o.exercise.name}</span><span className="ex-meta">{optionLine(o, unit)}</span></span><span className="tag k-swap-tag">{i === 0 ? 'Best fit' : 'Option'}</span>
             </button></li>))}</ul>
+          </>
         )}
         {swapList.length === 0
           ? <p className="muted">No other exercise for this muscle fits your gear. Add equipment in Settings.</p>
