@@ -93,7 +93,7 @@
 .ss-card .ss-bw-note { padding: var(--s1) var(--s4) 0; }
 .ss-sheet-note { margin-bottom: var(--s3); }
 dialog.sheet .ss-taken-list { margin-bottom: var(--s3); }
-dialog.sheet .ss-taken-row .ex-name { overflow-wrap: anywhere; }
+dialog.sheet .ss-taken-row .ex-name { overflow-wrap: break-word; }
 dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); } }
 
@@ -121,3 +121,6 @@ dialog.sheet .k-swap-row:focus-visible, dialog.sheet .ss-taken-row:focus-visible
 
 /* Landscape phones: the sticky head would cover the active set, so it scrolls away */
 @media (max-height: 500px) { .ss-head { position: static; } }
+.ss-card .ss-ask { padding: var(--s2) var(--s4) 0; }
+.ss-card .ss-offer-sub { display: block; }
+.ss-taken-h { margin: 0 0 var(--s1); font-size: var(--t-sm); font-weight: 650; color: var(--ink); }
