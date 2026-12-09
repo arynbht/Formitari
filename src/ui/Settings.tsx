@@ -7,6 +7,7 @@ import { actions } from '../lib/store'
 import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
 import { Notice } from './kit'
 import { Account } from './Account'
+import { useAccount } from '../lib/auth'
 import './settings.css'
 import { Choices, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
 
@@ -39,6 +40,8 @@ export function Settings({ profile }: { profile: Profile }) {
   const [confirm, setConfirm] = useState(false)
   const [syncKey, setSyncKey] = useState('')
   const sync = useSyncStatus()
+  const { user } = useAccount()
+  const syncLine = sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'
 
   const exportData = () => {
     const url = URL.createObjectURL(new Blob([actions.exportJSON()], { type: 'application/json' }))
@@ -67,7 +70,7 @@ export function Settings({ profile }: { profile: Profile }) {
     <div className="ss-page">
       <div className="page-head"><h1>Settings</h1><p className="muted">Changing days per week restarts the split at day 1. Everything else keeps your place.</p></div>
       <nav className="ss-jump" aria-label="Jump to a section">
-        {GROUPS.map(g => <a key={g.id} className="chip" href={`#${g.id}`}>{g.label}</a>)}
+        {GROUPS.filter(g => !(user && g.id === 'sync')).map(g => <a key={g.id} className="chip" href={`#${g.id}`}>{g.label}</a>)}
       </nav>
       <Group id="training" title="Training">
         <div className="stack-sm"><span className="small ss-label">Goal</span><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></div>
@@ -85,13 +88,21 @@ export function Settings({ profile }: { profile: Profile }) {
         <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
       </Group>
       <Group id="units" title="Units and body"><UnitAndBody p={profile} set={set} /></Group>
-      <Group id="account" title="Account" hint="Optional. WorkStep works fully without one."><Account /></Group>
-      <section id="sync" className="ss-group" aria-label="Cloud sync">
+      <Group id="account" title="Account" hint="Optional. WorkStep works fully without one.">
+        <Account />
+        {user && (
+          <div className="stack-sm" id="account-sync">
+            <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}><span role="status">{syncLine}</span></Notice>
+            <button className="btn" onClick={() => syncNow()} disabled={sync.phase === 'syncing'}>Sync now</button>
+          </div>
+        )}
+      </Group>
+      {!user && <section id="sync" className="ss-group" aria-label="Cloud sync">
         <div className="ss-head"><h2>Cloud sync</h2><p className="muted small">Optional. Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p></div>
         {hasSyncKey() ? (
           <div className="stack-sm">
             <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}>
-              <span>{sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'}</span>
+              <span>{syncLine}</span>
             </Notice>
             <div className="row"><button className="btn grow" onClick={() => syncNow()}>Sync now</button><button className="btn quiet grow" onClick={() => disconnect()}>Disconnect</button></div>
           </div>
@@ -104,7 +115,7 @@ export function Settings({ profile }: { profile: Profile }) {
             <span className="muted xs">On a new device, enter the same key to pull your data down. The newest copy wins.</span>
           </div>
         )}
-      </section>
+      </section>}
       <Group id="data" title="Your data" hint="Everything lives on this device unless you turn on sync. CSV import reads set-per-row exports (date, exercise, weight, reps) from apps like Strong or Hevy.">
         {msg && <Notice tone={msg.tone}><span>{msg.text}</span></Notice>}
         <div className="row wrap">

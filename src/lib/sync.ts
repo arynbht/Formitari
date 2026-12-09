@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { AppState } from '../types'
+import { authClient } from './auth'
 import { mergeStates } from './merge'
 import { applyRemote, getState, subscribe } from './store'
 
@@ -12,14 +13,20 @@ const setStatus = (s: SyncStatus) => { status = s; listeners.forEach(l => l()) }
 export const useSyncStatus = () => useSyncExternalStore(cb => { listeners.add(cb); return () => { listeners.delete(cb) } }, () => status)
 export const hasSyncKey = () => !!localStorage.getItem(KEY)
 
+/** True while a Better Auth session is present. A signed-in account wins over a sync key. */
+let account = false
+const active = () => account || hasSyncKey()
+
 let timer: ReturnType<typeof setTimeout> | undefined
 let lastSeen = getState().updatedAt ?? 0
 
 async function call(method: 'GET' | 'PUT', body?: unknown): Promise<{ data: AppState | null; updatedAt: number }> {
-  const res = await fetch('/api/sync', {
-    method, headers: { 'x-sync-key': localStorage.getItem(KEY) ?? '', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
+  const res = await fetch(account ? '/api/state' : '/api/sync', {
+    method, headers: { ...(account ? {} : { 'x-sync-key': localStorage.getItem(KEY) ?? '' }), ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
+    ...(account ? { credentials: 'same-origin' as const } : {}),
   })
   const json = await res.json().catch(() => ({}))
+  if (account && res.status === 401) throw new Error('Sign in again to keep syncing.')
   if (!res.ok) throw new Error(json.error ?? `Sync failed (${res.status})`)
   return json
 }
@@ -27,7 +34,7 @@ async function call(method: 'GET' | 'PUT', body?: unknown): Promise<{ data: AppS
 const snapshot = (s: AppState): AppState => ({ ...s, current: null })
 
 export async function syncNow() {
-  if (!hasSyncKey()) return
+  if (!active()) return
   setStatus({ phase: 'syncing' })
   try {
     const remote = await call('GET')
@@ -58,7 +65,7 @@ export function disconnect() { localStorage.removeItem(KEY); clearTimeout(timer)
 export function startSync() {
   subscribe(() => {
     const at = getState().updatedAt ?? 0
-    if (!hasSyncKey() || at === lastSeen || !getState().profile) return
+    if (!active() || at === lastSeen || !getState().profile) return
     lastSeen = at
     clearTimeout(timer)
     timer = setTimeout(async () => {
@@ -66,5 +73,14 @@ export function startSync() {
       catch (e) { setStatus({ phase: 'error', message: e instanceof Error ? e.message : 'Sync failed' }) }
     }, 1500)
   })
-  void syncNow()
+  // Follow the account: sign-in pulls and merges (or fills an empty row); sign-out falls back to the sync key, if any.
+  let who: string | null = null, seen = false
+  authClient.$store.atoms.session.subscribe((v: { data?: { user?: { id?: string } } | null; isPending?: boolean }) => {
+    if (v.isPending) return
+    const id = v.data?.user?.id ?? null
+    if (seen && id === who) return
+    seen = true; who = id; account = !!id
+    clearTimeout(timer)
+    if (active()) void syncNow(); else setStatus({ phase: 'off' })
+  })
 }
