@@ -29,3 +29,10 @@
 .body-card .body-facts small { display: block; }
 
 @media (prefers-reduced-motion: reduce) { .body-card .body-step { transition: none; } }
+
+/* Fix round: keep the focused field clear of the sticky dock; stack the weigh-in at large text */
+.body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(64px + var(--s3) + env(safe-area-inset-bottom) + 8rem); }
+@media (min-width: 900px) { .body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--s3) + 6rem); } }
+.body-form .body-dock:has(.notice.bad) { position: static; }
+.body-card .body-weigh { container-type: inline-size; }
+@container (max-width: 12rem) { .body-card .body-adj { grid-template-columns: 1fr 1fr; } .body-card .body-val { grid-column: 1 / -1; grid-row: 1; } .body-card .body-step { justify-self: center; } }
