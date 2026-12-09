@@ -192,12 +192,12 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       })}
 
       {cur.extras && cur.extras.length > 0 && (
-        <section className="panel" aria-label="Finisher and cool-down">
-          <div style={{ padding: 'var(--s3) var(--s4) 0' }}><h2>After the lifting</h2></div>
+        <section className="panel ss-fin" aria-label="Finisher and cool-down">
+          <h2 className="ss-fin-h">After the lifting</h2>
           {cur.extras.map((x, i) => (
             <label key={x.id} className="check-row">
               <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
-              <span className="grow"><b>{x.name}</b> <span className="muted small">· {x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span><span className="muted small" style={{ display: 'block' }}>{x.cue}</span></span>
+              <span className="grow"><b>{x.name}</b> <span className="muted small">· {x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span><span className="muted small ss-fin-cue">{x.cue}</span></span>
             </label>))}
         </section>
       )}
@@ -206,13 +206,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         <h2>Wrap up</h2>
         {done === 0
           ? <Notice tone="info"><span>No sets are marked done yet. Finishing now discards this workout and keeps your place in the plan.</span></Notice>
-          : <p className="muted small">{done} sets logged in {Math.max(1, Math.round(elapsed / 60))} min. How did it feel?</p>}
+          : <p className="ss-wrap-sum"><b>{done} {done === 1 ? 'set' : 'sets'}</b> in {Math.max(1, Math.round(elapsed / 60))} min. How did it feel?</p>}
         <Seg label="How did it feel" value={feedback ?? 'about-right'} onChange={setFeedback}
           options={[{ value: 'too-much', label: 'Too much' }, { value: 'about-right', label: 'About right' }, { value: 'too-little', label: 'Too little' }]} />
         <button className="btn primary block" onClick={() => { actions.finish(feedback); onDone(done > 0) }}>{done === 0 ? 'Discard workout' : 'Save workout'}</button>
         {!confirmCancel
-          ? <button className="btn quiet" onClick={() => setConfirmCancel(true)}>Cancel workout</button>
-          : <div className="row"><button className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button><button className="btn grow" onClick={() => setConfirmCancel(false)}>Keep going</button></div>}
+          ? <button className="btn quiet ss-cancel" onClick={() => setConfirmCancel(true)}>Cancel workout</button>
+          : <div className="row ss-cancel-row"><button className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button><button className="btn grow" onClick={() => setConfirmCancel(false)}>Keep going</button></div>}
       </section>
 
       </div>
@@ -234,8 +234,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         {swapList.length === 0
           ? <p className="muted">No other exercise for this muscle fits your gear. Add equipment in Settings.</p>
           : <ul className="list">{swapList.map(r => (
-            <li key={r.id}><button className="ex-row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => { actions.swap(swapIdx as number, r); setSwapIdx(null) }}>
-              <span><span className="ex-name">{r.name}</span><span className="ex-meta" style={{ display: 'block' }}>{r.equipment} · {r.cue}</span></span><span className="tag">{r.tier}</span>
+            <li key={r.id}><button className="ex-row k-swap-row" onClick={() => { actions.swap(swapIdx as number, r); setSwapIdx(null) }}>
+              <span className="k-swap-text"><span className="ex-name">{r.name}</span><span className="ex-meta">{r.equipment} · {r.cue}</span></span><span className="tag k-swap-tag">{r.tier}</span>
             </button></li>))}</ul>}
       </Sheet>
     </>

@@ -212,12 +212,22 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 @media (min-width: 900px) { .rest { left: 220px; bottom: 0; padding-left: var(--s6); padding-right: var(--s6); } }
 
 /* ---------- Sheet (native dialog) ---------- */
-dialog.sheet { border: 0; padding: 0; background: var(--surface); color: var(--ink); width: min(520px, 100vw); max-height: 80dvh; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-3); overflow: auto; transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out), overlay 240ms allow-discrete, display 240ms allow-discrete; transform: translateY(0); }
-dialog.sheet::backdrop { background: var(--scrim); transition: opacity 240ms var(--ease-out), overlay 240ms allow-discrete, display 240ms allow-discrete; }
-dialog.sheet:not([open]) { transform: translateY(24px); opacity: 0; }
-@starting-style { dialog.sheet[open] { transform: translateY(24px); opacity: 0; } dialog.sheet[open]::backdrop { opacity: 0; } }
-@media (min-width: 900px) { dialog.sheet { margin: auto; border-radius: 16px; } }
-.sheet-in { padding: var(--s4); display: grid; gap: var(--s3); }
+dialog.sheet { border: 0; padding: 0; background: var(--raised); color: var(--ink); width: min(520px, 100vw); max-height: 80dvh; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-3); overflow: auto; transition: transform var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; transform: translateY(0); }
+dialog.sheet::backdrop { background: var(--scrim); opacity: 1; transition: opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; }
+dialog.sheet:not([open]) { transform: translateY(100%); opacity: 0; }
+dialog.sheet:not([open])::backdrop { opacity: 0; }
+@starting-style { dialog.sheet[open] { transform: translateY(100%); opacity: 0; } dialog.sheet[open]::backdrop { opacity: 0; } }
+@media (min-width: 900px) { dialog.sheet { margin: auto; border-radius: var(--r-sheet); } }
+.sheet-in { padding: 0 0 calc(var(--s4) + env(safe-area-inset-bottom)); display: grid; gap: var(--s2); }
+.sheet-in > p { padding: 0 var(--s4); }
+dialog.sheet .k-sheet-handle { width: 40px; height: 4px; margin: var(--s2) auto 0; border-radius: var(--r-pill); background: var(--line-strong); }
+dialog.sheet .k-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); min-height: 56px; }
+dialog.sheet .k-sheet-close { width: 48px; height: 48px; flex: none; }
+dialog.sheet .k-swap-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 64px; padding: var(--s2) var(--s4); }
+dialog.sheet .k-swap-text { display: grid; gap: 2px; min-width: 0; }
+dialog.sheet .k-swap-text .ex-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+dialog.sheet .k-swap-tag { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { dialog.sheet, dialog.sheet::backdrop { transition-duration: 1ms; } }
 
 /* ---------- Charts / progress ---------- */
 .vol { display: grid; grid-template-columns: 96px 1fr 56px; gap: var(--s3); align-items: center; font-size: var(--t-sm); padding: 6px 0; }
@@ -261,3 +271,16 @@ svg.chart { width: 100%; height: auto; display: block; }
 .check-row input { width: 22px; height: 22px; min-height: 0; accent-color: var(--ok); flex: none; }
 .note { min-height: 44px; font-size: max(1rem, 16px); }
 .plan-summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* Session finisher checklist and wrap-up (scoped; loads after session.css) */
+.ss-fin .ss-fin-h { padding: var(--s3) var(--s4) var(--s1); }
+.ss-fin .check-row { min-height: 56px; padding: var(--s2) var(--s4); cursor: pointer; }
+.ss-fin .check-row input { width: 24px; height: 24px; }
+.ss-fin .ss-fin-cue { display: block; }
+.ss-wrap .ss-wrap-sum { color: var(--muted); font-size: var(--t-md); }
+.ss-wrap .ss-wrap-sum b { color: var(--ink); font-weight: 650; }
+.ss-wrap .btn.primary { min-height: 56px; }
+.ss-wrap .ss-cancel { min-height: 48px; width: 100%; margin-top: var(--s4); color: var(--muted); }
+.ss-wrap .ss-cancel::before { content: none; }
+.ss-wrap .ss-cancel-row { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.ss-wrap .ss-cancel-row .btn { min-height: 48px; }
