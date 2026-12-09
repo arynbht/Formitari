@@ -24,7 +24,7 @@ export default function App() {
   const inSession = !!state.current && tab === 'today'
   const nav = TABS.map(t => (
     <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-      <t.Icon size={22} aria-hidden="true" /><span>{t.id === 'today' && state.current ? 'Workout' : t.label}</span>
+      <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? 'Workout' : t.label}</span>
     </button>
   ))
   return (

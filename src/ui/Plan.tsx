@@ -42,7 +42,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
           ))}
         </div>
         <details className="small">
-          <summary className="muted" style={{ cursor: 'pointer', minHeight: 32, display: 'flex', alignItems: 'center' }}>Choose training weekdays</summary>
+          <summary className="muted plan-summary">Choose training weekdays</summary>
           <div className="row wrap" style={{ marginTop: 'var(--s2)' }}>
             {DOW.map((d, i) => (
               <Chip key={d} on={days.has(i)} onClick={() => {
