@@ -1,5 +1,5 @@
 /* Session: sticky head, exercise card structure, rest dock. Namespaced ss-; styles.css loads after. */
-.ss-head { position: sticky; top: 0; z-index: 15; background: color-mix(in oklch, var(--bg) 94%, transparent); backdrop-filter: blur(8px); margin: calc(-1 * var(--s5)) calc(-1 * var(--s4)) var(--s4); padding: var(--s2) var(--s4) var(--s3); border-bottom: 1px solid var(--line); }
+.ss-head { position: sticky; top: 0; z-index: 15; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); margin: calc(-1 * var(--s5)) calc(-1 * var(--s4)) var(--s4); padding: var(--s2) var(--s4) var(--s3); border-bottom: 1px solid var(--line); }
 @media (min-width: 900px) { .ss-head { margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) var(--s5); padding-left: var(--s6); padding-right: var(--s6); } }
 .ss-head-in { display: grid; gap: var(--s2); max-width: 640px; margin: 0 auto; }
 .ss-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 56px; }
@@ -13,6 +13,7 @@
 .ss-page[data-resting='true'] { padding-bottom: calc(84px + var(--s4) + env(safe-area-inset-bottom)); }
 
 .ss-ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4) 0; }
+.ss-ex-title h3 { overflow-wrap: anywhere; }
 .ss-ex-title { display: grid; gap: var(--s1); flex: 1 1 140px; min-width: 0; }
 .ss-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .ss-target { font-size: var(--t-sm); color: var(--muted); }
@@ -94,7 +95,7 @@
 dialog.sheet .ss-taken-list { margin-bottom: var(--s3); }
 dialog.sheet .ss-taken-row .ex-name { overflow-wrap: anywhere; }
 dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in oklch, var(--sunk) 55%, transparent); } }
+@media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); } }
 
 /* Machines busy: one toggle above the list, a quiet offer row per later machine exercise */
 .ss-page .ss-busy { display: grid; gap: var(--s2); justify-items: start; }
@@ -106,3 +107,17 @@ dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-al
 .ss-card .ss-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: var(--s1) var(--s4) 0; padding: var(--s1) var(--s1) var(--s1) var(--s3); background: var(--accent-soft); border-radius: var(--r-ctl); }
 .ss-card .ss-offer-text { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-sm); color: var(--ink); }
 .ss-card .ss-offer-btn { flex: none; min-height: 48px; }
+
+/* Swap sheet: keep the keyboard focus ring inside the row so the sheet edge does not cut it off */
+dialog.sheet .k-swap-row:focus-visible, dialog.sheet .ss-taken-row:focus-visible { outline-offset: -2px; }
+
+/* Under 360px: tighter active set and rows so every target stays 48px */
+@media (max-width: 359px) {
+  .ss-card .set-active { margin: var(--s2) var(--s1); padding: var(--s2); gap: var(--s2); }
+  .ss-card .set-adj { grid-template-columns: 48px minmax(0, 1fr) 48px; gap: var(--s1); }
+  .ss-card .set-step { width: 48px; height: 48px; }
+  .ss-card .set { grid-template-columns: 16px minmax(0, 1.2fr) minmax(0, 1fr) 56px 48px; gap: var(--s1); padding-left: var(--s2); padding-right: var(--s2); }
+}
+
+/* Landscape phones: the sticky head would cover the active set, so it scrolls away */
+@media (max-height: 500px) { .ss-head { position: static; } }

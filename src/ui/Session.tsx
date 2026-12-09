@@ -83,7 +83,11 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const hasMachines = cur.exercises.some(e => !e.skipped && isMachineLike(BY_ID[e.exerciseId]))
 
   // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
-  const activeEx = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
+  // In a superset, when the partner has fewer done sets the partner's next set is active, so A1, B1, A2, B2 run in order.
+  const firstOpen = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
+  const partnerIdx = firstOpen < 0 || cur.exercises[firstOpen].pair === undefined ? -1
+    : cur.exercises.findIndex((e, i) => i !== firstOpen && e.pair === cur.exercises[firstOpen].pair && !e.skipped && e.performed.some(x => !x.done))
+  const activeEx = partnerIdx >= 0 && doneSets(cur.exercises[partnerIdx]).length < doneSets(cur.exercises[firstOpen]).length ? partnerIdx : firstOpen
   const activeSet = activeEx < 0 ? -1 : cur.exercises[activeEx].performed.findIndex(x => !x.done)
   // After a tick, bring the next active set to the lower third (the rest dock sits below it).
   useEffect(() => {
@@ -92,7 +96,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     const el = document.querySelector('[data-active-set="true"]')
     if (!el) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
+    // Centre it when it fits between the head and the dock; when it is taller (landscape), line its end up so Complete shows.
+    const head = document.querySelector('.ss-head')
+    const top = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().bottom : 0
+    const dock = document.querySelector('.ss-dock')
+    const bottom = dock ? dock.getBoundingClientRect().top : window.innerHeight
+    const tall = el.getBoundingClientRect().height > bottom - top
+    el.scrollIntoView({ block: tall ? 'end' : 'center', behavior: calm ? 'auto' : 'smooth' })
   }, [activeEx, activeSet, done])
   const marks: SetMark[][] = cur.exercises.flatMap((e, ei) => e.skipped ? [] : [e.performed.map((x, si): SetMark => x.done ? 'done' : ei === activeEx && si === activeSet ? 'active' : 'todo')])
 
