@@ -28,7 +28,9 @@ describe('free-weight alternatives', () => {
     expect(first.capped).toBe(true)
     // Dumbbell Squat, same family: 140 * 0.4 / 1.6 = 35 kg, capped to 25
     const sq = opts(r).find(o => o.exercise.id === 'dumbbell-squat')
-    if (sq) { expect(sq.converted).toBeCloseTo(35); expect(sq.load).toBe(25) }
+    expect(sq).toBeDefined()
+    expect(sq!.converted).toBeCloseTo(35)
+    expect(sq!.load).toBe(25)
   })
   it('no match for a leg extension, not machine for free weights and unknown ids', () => {
     const le = we('leg-extension', 50)
@@ -52,8 +54,8 @@ describe('free-weight alternatives', () => {
     for (const o of bw) expect(o.exercise.equipment).toBe('Bodyweight')
     const noKb = opts(freeWeightOptions(leg, [leg], { ...gym, equipment: ['Dumbbell', 'Machine'] }, 'home'))
     for (const o of noKb) expect(o.exercise.equipment).not.toBe('Kettlebell')
-    const withFam = freeWeightOptions(leg, [leg, we('bodyweight-squat', 0)], { ...gym, equipment: ['Machine', 'Bodyweight'] }, 'home')
-    expect(ids(withFam)).not.toContain('bodyweight-squat')
+    const withFam = ids(freeWeightOptions(leg, [leg, we('back-squat', 100)], gym, 'home'))
+    expect(withFam).not.toContain('goblet-squat'); expect(withFam).not.toContain('dumbbell-squat'); expect(withFam).toContain('bodyweight-squat')
   })
   it('order: dumbbell before kettlebell before bodyweight, at most 3', () => {
     const leg = we('leg-press', 140)
@@ -74,11 +76,33 @@ describe('free-weight alternatives', () => {
     expect([4.5, 9, 13.6, 18.1]).toContain(lb.load)
     const bw = opts(freeWeightOptions(leg, [leg], gym, 'bodyweight'))[0]
     expect(bw.load).toBe(0)
+    const lbRack = opts(freeWeightOptions(leg, [leg], { ...gym, unit: 'lb', dumbbells: [] }, 'home'))[0]
+    const lbs = lbRack.load / 0.45359237
+    expect(lbRack.load).toBeGreaterThan(0)
+    expect(Math.abs(lbs - Math.round(lbs))).toBeLessThan(0.01)
     const x = we('goblet-squat', 20)
     x.performed[0].done = true
     const y = withLoad(x, 12)
     expect(y.planned.map(s => s.weight)).toEqual([20, 12])
     expect(y.performed.map(s => s.weight)).toEqual([20, 12])
     expect(x.performed[1].weight).toBe(20)
+  })
+  it('load: floored when rounded up to the lightest owned, and an estimate when the machine load is missing', () => {
+    const kick = we('leg-press', 3)
+    const o = opts(freeWeightOptions(kick, [kick], gym, 'home'))[0]
+    expect(o.load).toBe(10)
+    expect(o.floored).toBe(true)
+    expect(o.capped).toBe(false)
+    const heavy = we('leg-press', 140)
+    expect(opts(freeWeightOptions(heavy, [heavy], gym, 'home'))[0].floored).toBe(false)
+    for (const bad of [0, NaN]) {
+      const z = we('leg-press', bad)
+      const r = opts(freeWeightOptions(z, [z], gym, 'home'))[0]
+      expect(Number.isFinite(r.load)).toBe(true)
+      expect(r.load).toBeGreaterThan(0)
+    }
+    const empty = { ...we('leg-press', 0), planned: [], performed: [] }
+    const r = opts(freeWeightOptions(empty, [empty], gym, 'home'))[0]
+    expect(r.load).toBeGreaterThan(0)
   })
 })
