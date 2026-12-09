@@ -1,0 +1,28 @@
+/* Progress screen. Classes are prog- namespaced; styles.css loads after this file. */
+.prog-cols { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 700px) { .prog-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+.prog-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.prog-nums > div { display: grid; gap: 2px; }
+.prog-num { font-size: var(--t-3xl); line-height: 1.1; font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.prog-label { color: var(--muted); font-size: var(--t-sm); }
+.prog-streak { margin: 0; }
+
+.prog-vol { grid-template-columns: 104px minmax(0, 1fr) 64px; }
+.prog-muscle { white-space: nowrap; }
+.prog-vol .bar { background: var(--sunk); }
+.prog-vol .bar > i { background: color-mix(in oklch, var(--muted) 55%, var(--sunk)); }
+.prog-vol.met .bar > i { background: var(--accent); }
+.prog-vol .mark { width: 2px; opacity: 1; background: var(--ink); }
+.prog-val { text-align: right; color: var(--muted); white-space: nowrap; }
+.prog-vol.met .prog-val { color: var(--ink); font-weight: 600; }
+
+.prog-select { width: 100%; min-height: 48px; font-size: var(--t-md); }
+.prog-chart .area { fill: var(--accent-soft); stroke: none; opacity: 0.8; }
+.prog-chart .line { stroke-width: 2.5; }
+.prog-chart text.last { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.prog-best b { font-weight: 650; }
+
+.prog-cols .prog-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; align-items: center; }
+.prog-cols .prog-row .tag { justify-self: end; }
+.prog-row-text { min-width: 0; }
