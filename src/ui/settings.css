@@ -1,34 +1,35 @@
-/* Settings (T-0022). Namespaced ss-; loads before styles.css. */
+/* Settings. st- for the page and headings (ss- belongs to Session). */
+.st-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.st-page > .page-head { margin-bottom: var(--s4); }
 
-.ss-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.ss-page > .page-head { margin-bottom: var(--s4); }
+/* Jump chips: one scrollable row, never wraps into a wall */
+.ss-jump { display: flex; gap: var(--s2); margin: 0 calc(-1 * var(--s-screen)) var(--s4); padding: 0 var(--s-screen) var(--s1); overflow-x: auto; scrollbar-width: none; }
+.ss-jump::-webkit-scrollbar { display: none; }
+.ss-jump .chip { flex: none; text-decoration: none; color: var(--ink); min-height: 44px; }
+@media (min-width: 900px) { .ss-jump { margin: 0 0 var(--s4); padding: 0; flex-wrap: wrap; } }
 
-/* Jump chips: anchor links that wrap, never overflow */
-.ss-jump { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); }
-.ss-jump .chip { text-decoration: none; color: var(--ink); }
+/* Groups: each a card, generous space between */
+.ss-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin-top: var(--s4); padding: var(--s4); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-1); scroll-margin-top: var(--s4); }
+.st-head { display: grid; gap: var(--s1); }
+.st-label { font-weight: 600; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { html:has(.st-page) { scroll-behavior: smooth; } }
 
-/* Groups: a flat list, 24px between, a divider above each, no box per field set */
-.ss-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding: var(--s5) 0; border-top: 1px solid var(--line); scroll-margin-top: var(--s4); }
-.ss-head { display: grid; gap: var(--s1); }
-.ss-label { font-weight: 560; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-
-/* Danger zone: set apart, bad-tinted, last */
-.ss-group.ss-danger { margin-top: var(--s5); padding: var(--s4); border: 1px solid var(--bad); border-radius: var(--r-card); background: var(--bad-bg); }
+/* Danger zone: set apart, last */
+.ss-group.ss-danger { margin-top: var(--s6); background: var(--bad-bg); box-shadow: none; }
 .ss-danger h2 { color: var(--bad); }
-.ss-danger .ss-head p { color: var(--ink); }
-.ss-danger .btn.quiet.danger { border-color: var(--bad); background: var(--surface); }
+.ss-danger .st-head p { color: var(--ink); }
+.ss-danger .btn.quiet.danger { background: var(--surface); color: var(--bad); }
+@media (hover: hover) and (pointer: fine) { .ss-danger .btn.quiet.danger:hover { background: var(--bad); color: var(--surface); } }
 
 /* Switch row: a real checkbox, visually hidden; the label is the 56px target */
 .ss-switch { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s4); min-height: 56px; padding: var(--s2) 0; cursor: pointer; }
 .ss-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .ss-switch-text { display: grid; gap: 2px; }
 .ss-switch-text b { font-weight: 620; }
-.ss-track { position: relative; width: 52px; height: 32px; border-radius: var(--r-pill); background: var(--sunk); box-shadow: inset 0 0 0 2px var(--line-strong); transition: background-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out); }
-.ss-track::before { content: ""; position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; border-radius: var(--r-pill); background: var(--line-strong); transition: transform var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out); }
+.ss-track { position: relative; width: 52px; height: 32px; border-radius: var(--r-pill); background: var(--field); box-shadow: inset 0 0 0 1px var(--line-strong); transition: background-color var(--dur-ui) ease; }
+.ss-track::before { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: var(--r-pill); background: var(--muted); transition: transform var(--dur-ui) var(--ease-out), background-color var(--dur-ui) ease; }
 .ss-switch input:checked ~ .ss-track { background: var(--accent); box-shadow: none; }
-.ss-switch input:checked ~ .ss-track::before { transform: translateX(20px); background: var(--accent-ink); }
+.ss-switch input:checked ~ .ss-track::before { transform: translateX(20px); background: #FFFFFF; }
 .ss-switch input:focus-visible ~ .ss-track { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-@media (min-width: 768px) { .ss-group.ss-danger { padding: var(--s5); } }
 @media (prefers-reduced-motion: reduce) { .ss-track, .ss-track::before { transition: none; } }
+.ss-group .choice { background: var(--raised); box-shadow: none; } .ss-group .choice[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }

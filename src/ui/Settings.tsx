@@ -24,7 +24,7 @@ const GROUPS = [
 function Group({ id, title, hint, danger, children }: { id: string; title: string; hint?: ReactNode; danger?: boolean; children: ReactNode }) {
   return (
     <section id={id} className={`ss-group${danger ? ' ss-danger' : ''}`} aria-labelledby={`${id}-h`}>
-      <div className="ss-head"><h2 id={`${id}-h`}>{title}</h2>{hint && <p className="muted small">{hint}</p>}</div>
+      <div className="st-head"><h2 id={`${id}-h`}>{title}</h2>{hint && <p className="muted small">{hint}</p>}</div>
       <div className="stack">{children}</div>
     </section>
   )
@@ -64,14 +64,14 @@ export function Settings({ profile }: { profile: Profile }) {
   }
 
   return (
-    <div className="ss-page">
+    <div className="st-page">
       <div className="page-head"><h1>Settings</h1><p className="muted">Changing days per week restarts the split at day 1. Everything else keeps your place.</p></div>
       <nav className="ss-jump" aria-label="Jump to a section">
         {GROUPS.map(g => <a key={g.id} className="chip" href={`#${g.id}`}>{g.label}</a>)}
       </nav>
       <Group id="training" title="Training">
-        <div className="stack-sm"><span className="small ss-label">Goal</span><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></div>
-        <div className="stack-sm"><span className="small ss-label">Experience</span><Choices label="Experience" items={EXPERIENCE} value={profile.experience} onPick={experience => set({ experience })} /></div>
+        <div className="stack-sm"><span className="small st-label">Goal</span><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></div>
+        <div className="stack-sm"><span className="small st-label">Experience</span><Choices label="Experience" items={EXPERIENCE} value={profile.experience} onPick={experience => set({ experience })} /></div>
         <Schedule p={profile} set={set} />
         <label className="ss-switch">
           <input type="checkbox" checked={profile.pairExercises !== false} onChange={e => set({ pairExercises: e.target.checked })} />
@@ -87,7 +87,7 @@ export function Settings({ profile }: { profile: Profile }) {
       <Group id="units" title="Units and body"><UnitAndBody p={profile} set={set} /></Group>
       <Group id="account" title="Account" hint="Optional. WorkStep works fully without one."><Account /></Group>
       <section id="sync" className="ss-group" aria-label="Cloud sync">
-        <div className="ss-head"><h2>Cloud sync</h2><p className="muted small">Optional. Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p></div>
+        <div className="st-head"><h2>Cloud sync</h2><p className="muted small">Optional. Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p></div>
         {hasSyncKey() ? (
           <div className="stack-sm">
             <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}>
