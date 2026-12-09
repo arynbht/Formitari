@@ -23,13 +23,15 @@
 .plan-focus { color: var(--muted); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-next { flex: none; font-size: var(--t-xs); font-weight: 700; color: var(--accent); }
 
-.plan-chips { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 calc(-1 * var(--s4)); padding: 0 var(--s4); scrollbar-width: none; }
+.plan-chips { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 639px) { .plan-chips { margin: 0 calc(-1 * var(--s4)); padding: 0 var(--s4); } }
 .plan-chips::-webkit-scrollbar { display: none; }
 .plan-chips .chip { flex: none; }
 
 .plan-lib { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .plan-ex { display: grid; gap: var(--s2); padding: var(--s3); min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.plan-ex[data-excluded='true'] .plan-ex-text { opacity: 0.6; }
+.plan-ex[data-excluded='true'] { background: var(--sunk); border-style: dashed; }
+.plan-ex[data-excluded='true'] .ex-name { text-decoration: line-through; }
 .plan-ex-text { display: grid; gap: 2px; min-width: 0; }
 .plan-pref { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 .plan-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: var(--sunk); color: var(--ink); font: inherit; font-size: var(--t-sm); font-weight: 560; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out); }
