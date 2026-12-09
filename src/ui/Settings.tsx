@@ -7,7 +7,7 @@ import { actions } from '../lib/store'
 import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
 import { Notice } from './kit'
 import { Account } from './Account'
-import { useAccount } from '../lib/auth'
+import { authClient, useAccount } from '../lib/auth'
 import './settings.css'
 import { Choices, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
 
@@ -93,7 +93,9 @@ export function Settings({ profile }: { profile: Profile }) {
         {user && (
           <div className="stack-sm" id="account-sync">
             <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}><span role="status">{syncLine}</span></Notice>
-            <button className="btn" onClick={() => syncNow()} disabled={sync.phase === 'syncing'}>Sync now</button>
+            {sync.phase === 'error' && sync.message === 'Sign in again to keep syncing.'
+              ? <button className="btn primary" onClick={async () => { try { await authClient.signOut() } catch { /* session already gone */ } }}>Sign in again</button>
+              : <button className="btn" onClick={() => syncNow()} disabled={sync.phase === 'syncing'}>Sync now</button>}
           </div>
         )}
       </Group>
