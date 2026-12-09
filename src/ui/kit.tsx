@@ -84,7 +84,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }} aria-label={title}>
       <div className="sheet-in">
-        <div className="row between"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button></div>
+        <div className="k-sheet-handle" aria-hidden="true" />
+        <div className="k-sheet-head"><h2>{title}</h2><button className="icon-btn k-sheet-close" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button></div>
         {open && children}
       </div>
     </dialog>
