@@ -6,6 +6,7 @@ import { importCsv } from '../lib/importCsv'
 import { actions } from '../lib/store'
 import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
 import { Notice } from './kit'
+import { Account } from './Account'
 import './settings.css'
 import { Choices, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
 
@@ -14,6 +15,7 @@ const GROUPS = [
   { id: 'gear', label: 'Gear' },
   { id: 'reminders', label: 'Reminders' },
   { id: 'units', label: 'Units and body' },
+  { id: 'account', label: 'Account' },
   { id: 'sync', label: 'Cloud sync' },
   { id: 'data', label: 'Your data' },
   { id: 'danger', label: 'Danger zone' },
@@ -83,6 +85,7 @@ export function Settings({ profile }: { profile: Profile }) {
         <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
       </Group>
       <Group id="units" title="Units and body"><UnitAndBody p={profile} set={set} /></Group>
+      <Group id="account" title="Account" hint="Optional. WorkStep works fully without one."><Account /></Group>
       <section id="sync" className="ss-group" aria-label="Cloud sync">
         <div className="ss-head"><h2>Cloud sync</h2><p className="muted small">Optional. Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p></div>
         {hasSyncKey() ? (
