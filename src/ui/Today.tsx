@@ -103,10 +103,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               const isOpen = open === e.exerciseId
               const basis = BASIS_LABEL[e.basis]
               const load = first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'
-              const ramp = (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
-              const plates = ex.equipment === 'Barbell' && first.weight > 0 ? describePlates(first.weight, profile.unit) : ''
-              const b = bestSet(state.history, e.exerciseId)
-              const note = lastNote(state.history, e.exerciseId)
+              const ramp = isOpen && (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
+              const plates = isOpen && ex.equipment === 'Barbell' && first.weight > 0 ? describePlates(first.weight, profile.unit) : ''
+              const b = isOpen ? bestSet(state.history, e.exerciseId) : undefined
+              const note = isOpen ? lastNote(state.history, e.exerciseId) : ''
               const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
               return (
                 <li key={e.exerciseId}>
@@ -169,14 +169,12 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
       )}
 
-      {gen.exercises.length > 0 && (
-        <div className="today-end">
-          {gen.trimmed && <p className="muted small">Fitted to {minutes} min</p>}
-          <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
-        </div>
-      )}
+      <div className="today-end">
+        {gen.exercises.length > 0 && gen.trimmed && <p className="muted small">Fitted to {minutes} min</p>}
+        <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
+      </div>
 
-      <div className="today-dock">
+      <div className={`today-dock${gen.exercises.length ? '' : ' today-dock-idle'}`}>
         <button className="btn primary block today-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
           <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
         </button>
