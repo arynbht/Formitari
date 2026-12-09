@@ -51,7 +51,7 @@
     --warn-bg: #2D2410;
     --bad: #FF8F86;
     --bad-bg: #3A1815;
-    --shadow-1: none;
+    --shadow-1: 0 0 #0000;
     --shadow-2: 0 -1px 0 var(--line);
     --shadow-3: 0 -12px 40px rgb(0 0 0 / 0.5);
     --scrim: rgb(0 0 0 / 0.6);
@@ -91,7 +91,7 @@ html { scrollbar-color: var(--line) transparent; }
   transition: transform var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out);
 }
 .tab:active { transform: scale(0.97); }
-.tab-ic { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--r-pill); background: transparent; transition: background-color var(--dur-ui) var(--ease-out); }
+.tab-ic { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--r-pill); background: transparent; }
 .tab[aria-current='page'] { color: var(--accent); }
 .tab[aria-current='page'] .tab-ic { background: var(--accent-soft); }
 @media (min-width: 900px) {
@@ -99,6 +99,8 @@ html { scrollbar-color: var(--line) transparent; }
   .rail { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s5) var(--s3); border-right: 1px solid var(--line); background: var(--sunk); position: sticky; top: 0; height: 100dvh; }
   .rail .brand { font-weight: 700; letter-spacing: -0.02em; font-size: var(--t-lg); padding: var(--s2) var(--s3) var(--s4); }
   .rail .tab { grid-auto-flow: column; justify-content: start; place-items: center start; gap: var(--s2); padding: var(--s1) var(--s2); border-radius: var(--r-ctl); font-size: var(--t-sm); min-height: 48px; }
+  .rail .tab[aria-current='page'] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .rail .tab[aria-current='page'] .tab-ic { background: transparent; }
   .tabbar { display: none; }
   .main { padding: var(--s6) var(--s6) var(--s7); }
 }
