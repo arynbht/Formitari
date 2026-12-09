@@ -4,9 +4,8 @@
 .k-header-sub { display: grid; gap: 2px; color: var(--muted); font-size: var(--t-sm); }
 .k-header-action { flex: none; }
 
-.k-section { display: grid; gap: var(--s2); min-width: 0; }
+.k-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); min-width: 0; }
 .k-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 32px; }
-.k-section-head h2 { font-size: var(--t-md); font-weight: 650; }
 
 .k-empty { display: grid; gap: var(--s2); justify-items: start; padding: var(--s5) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
 .k-empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent); }
@@ -15,7 +14,7 @@
 
 /* Today top block */
 .today-top { display: grid; gap: var(--s3); }
-.today-caption { display: flex; justify-content: space-between; gap: var(--s3); color: var(--muted); font-size: var(--t-sm); }
+.today-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); color: var(--muted); font-size: var(--t-sm); }
 .today-streak { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .today-summary { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--muted); font-size: var(--t-sm); }
 .today-summary b { color: var(--ink); font-size: var(--t-lg); font-weight: 650; margin-right: 2px; }
