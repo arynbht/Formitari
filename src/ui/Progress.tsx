@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { LineChart } from 'lucide-react'
 import './progress.css'
 import { EmptyState } from './kit'
+import { MuscleMap } from './MuscleMap'
 import { BY_ID } from '../data/exercises'
 import type { AppState, Profile } from '../types'
 import { doneSets, e1rmSeries, WEEKLY_TARGET, weekStreak, weeklyVolume } from '../lib/stats'
@@ -92,6 +93,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
 
           <section className="panel pad stack-sm" aria-label="Weekly volume">
             <div><h2>Last 7 days</h2><p className="muted small">Hard sets per muscle against your weekly target. Secondary muscles count half.</p></div>
+            <div className="prog-map"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (m === 'Core' ? 6 : target))]))} /></div>
             <div>
               {MUSCLE_ORDER.map(m => {
                 const t = m === 'Core' ? 6 : target; const v = Math.round((vol[m] ?? 0) * 2) / 2

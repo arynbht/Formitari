@@ -1,0 +1,5 @@
+/* The only place plate colours appear: the plates-per-side drawing. */
+.plates { display: block; flex: none; overflow: visible; }
+.pl-sleeve { fill: var(--line-strong); }
+.pl-red { fill: #E0383B; } .pl-blue { fill: #2F6BE0; } .pl-yellow { fill: #F2C230; } .pl-green { fill: #2FA65A; }
+.pl-white { fill: #F4F4F1; stroke: #C9CCD1; stroke-width: 0.75; } .pl-steel { fill: #9BA1A8; }

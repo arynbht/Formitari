@@ -1,0 +1,7 @@
+.mm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.mm-fig { margin: 0; display: grid; justify-items: center; gap: var(--s1); }
+.mm-fig svg { width: 100%; max-width: 116px; height: auto; display: block; }
+.mm-fig figcaption { font-size: var(--t-xs); color: var(--muted); font-weight: 560; letter-spacing: 0.02em; }
+.mm-body > * { fill: var(--body); }
+.mm-off { fill: var(--muscle); }
+.mm-on { fill: var(--accent); }

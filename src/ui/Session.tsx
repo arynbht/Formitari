@@ -14,6 +14,8 @@ import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
 import { setMachinesBusy, useMachinesBusy } from './busy'
 import { fmtDuration, NumField, Notice, Seg, SetMarks, Sheet, type SetMark } from './kit'
+import { exercisePhoto } from './media'
+import { PlateStack, platesText } from './plate'
 
 /** The second line under a one-tap option: its load and any snap note. */
 function optionLine(o: FreeWeightOption, unit: Profile['unit']): string {
@@ -167,7 +169,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         const wStep = unit === 'lb' ? 5 : 2.5
         return (
           <section key={we.exerciseId + ei} className={`panel ss-card ${ei === activeEx ? 'ss-card-active' : ''} ${collapsed ? 'ss-card-done' : ''} ${we.skipped ? 'ex-skipped' : ''}`} aria-label={we.name}>
+            {ei === activeEx && !collapsed && <img className="ss-banner" src={exercisePhoto(ex)} alt="" />}
             <div className="ss-ex-head">
+              <img className="thumb ss-thumb" src={exercisePhoto(ex)} alt="" loading="lazy" />
               <div className="ss-ex-title">
                 <h3>{we.name}</h3>
                 <div className="ss-sub">
@@ -239,6 +243,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                         </div>
                         <button type="button" className="set-step" aria-label={`Plus ${wStep} ${unit}, set ${si + 1}`} onClick={() => stepW(1)}><Plus size={22} aria-hidden="true" /></button>
                       </div>
+                      {ex?.equipment === 'Barbell' && s.weight > 0 && platesText(s.weight, unit) && (
+                        <div className="set-plates"><PlateStack totalKg={s.weight} unit={unit} size="lg" /><span>{platesText(s.weight, unit)}</span></div>
+                      )}
                       <div className="set-adj">
                         <button type="button" className="set-step" aria-label={`Minus 1 ${hold ? 'second' : 'rep'}, set ${si + 1}`} onClick={() => stepR(-1)}><Minus size={22} aria-hidden="true" /></button>
                         <div className="set-val">
@@ -323,6 +330,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           <p className="ss-taken-h" id="ss-taken-h">Machine taken? Swap to:</p>
           <ul className="list ss-taken-list" aria-labelledby="ss-taken-h">{takenOptions.map((o, i) => (
             <li key={o.exercise.id}><button className="k-swap-row ss-taken-row" onClick={() => applyOption(swapIdx, o)}>
+              <img className="thumb" src={exercisePhoto(o.exercise)} alt="" loading="lazy" />
               <span className="k-swap-text"><span className="ex-name">{o.exercise.name}</span><span className="ex-meta">{optionLine(o, unit)}</span></span><span className="tag k-swap-tag">{i === 0 ? 'Best fit' : 'Option'}</span>
             </button></li>))}</ul>
           </>
@@ -331,6 +339,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           ? <p className="muted">No other exercise for this muscle fits your gear. Add equipment in Settings.</p>
           : <ul className="list">{swapList.map(r => (
             <li key={r.id}><button className="ex-row k-swap-row" onClick={() => { actions.swap(swapIdx as number, r); setNoMatch(null); setSwapIdx(null) }}>
+              <img className="thumb" src={exercisePhoto(r)} alt="" loading="lazy" />
               <span className="k-swap-text"><span className="ex-name">{r.name}</span><span className="ex-meta">{r.equipment} · {r.cue}</span></span><span className="tag k-swap-tag">{r.tier}</span>
             </button></li>))}</ul>}
       </Sheet>
