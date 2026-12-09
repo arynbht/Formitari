@@ -95,3 +95,14 @@ dialog.sheet .ss-taken-list { margin-bottom: var(--s3); }
 dialog.sheet .ss-taken-row .ex-name { overflow-wrap: anywhere; }
 dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in oklch, var(--sunk) 55%, transparent); } }
+
+/* Machines busy: one toggle above the list, a quiet offer row per later machine exercise */
+.ss-page .ss-busy { display: grid; gap: var(--s2); justify-items: start; }
+.ss-page .ss-busy-btn { min-height: 48px; gap: var(--s2); }
+.ss-page .ss-busy-btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.ss-page .ss-busy .notice { justify-self: stretch; }
+.ss-page .ss-busy-ask { display: grid; gap: var(--s2); }
+.ss-page .ss-busy-ask-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ss-card .ss-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: var(--s1) var(--s4) 0; padding: var(--s1) var(--s1) var(--s1) var(--s3); background: var(--accent-soft); border-radius: var(--r-ctl); }
+.ss-card .ss-offer-text { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-sm); color: var(--ink); }
+.ss-card .ss-offer-btn { flex: none; min-height: 48px; }
