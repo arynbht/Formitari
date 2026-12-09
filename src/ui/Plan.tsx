@@ -12,7 +12,13 @@ import './plan.css'
 
 const MUSCLES: Muscle[] = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core']
 
-const initials = (name: string) => name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+/** Short day labels; every split name gets its own so no two cells in a week read alike. */
+const ABBR: Record<string, string> = {
+  'Push': 'Ps', 'Pull': 'Pl', 'Legs': 'Lg', 'Upper': 'Up', 'Lower': 'Lo',
+  'Push A': 'PsA', 'Pull A': 'PlA', 'Legs A': 'LgA', 'Push B': 'PsB', 'Pull B': 'PlB', 'Legs B': 'LgB',
+  'Upper A': 'UA', 'Upper B': 'UB', 'Lower A': 'LA', 'Lower B': 'LB', 'Full Body A': 'FA', 'Full Body B': 'FB',
+}
+const initials = (name: string) => ABBR[name] ?? name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
 const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, rest: null } as const
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 
@@ -28,7 +34,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
     (muscle === 'All' || e.muscle === muscle) && e.name.toLowerCase().includes(q.trim().toLowerCase())), [muscle, q])
   const nextName = slots[state.cursor % slots.length].name
   const days = new Set(trainingDays(profile))
-  const selected = week.find(c => c.state === 'today') ?? week[0]
+  const selected = week.find(c => c.date === today) ?? week[0]
   const shown = all || q || muscle !== 'All' ? list : list.slice(0, 20)
 
   return (
@@ -42,7 +48,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
             {week.map(c => {
               const Glyph = GLYPH[c.state]
               return (
-                <div key={c.date} className="plan-day" data-state={c.state} aria-label={`${DOW[c.dow]}: ${c.name ?? 'rest'} (${c.state})`}>
+                <div key={c.date} className="plan-day" data-state={c.state} role="img" aria-label={`${DOW[c.dow]}: ${c.name ?? 'rest'} (${c.state})`}>
                   <span className="plan-dow">{DOW[c.dow]}</span>
                   <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : ''}</span>
                   <span className="plan-glyph" aria-hidden="true">{Glyph ? <Glyph size={16} /> : <span className="plan-dot" />}</span>
@@ -50,7 +56,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
               )
             })}
           </div>
-          {selected && <p className="plan-selected">{selected.name ? `${DOW[selected.dow]}: ${selected.name}, ${STATE_WORD[selected.state]}` : `${DOW[selected.dow]}: rest day`}</p>}
+          {selected && <p className="plan-selected">{selected.name ? `${DOW[selected.dow]}: ${selected.name}, ${STATE_WORD[selected.state]}` : `${DOW[selected.dow]}: ${selected.state === 'rest' ? 'rest day' : STATE_WORD[selected.state]}`}</p>}
           <details className="small">
             <summary className="muted plan-summary">Choose training weekdays</summary>
             <div className="plan-days-pick">
