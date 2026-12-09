@@ -62,11 +62,11 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             <span>Day {slotNo} of {profile.daysPerWeek}. {next.name} is next.</span>
           </>}
         />
-        <p className="today-summary">
+        {gen.exercises.length > 0 && <p className="today-summary">
           <span><b className="num">{gen.exercises.length}</b> exercises</span>
           <span><b className="num">{setCount}</b> sets</span>
           <span>about <b className="num">{Math.round(gen.seconds / 60)}</b> min</span>
-        </p>
+        </p>}
       </div>
 
       <div className="today-controls">
@@ -148,8 +148,8 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           icon={<Dumbbell size={24} />}
           title="Nothing to build yet"
           action={<>
-            <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>
-            <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>
+            {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>}
+            {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>}
           </>}
         >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
       )}
