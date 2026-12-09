@@ -57,6 +57,22 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
   )
 }
 
+export type SetMark = 'done' | 'active' | 'todo'
+
+/** One capsule per set, grouped per exercise: ok when done, accent for the active set. Decorative; the caller names the progress it sits in. */
+export function SetMarks({ groups }: { groups: SetMark[][] }) {
+  const all = groups.length > 0 && groups.every(g => g.every(m => m === 'done'))
+  return (
+    <div className={`k-marks${all ? ' k-marks-ok' : ''}`} aria-hidden="true">
+      {groups.map((g, gi) => (
+        <span key={gi} className="k-marks-group">
+          {g.map((m, i) => <i key={i} className={`k-mark k-mark-${m}`} />)}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** A native <dialog> bottom sheet: escapes clipping, traps focus, closes on Escape. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -68,7 +84,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }} aria-label={title}>
       <div className="sheet-in">
-        <div className="row between"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button></div>
+        <div className="k-sheet-handle" aria-hidden="true" />
+        <div className="k-sheet-head"><h2>{title}</h2><button className="icon-btn k-sheet-close" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button></div>
         {open && children}
       </div>
     </dialog>

@@ -1,0 +1,87 @@
+/* Session: sticky head, exercise card structure, rest dock. Namespaced ss-; styles.css loads after. */
+.ss-head { position: sticky; top: 0; z-index: 15; background: color-mix(in oklch, var(--bg) 94%, transparent); backdrop-filter: blur(8px); margin: calc(-1 * var(--s5)) calc(-1 * var(--s4)) var(--s4); padding: var(--s2) var(--s4) var(--s3); border-bottom: 1px solid var(--line); }
+@media (min-width: 900px) { .ss-head { margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) var(--s5); padding-left: var(--s6); padding-right: var(--s6); } }
+.ss-head-in { display: grid; gap: var(--s2); max-width: 640px; margin: 0 auto; }
+.ss-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 56px; }
+.ss-head-text { display: grid; gap: 2px; min-width: 0; }
+.ss-head-text h2 { font-size: var(--t-md); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-meta { font-size: var(--t-sm); color: var(--muted); }
+.ss-head .ss-finish { flex: none; min-height: 48px; padding: 0 var(--s4); }
+.ss-progress { padding: 2px 0; }
+
+.ss-page { max-width: 640px; margin: 0 auto; }
+.ss-page[data-resting='true'] { padding-bottom: calc(84px + var(--s4) + env(safe-area-inset-bottom)); }
+
+.ss-ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4) 0; }
+.ss-ex-title { display: grid; gap: var(--s1); flex: 1 1 140px; min-width: 0; }
+.ss-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.ss-target { font-size: var(--t-sm); color: var(--muted); }
+.ss-actions { display: flex; flex: none; gap: 12px; }
+.ss-actions .icon-btn { width: 48px; height: 48px; }
+.ss-why { padding: var(--s1) var(--s4) 0; }
+
+.ss-hint { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 48px; padding: var(--s2) var(--s4); border: 0; background: transparent; color: var(--muted); font-size: var(--t-sm); line-height: 1.4; text-align: left; cursor: pointer; }
+.ss-hint-text { display: block; flex: 1; min-width: 0; padding-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-hint-text > span + span::before { content: ' · '; }
+.ss-hint[aria-expanded='true'] .ss-hint-text { white-space: normal; }
+.ss-hint[aria-expanded='true'] .ss-hint-text > span { display: block; }
+.ss-hint[aria-expanded='true'] .ss-hint-text > span + span::before { content: none; }
+.ss-hint-chev { flex: none; margin-top: 8px; transition: transform var(--dur-ui) var(--ease-out); }
+.ss-hint[aria-expanded='true'] .ss-hint-chev { transform: rotate(180deg); }
+
+/* Rest dock: raised, elevation 2, never over the active set (the list pads by the dock height) */
+.ss-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(640px, 100%); margin: 0 auto; display: grid; gap: var(--s2); padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-hero) var(--r-hero) 0 0; box-shadow: var(--shadow-2); transform: translateY(0); opacity: 1; transition: transform 220ms ease-out, opacity 220ms ease-out; }
+@starting-style { .ss-dock { transform: translateY(100%); opacity: 0; } }
+@media (min-width: 900px) { .ss-dock { left: 220px; } }
+.ss-dock-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; }
+.ss-count { font-size: 2rem; line-height: 1.05; font-weight: 680; letter-spacing: -0.02em; }
+.ss-dock-btns { display: flex; gap: var(--s2); }
+.ss-dock .btn { min-height: 48px; }
+.ss-dock .ss-dismiss { width: 48px; padding: 0; }
+.ss-dock-bar { height: 4px; background: var(--sunk); border-radius: var(--r-pill); overflow: hidden; }
+.ss-dock-bar > i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width 1s linear; }
+
+@media (hover: hover) and (pointer: fine) { .ss-hint:hover { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .ss-dock, .ss-dock-bar > i, .ss-hint-chev { transition: none !important; } }
+
+/* Set rows. Selectors start at .ss-card so they beat styles.css, which loads after this file. */
+.ss-card .set input, .ss-card .set select, .ss-card .set .check { min-height: 48px; }
+.ss-card .set .check { height: 48px; width: 48px; border-radius: var(--r-pill); }
+.ss-card .set .check svg { stroke-width: 3; }
+.ss-card .set[data-done='true'] .check { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.ss-card .set { padding-top: 0; padding-bottom: 0; min-height: 56px; }
+.ss-card:not(.ss-card-active) .set input, .ss-card:not(.ss-card-active) .set select { background: transparent; }
+.ss-card:not(.ss-card-active) .set[data-done='true'] input { background: var(--ok-bg); }
+
+/* Active set: tonal block with a ring, steppers, a full-width check */
+.ss-card .set-active { display: grid; gap: var(--s3); margin: var(--s2) var(--s3); padding: var(--s3); background: var(--accent-soft); border-radius: var(--r-card); box-shadow: 0 0 0 2px var(--accent); scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom)); scroll-margin-top: 140px; }
+.ss-card .set-active-head { display: flex; justify-content: space-between; align-items: center; color: var(--ink); font-size: var(--t-sm); }
+.ss-card .set-active-head span { color: var(--ink); font-weight: 600; }
+.ss-card .set-active .seg { display: flex; width: 100%; background: var(--surface); min-height: 56px; }
+.ss-card .set-active .seg button { flex: 1 1 0; min-height: 48px; padding: 0; }
+.ss-card .set-adj { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: var(--s2); }
+.ss-card .set-step { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.ss-card .set-step:active { transform: scale(0.94); }
+.ss-card .set-val { display: flex; align-items: baseline; justify-content: center; gap: var(--s1); min-width: 0; }
+.ss-card .set-val input { width: auto; flex: 1 1 0; min-width: 0; text-align: center; background: transparent; border-color: transparent; padding: 0; font-weight: 680; letter-spacing: -0.02em; line-height: 1; }
+.ss-card .set-val input.set-xl { font-size: 3rem; min-height: 64px; }
+.ss-card .set-val input.set-lg { font-size: 2rem; min-height: 56px; }
+.ss-card .set-unit { flex: none; color: var(--ink); font-size: var(--t-sm); font-weight: 560; min-width: 2.4ch; }
+.ss-card .set-active .check.set-go { display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; height: 56px; min-height: 56px; border-radius: var(--r-ctl); background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.ss-card .set-active .check.set-go[aria-pressed='true'] { background: var(--ok); border-color: var(--ok); }
+
+/* Exercise states */
+.ss-card-active { background: var(--raised); box-shadow: var(--shadow-1); }
+.ss-done-sum { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.ss-done-ic { color: var(--ok); }
+.ss-card .ss-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows 180ms var(--ease-out), visibility 0s; }
+.ss-card .ss-body[data-collapsed='true'] { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 180ms var(--ease-out), visibility 0s 180ms; }
+.ss-card .ss-body-in { min-height: 0; min-width: 0; overflow: hidden; }
+.ss-card .ss-body:not([data-collapsed='true']) .ss-body-in { overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .ss-card .ss-body, .ss-card .ss-body[data-collapsed='true'], .ss-card .set-step { transition: none !important; } }
+.ss-card .note { min-height: 48px; }
+.ss-card .btn.sm { min-height: 48px; }
+.ss-wrap .seg { min-height: 56px; display: flex; }
+.ss-wrap .seg button { flex: 1 1 0; min-height: 48px; }
+.ss-wrap .btn.primary { min-height: 56px; }
+.ss-card.ss-card-done .ss-ex-head { padding-bottom: var(--s3); align-items: center; }
