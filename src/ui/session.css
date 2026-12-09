@@ -85,3 +85,13 @@
 .ss-wrap .seg button { flex: 1 1 0; min-height: 48px; }
 .ss-wrap .btn.primary { min-height: 56px; }
 .ss-card.ss-card-done .ss-ex-head { padding-bottom: var(--s3); align-items: center; }
+
+/* Machine taken: a quiet labelled action under the title row, then the rest of the card */
+.ss-card .ss-taken { display: grid; gap: var(--s2); padding: var(--s1) var(--s4) 0; }
+.ss-card .ss-taken-btn { justify-self: start; min-height: 48px; gap: var(--s2); padding-left: 0; padding-right: var(--s3); }
+.ss-card .ss-bw-note { padding: var(--s1) var(--s4) 0; }
+.ss-sheet-note { margin-bottom: var(--s3); }
+dialog.sheet .ss-taken-list { margin-bottom: var(--s3); }
+dialog.sheet .ss-taken-row .ex-name { overflow-wrap: anywhere; }
+dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in oklch, var(--sunk) 55%, transparent); } }

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronDown, Minus, Pencil, Plus, RotateCcw, SkipForward, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, Dumbbell, Minus, Pencil, Plus, RotateCcw, SkipForward, X } from 'lucide-react'
 import type { AppState, Profile, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { rankedReplacements } from '../lib/generator'
+import { freeWeightOptions, isMachineLike, withLoad, type FreeWeightOption } from '../lib/freeweight'
 import { actions } from '../lib/store'
 import { describePlates } from '../lib/plates'
 import { bestSet, beats } from '../lib/pr'
@@ -12,6 +13,14 @@ import { describeRamp, rampSets } from '../lib/warmup'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
 import { fmtDuration, NumField, Notice, Seg, SetMarks, Sheet, type SetMark } from './kit'
+
+/** The second line under a one-tap option: its load and any snap note. */
+function optionLine(o: FreeWeightOption, unit: Profile['unit']): string {
+  if (o.exercise.equipment === 'Bodyweight') return 'Bodyweight · can be a bigger jump'
+  const load = o.load > 0 ? fmtWeight(o.load, unit) : 'Pick a load'
+  const note = o.capped ? ' · capped at your heaviest dumbbell' : o.floored ? ' · raised to your lightest dumbbell' : ''
+  return `${o.exercise.equipment} · ${load}${note}`
+}
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now())
@@ -45,6 +54,29 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     [swapIdx, cur, profile],
   )
   const unit = profile.unit
+  const [noMatch, setNoMatch] = useState<number | null>(null)
+  const takenOptions = useMemo(() => {
+    if (swapIdx === null) return []
+    const r = freeWeightOptions(cur.exercises[swapIdx], cur.exercises, profile, cur.setup)
+    return r.kind === 'options' ? r.options : []
+  }, [swapIdx, cur, profile])
+
+  // Swap in a free-weight option, then set its converted load on every set not yet done.
+  const applyOption = (ei: number, o: FreeWeightOption) => {
+    const from = cur.exercises[ei].exerciseId
+    actions.swap(ei, o.exercise)
+    actions.patchCurrent(r => {
+      const ni = r.exercises.findIndex(e => e.exerciseId === o.exercise.id && e.swappedFrom === from)
+      if (ni >= 0) r.exercises[ni] = withLoad(r.exercises[ni], o.load)
+    })
+    setNoMatch(null)
+    setSwapIdx(null)
+  }
+  const machineTaken = (ei: number) => {
+    const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
+    if (r.kind === 'options') applyOption(ei, r.options[0])
+    else { setNoMatch(ei); setSwapIdx(ei) }
+  }
 
   // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
   const activeEx = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
@@ -103,6 +135,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           if (!wasDone) { pendingScroll.current = true; const sec = isPairFirst ? SWITCH_SEC : we.restSec; setRest({ end: Date.now() + sec * 1000, total: sec }) }
           else setRest(null)
         }
+        const noMatchHere = noMatch === ei
+        const bwJump = !!we.swappedFrom && ex?.equipment === 'Bodyweight' && isMachineLike(BY_ID[we.swappedFrom])
         const wStep = unit === 'lb' ? 5 : 2.5
         return (
           <section key={we.exerciseId + ei} className={`panel ss-card ${ei === activeEx ? 'ss-card-active' : ''} ${collapsed ? 'ss-card-done' : ''} ${we.skipped ? 'ex-skipped' : ''}`} aria-label={we.name}>
@@ -124,6 +158,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                 </button>}
               </div>
             </div>
+            {isMachineLike(ex) && !we.skipped && !collapsed && (
+              <div className="ss-taken">
+                <button type="button" className="btn quiet ss-taken-btn" aria-label={`Machine taken: ${we.name}`} onClick={() => machineTaken(ei)}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>
+                {noMatchHere && <Notice tone="info"><span>No dumbbell version of this one. Pick any swap instead.</span></Notice>}
+              </div>
+            )}
+            {bwJump && !we.skipped && !collapsed && <p className="muted xs ss-bw-note">Bodyweight can be a bigger jump than the machine. Start easy.</p>}
             <div className="ss-body" data-collapsed={collapsed ? 'true' : undefined}><div className="ss-body-in">
             {!we.skipped && we.why && <p className="muted xs ss-why">{we.why}</p>}
             {hintParts.length > 0 && (
@@ -230,11 +271,18 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         </div>
       )}
 
-      <Sheet open={swapIdx !== null} onClose={() => setSwapIdx(null)} title="Swap exercise">
+      <Sheet open={swapIdx !== null} onClose={() => { setSwapIdx(null); setNoMatch(null) }} title="Swap exercise">
+        {swapIdx !== null && noMatch === swapIdx && <div className="ss-sheet-note"><Notice tone="info"><span>No dumbbell version of this one. Pick any swap instead.</span></Notice></div>}
+        {takenOptions.length > 0 && swapIdx !== null && (
+          <ul className="list ss-taken-list" aria-label="Machine taken">{takenOptions.map((o, i) => (
+            <li key={o.exercise.id}><button className="k-swap-row ss-taken-row" onClick={() => applyOption(swapIdx, o)}>
+              <span className="k-swap-text"><span className="ex-name">{i === 0 ? 'Machine taken: ' : ''}{o.exercise.name}</span><span className="ex-meta">{optionLine(o, unit)}</span></span><span className="tag k-swap-tag">{i === 0 ? 'Best fit' : 'Option'}</span>
+            </button></li>))}</ul>
+        )}
         {swapList.length === 0
           ? <p className="muted">No other exercise for this muscle fits your gear. Add equipment in Settings.</p>
           : <ul className="list">{swapList.map(r => (
-            <li key={r.id}><button className="ex-row k-swap-row" onClick={() => { actions.swap(swapIdx as number, r); setSwapIdx(null) }}>
+            <li key={r.id}><button className="ex-row k-swap-row" onClick={() => { actions.swap(swapIdx as number, r); setNoMatch(null); setSwapIdx(null) }}>
               <span className="k-swap-text"><span className="ex-name">{r.name}</span><span className="ex-meta">{r.equipment} · {r.cue}</span></span><span className="tag k-swap-tag">{r.tier}</span>
             </button></li>))}</ul>}
       </Sheet>
