@@ -96,7 +96,7 @@ export const STRETCHES: Stretch[] = [
   { id: 'side-bends', name: 'Standing side bends', style: 'dynamic', regions: ['Core', 'Back', 'Abductors'], position: 'standing', needs: [], seconds: 30, level: 1, cue: 'Feet apart. Slide one hand down the side of your leg, come up, then switch sides.' },
   { id: 'hip-circles', name: 'Hip circles', style: 'dynamic', regions: ['Lower back', 'Hip flexors', 'Core', 'Glutes', 'Abductors'], position: 'standing', needs: [], seconds: 30, level: 1, cue: 'Hands on hips. Make big slow circles with the hips, then go the other way.' },
   { id: 'pelvic-tilts', name: 'Pelvic tilts', style: 'dynamic', regions: ['Lower back', 'Core'], position: 'floor', needs: [], seconds: 30, level: 1, cue: 'Lie on your back, knees bent. Flatten your lower back into the floor, then arch it a little. Slow and small.' },
-  { id: 'inchworm', name: 'Inchworm', style: 'dynamic', regions: ['Hamstrings', 'Shoulders', 'Core', 'Chest', 'Calves'], position: 'standing', needs: [], seconds: 40, level: 2, cue: 'Fold forward and walk the hands out to a plank. Then walk the feet in toward the hands.' },
+  { id: 'inchworm', name: 'Inchworm', style: 'dynamic', regions: ['Hamstrings', 'Shoulders', 'Core', 'Chest', 'Calves'], position: 'floor', needs: [], seconds: 40, level: 2, cue: 'Fold forward and walk the hands out to a plank. Then walk the feet in toward the hands.' },
 
   // ---- Dynamic: hips and legs
   { id: 'leg-swings-front', name: 'Front-to-back leg swings', style: 'dynamic', regions: ['Hamstrings', 'Hip flexors', 'Glutes', 'Quads'], position: 'wall', needs: ['wall'], seconds: 15, perSide: true, level: 1, cue: 'Hold a wall or rack and swing one leg forward and back, a little higher each time.' },

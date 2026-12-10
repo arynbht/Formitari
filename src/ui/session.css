@@ -160,8 +160,9 @@ dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: n
 .ss-warm .ss-warm-meta { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); color: var(--muted); }
 .ss-warm .ss-warm-btn { flex: none; gap: var(--s1); min-height: 48px; padding: 0 var(--s4); border-radius: var(--r-ctl); background: var(--raised); color: var(--ink); box-shadow: none; font-size: var(--t-sm); }
 .ss-warm .ss-warm-chev-up { transform: rotate(180deg); }
-.ss-warm .check-row { align-items: flex-start; min-height: 56px; padding-top: var(--s3); padding-bottom: var(--s3); cursor: pointer; }
-.ss-warm .check-row input { width: 24px; height: 24px; margin-top: -1px; }
+.ss-warm { scroll-margin-top: 140px; }
+.ss-warm .ss-warm-row { display: flex; align-items: flex-start; gap: var(--s3); min-height: 56px; padding: var(--s3) var(--s4); cursor: pointer; }
+.ss-warm .ss-warm-row input { flex: none; width: 24px; height: 24px; min-height: 0; margin-top: -1px; }
 /* The time leads the cue line in both lists: "15s each side. Hold a wall…" */
 .ss-page .ss-x-time { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ss-warm .ss-warm-cue { display: block; }
