@@ -89,10 +89,28 @@ export interface WorkoutExercise {
 export interface Extra {
   id: string
   name: string
-  kind: 'finisher' | 'mobility'
+  kind: 'finisher' | 'mobility' | 'warmup'
   seconds: number
   cue: string
   done: boolean
+}
+
+/** A body area a stretch works: every muscle, plus the joints and areas lifting doesn't train directly. */
+export type Region = Muscle | 'Hip flexors' | 'Thoracic spine' | 'Lower back' | 'Neck' | 'Wrists' | 'Ankles'
+
+/** One stretch or mobility drill. seconds is per side when perSide is set. A wall and a towel count as always there. */
+export interface Stretch {
+  id: string
+  name: string
+  style: 'dynamic' | 'static' | 'activation'
+  regions: Region[]
+  position: 'standing' | 'seated' | 'floor' | 'wall'
+  needs: (Capability | 'wall' | 'towel')[]
+  seconds: number
+  perSide?: boolean
+  level: 1 | 2 | 3
+  cue: string
+  gentle?: boolean            // only used on gentle days
 }
 
 export interface WorkoutRecord {

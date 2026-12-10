@@ -1,30 +1,18 @@
-import type { Extra, Muscle, Profile, WeightPlan } from '../types'
+import type { Capability, Extra, Muscle, Profile, WeightPlan } from '../types'
 import { gentleCardio } from './foundation'
+import { capabilities } from './kit'
+import { coolDown, maxLevel, warmUp } from './mobility'
 
-/** floor: done lying or kneeling (left out on gentle days); gentle: only used on gentle days */
-const MOBILITY: { name: string; muscles: Muscle[]; seconds: number; cue: string; floor?: true; gentle?: true }[] = [
-  { name: 'Doorway chest stretch', muscles: ['Chest', 'Shoulders', 'Side Delts'], seconds: 45, cue: 'Forearm on the frame, turn away until you feel the chest open.' },
-  { name: 'Child’s pose with reach', muscles: ['Back', 'Rear Delts'], seconds: 45, cue: 'Sit back on the heels, walk the hands to one side, breathe into the ribs.', floor: true },
-  { name: 'Cross-body shoulder stretch', muscles: ['Shoulders', 'Rear Delts', 'Side Delts'], seconds: 30, cue: 'Pull one arm across the chest, keep the shoulder down.' },
-  { name: 'Overhead triceps stretch', muscles: ['Triceps', 'Biceps'], seconds: 30, cue: 'Elbow up by the ear, gently press it back.' },
-  { name: 'Kneeling hip flexor stretch', muscles: ['Quads', 'Glutes'], seconds: 45, cue: 'Tuck the pelvis, push the hips forward until the front of the hip stretches.', floor: true },
-  { name: 'Figure-four glute stretch', muscles: ['Glutes', 'Hamstrings'], seconds: 45, cue: 'Lying down, ankle over the opposite knee, pull the thigh toward you.', floor: true },
-  { name: 'Standing calf stretch', muscles: ['Calves'], seconds: 30, cue: 'Heel down, lean into a wall.' },
-  { name: 'Seated hamstring reach', muscles: ['Hamstrings', 'Back'], seconds: 45, cue: 'Long spine, hinge from the hips toward the toes.' },
-  { name: 'Cat-cow', muscles: ['Back', 'Core'], seconds: 40, cue: 'Alternate rounding and arching the spine slowly.', floor: true },
-  { name: 'Standing quad stretch', muscles: ['Quads'], seconds: 40, cue: 'One hand on a wall, hold the ankle or trouser leg behind you, knees together. A strap or towel helps.', gentle: true },
-  { name: 'Seated figure-four stretch', muscles: ['Glutes', 'Hamstrings'], seconds: 45, cue: 'Sit tall on a bench, ankle over the opposite knee, lean forward from the hips.', gentle: true },
-  { name: 'Seated side reach', muscles: ['Back', 'Core'], seconds: 40, cue: 'Sit tall, reach one arm overhead and lean the other way. Breathe slowly.', gentle: true },
-]
-
-/** Cool-down mobility for the muscles actually trained, plus a conditioning finisher when fat loss is the aim. */
-export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan?: WeightPlan | null, gentle?: { done: number }): Extra[] {
+/**
+ * Cool-down stretches for the muscles actually trained, plus a conditioning finisher when fat loss is the aim.
+ * With the day's focus muscles, warm-up drills for them go on the end (the session shows them before the first lift).
+ * previous: the extras of the last session of this day, so the stretches vary.
+ */
+export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan?: WeightPlan | null, gentle?: { done: number },
+  ctx: { caps?: ReadonlySet<Capability>; previous?: Extra[]; focus?: Muscle[] } = {}): Extra[] {
   const out: Extra[] = []
-  const set = new Set(trained)
-  if (minutes >= 30) {
-    const pick = MOBILITY.filter(m => (gentle ? !m.floor : !m.gentle) && m.muscles.some(x => set.has(x))).slice(0, minutes >= 60 ? 4 : 3)
-    pick.forEach((m, i) => out.push({ id: `mob${i}`, name: m.name, kind: 'mobility', seconds: m.seconds, cue: m.cue, done: false }))
-  }
+  const mob = { level: maxLevel(p, !!gentle), gentle: !!gentle, caps: ctx.caps ?? capabilities(p), previous: ctx.previous ?? [] }
+  if (minutes >= 30) out.push(...coolDown(trained, minutes >= 60 ? 4 : 3, mob))
   if (gentle && minutes >= 30) {
     // Low-impact cardio after every session, whatever the goal: it carries as much of the benefit as the lifting.
     out.unshift(gentleCardio(gentle.done, minutes >= 60 ? 1200 : minutes >= 45 ? 900 : 600))
@@ -35,6 +23,8 @@ export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan
       cue: minutes >= 60 ? 'Steady effort where you can still talk in sentences: bike, incline walk, rower or elliptical.' : '30 seconds hard, 60 seconds easy, on any machine or a brisk walk. Repeat to the time.',
     })
   }
+  if (ctx.focus) out.push(...warmUp(ctx.focus, minutes, mob))
   return out
 }
-export const extrasSeconds = (e: Extra[]) => e.reduce((t, x) => t + x.seconds + 15, 0)
+/** Warm-ups run inside the warm-up time every session already has (time.ts), so they add nothing here. */
+export const extrasSeconds = (e: Extra[]) => e.filter(x => x.kind !== 'warmup').reduce((t, x) => t + x.seconds + 15, 0)
