@@ -1,6 +1,6 @@
 import type { Basis, Exercise, PlannedSet, Profile, Setup, WorkoutRecord } from '../types'
 import type { RoleParams } from './goals'
-import { increment, nextLoad, prevLoad, roundLoad } from './kit'
+import { atLeastMin, increment, nextLoad, prevLoad, roundLoad } from './kit'
 import { doneSets, familyTransfer, lastSessionOf, medianGap, recentSessionsOf } from './stats'
 import { daysBetween, displayWeight } from './units'
 
@@ -30,7 +30,7 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
   const { profile: p, history, setup } = ctx
   const [min, max] = rp.range
   const mk = (weight: number, reps: number, basis: Basis, why: string): Prescription => ({
-    planned: Array.from({ length: sets }, () => ({ weight, reps: Math.max(1, Math.min(max, Math.max(min, reps))) })),
+    planned: Array.from({ length: sets }, () => ({ weight: atLeastMin(weight, ex, p), reps: Math.max(1, Math.min(max, Math.max(min, reps))) })),
     basis, why,
   })
   const step = ex.hold ? 5 : 1
