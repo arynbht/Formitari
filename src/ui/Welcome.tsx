@@ -52,6 +52,7 @@ export function Welcome({ offline, local }: { offline: boolean; local: LocalData
       <div className="stack">
         {note}
         <AccountForm key={page} mode={page} />
+        {!up && local === 'owned' && <p className="muted xs">Signing in to a different account than last time clears this phone’s workouts. Anything already synced stays with that account.</p>}
         <button className="btn quiet welcome-switch" onClick={() => setPage(up ? 'in' : 'up')}>{up ? 'I already have an account' : 'Create an account instead'}</button>
       </div>
     </main>
