@@ -1,5 +1,6 @@
 import { ROWS2 } from './exercises2'
 import { ROWS_DB } from './exercises-db'
+import { ROWS3 } from './exercises3'
 import type { Capability, Equipment, Exercise, Muscle, Pattern, Tier } from '../types'
 
 const CAP: Record<string, Capability> = {
@@ -126,7 +127,7 @@ const ROWS: Row[] = [
   ['crunch', 'Crunch', 'Core', [], 'W', 'core_flexion', '', 'v', 0, 'Curl the ribs to the pelvis.', { family: 'crunch', range: [12, 20] }],
 ]
 
-export const EXERCISES: Exercise[] = [...ROWS, ...ROWS2, ...ROWS_DB].map(([id, name, muscle, secondary, equip, pattern, needs, tier, bw, cue, extra]) => {
+export const EXERCISES: Exercise[] = [...ROWS, ...ROWS2, ...ROWS_DB, ...ROWS3].map(([id, name, muscle, secondary, equip, pattern, needs, tier, bw, cue, extra]) => {
   const capabilities = needs ? needs.split(' ').map(k => CAP[k]) : []
   return {
     id, name, muscle, secondary,
