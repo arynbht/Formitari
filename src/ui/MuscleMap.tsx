@@ -24,7 +24,12 @@ const CHEST = 'M59,45 C53,43 46,44 43,48 C41,54 42,62 47,65 C52,67 57,66 59,64 Z
 const BICEP = 'M29,58 C26,64 25,72 26,80 C28,82 31,81 32,78 C33,71 34,64 33,58 Z'
 const ABS = 'M53,69 C56,68 64,68 67,69 L67,104 C64,108 56,108 53,104 Z'
 const OBL = 'M44,70 C47,72 50,74 51,78 L51,100 C48,98 45,94 43,88 C42,82 42,76 44,70 Z'
-const QUAD = 'M40,126 C38,140 39,156 42,170 C46,173 50,172 52,168 C54,154 56,140 57,128 C51,124 45,124 40,126 Z'
+const QUAD = 'M40,126 C38,140 39,156 42,170 C46,173 50,172 52,168 C52.2,156 52.4,142 52.7,129 C48.5,124.5 44.5,124 40,126 Z'
+const ADDUCTOR = 'M54,129 C56,126.4 58.2,126.4 58.7,128 C58.7,138 57.7,150 54.2,165 C53.1,152 53.2,140 54,129 Z'
+const FOREARM = 'M22,88 C21,96 20,106 20,116 C22,118 25,118 26,116 C27,108 29,98 31,88 C28,86 24,86 22,88 Z'
+const TRAP_FRONT = 'M54.5,30 C53,34 49,36.6 44,38.6 C48,40 52,40 54,39 Z'
+const TRAPS = 'M55,30 C57,32 63,32 65,30 C68,35 73,38 78,40 C72,44 66,50 60,58 C54,50 48,44 42,40 C47,38 52,35 55,30 Z'
+const ABDUCTOR = 'M41,98 C44,97.5 48,99.5 50,103 C47.5,105.5 43.5,106.5 39.8,106.8 C39.5,103.5 40,100.5 41,98 Z'
 const BACK = 'M60,40 C52,40 45,42 42,46 C40,56 42,70 47,84 C51,94 55,100 60,104 C65,100 69,94 73,84 C78,70 80,56 78,46 C75,42 68,40 60,40 Z'
 const TRI = 'M27,58 C24,64 23,72 24,80 C26,82 29,81 30,78 C31,71 32,64 31,58 Z'
 const GLUTE = 'M41,110 C39,118 41,126 48,129 C54,130 58,127 59,121 C59,115 57,110 51,108 C46,107 43,108 41,110 Z'
@@ -33,15 +38,21 @@ const CALF = 'M42,186 C40,194 41,204 43,212 C46,214 49,213 50,210 C52,202 52,194
 
 const FRONT: Part[] = [
   { m: ['Shoulders', 'Side Delts'], d: DELT }, { m: ['Shoulders', 'Side Delts'], d: mx(DELT) },
+  { m: 'Traps', d: TRAP_FRONT }, { m: 'Traps', d: mx(TRAP_FRONT) },
   { m: 'Chest', d: CHEST }, { m: 'Chest', d: mx(CHEST) },
   { m: 'Biceps', d: BICEP }, { m: 'Biceps', d: mx(BICEP) },
+  { m: 'Forearms', d: FOREARM }, { m: 'Forearms', d: mx(FOREARM) },
   { m: 'Core', d: ABS }, { m: 'Core', d: OBL }, { m: 'Core', d: mx(OBL) },
   { m: 'Quads', d: QUAD }, { m: 'Quads', d: mx(QUAD) },
+  { m: 'Adductors', d: ADDUCTOR }, { m: 'Adductors', d: mx(ADDUCTOR) },
 ]
 const REAR: Part[] = [
   { m: 'Back', d: BACK },
+  { m: 'Traps', d: TRAPS },
   { m: ['Rear Delts', 'Side Delts'], d: DELT }, { m: ['Rear Delts', 'Side Delts'], d: mx(DELT) },
   { m: 'Triceps', d: TRI }, { m: 'Triceps', d: mx(TRI) },
+  { m: 'Forearms', d: FOREARM }, { m: 'Forearms', d: mx(FOREARM) },
+  { m: 'Abductors', d: ABDUCTOR }, { m: 'Abductors', d: mx(ABDUCTOR) },
   { m: 'Glutes', d: GLUTE }, { m: 'Glutes', d: mx(GLUTE) },
   { m: 'Hamstrings', d: HAM }, { m: 'Hamstrings', d: mx(HAM) },
   { m: 'Calves', d: CALF }, { m: 'Calves', d: mx(CALF) },
@@ -66,8 +77,10 @@ function Figure({ parts, load, label }: { parts: Part[]; load: Partial<Record<Mu
   )
 }
 
-const BACK_VIEW = new Set<Muscle>(['Back', 'Rear Delts', 'Triceps', 'Glutes', 'Hamstrings', 'Calves'])
-const LOWER = new Set<Muscle>(['Quads', 'Hamstrings', 'Glutes', 'Calves'])
+const BACK_VIEW = new Set<Muscle>(['Back', 'Traps', 'Rear Delts', 'Triceps', 'Glutes', 'Abductors', 'Hamstrings', 'Calves'])
+const LOWER = new Set<Muscle>(['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves'])
+/** Thumb framing: the upper body, the legs, or the legs from a little higher so the outer hip shows. */
+const thumbBox = (m: Muscle) => (m === 'Abductors' ? '18 90 84 136' : LOWER.has(m) ? '18 104 84 136' : '14 2 92 128')
 
 /** One exercise's muscles: the primary lit, secondaries faint, on the view and half of the body where the primary sits. */
 export function MuscleThumb({ muscle, secondary = [], className = '' }: { muscle: Muscle; secondary?: Muscle[]; className?: string }) {
@@ -75,7 +88,7 @@ export function MuscleThumb({ muscle, secondary = [], className = '' }: { muscle
   for (const s of secondary) load[s] = 0.15
   load[muscle] = 1
   const parts = BACK_VIEW.has(muscle) ? REAR : FRONT
-  const box = LOWER.has(muscle) ? '18 104 84 136' : '14 2 92 128'
+  const box = thumbBox(muscle)
   return (
     <span className={`mm-thumb ${className}`} aria-hidden="true">
       <svg viewBox={box} focusable="false">

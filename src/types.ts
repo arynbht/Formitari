@@ -1,6 +1,7 @@
 export type Muscle =
   | 'Chest' | 'Back' | 'Shoulders' | 'Side Delts' | 'Rear Delts'
   | 'Biceps' | 'Triceps' | 'Quads' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Core'
+  | 'Traps' | 'Forearms' | 'Adductors' | 'Abductors'
 
 export type Equipment = 'Barbell' | 'Dumbbell' | 'Machine' | 'Cable' | 'Kettlebell' | 'Bodyweight'
 export type Support = 'Bench' | 'Rack' | 'Pull-up bar' | 'Dip bars' | 'Box'
@@ -14,6 +15,7 @@ export type Pattern =
   | 'squat' | 'lunge' | 'hinge' | 'hip_extension' | 'knee_extension' | 'knee_flexion' | 'calf_raise'
   | 'elbow_flexion' | 'elbow_extension' | 'lateral_raise' | 'rear_delt'
   | 'core_flexion' | 'core_stability'
+  | 'shrug' | 'carry' | 'wrist' | 'hip_adduction' | 'hip_abduction' | 'conditioning'
 
 export type Tier = 'staple' | 'variant' | 'niche'
 

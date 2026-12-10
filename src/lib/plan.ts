@@ -25,6 +25,13 @@ export interface DayDef { name: string; focus: Muscle[]; specs: SlotSpec[]; gent
 const S = (key: string, muscles: Muscle[], patterns: Pattern[], priority: number, o: Partial<SlotSpec> = {}): SlotSpec =>
   ({ key, muscles, patterns, priority, ...o })
 
+/** Slots at this priority or lower are fill-ins: the generator adds them only to a 60+ minute session with time
+ *  left over, never at the cost of another exercise's sets, and they never count toward the day's target. */
+export const FILL_IN_PRIORITY = 9
+export const isFillIn = (s: SlotSpec) => s.priority >= FILL_IN_PRIORITY
+const TRAPS = S('traps', ['Traps'], ['shrug', 'rear_delt'], FILL_IN_PRIORITY)
+const ADDUCTORS = S('adductors', ['Adductors'], ['hip_adduction'], FILL_IN_PRIORITY)
+
 const PUSH_A: DayDef = { name: 'Push A', focus: ['Chest', 'Shoulders', 'Triceps'], specs: [
   S('chest-main', ['Chest'], ['horizontal_push'], 1, { lead: true, required: true, stable: true }),
   S('shoulder-press', ['Shoulders'], ['vertical_push'], 2, { required: true, stable: true }),
@@ -51,6 +58,7 @@ const PULL_A: DayDef = { name: 'Pull A', focus: ['Back', 'Biceps', 'Rear Delts']
   S('back-third', ['Back'], ['horizontal_pull', 'vertical_pull'], 5, { repeatPattern: true }),
   S('biceps-2', ['Biceps'], ['elbow_flexion'], 6, { repeatPattern: true }),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 8),
+  TRAPS,
 ] }
 const PULL_B: DayDef = { name: 'Pull B', focus: ['Back', 'Biceps', 'Rear Delts'], specs: [
   S('horizontal-pull', ['Back'], ['horizontal_pull'], 1, { lead: true, required: true, stable: true }),
@@ -60,6 +68,7 @@ const PULL_B: DayDef = { name: 'Pull B', focus: ['Back', 'Biceps', 'Rear Delts']
   S('back-third', ['Back'], ['horizontal_pull', 'vertical_pull'], 5, { repeatPattern: true }),
   S('biceps-2', ['Biceps'], ['elbow_flexion'], 6, { repeatPattern: true }),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 8),
+  TRAPS,
 ] }
 const LEGS_A: DayDef = { name: 'Legs A', focus: ['Quads', 'Hamstrings', 'Glutes', 'Calves'], specs: [
   S('squat', ['Quads'], ['squat'], 1, { lead: true, required: true, stable: true }),
@@ -69,6 +78,7 @@ const LEGS_A: DayDef = { name: 'Legs A', focus: ['Quads', 'Hamstrings', 'Glutes'
   S('knee-flexion', ['Hamstrings'], ['knee_flexion'], 5),
   S('knee-extension', ['Quads'], ['knee_extension'], 6),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 7),
+  ADDUCTORS,
 ] }
 const LEGS_B: DayDef = { name: 'Legs B', focus: ['Hamstrings', 'Glutes', 'Quads', 'Calves'], specs: [
   S('hinge', ['Hamstrings'], ['hinge'], 1, { lead: true, required: true, stable: true }),
@@ -78,6 +88,7 @@ const LEGS_B: DayDef = { name: 'Legs B', focus: ['Hamstrings', 'Glutes', 'Quads'
   S('knee-extension', ['Quads'], ['knee_extension'], 5),
   S('knee-flexion', ['Hamstrings'], ['knee_flexion'], 6),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 7),
+  ADDUCTORS,
 ] }
 const UPPER_A: DayDef = { name: 'Upper A', focus: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps'], specs: [
   S('chest-main', ['Chest'], ['horizontal_push'], 1, { lead: true, required: true, stable: true }),
@@ -128,17 +139,17 @@ const FOUNDATION_A: DayDef = { name: 'Foundation A', focus: ['Quads', 'Back', 'C
   S('squat', ['Quads'], ['squat'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-squat-to-bench', 'goblet-squat', 'kettlebell-goblet-squat', 'bodyweight-squat'] }),
   S('row', ['Back'], ['horizontal_pull'], 2, { required: true, stable: true, only: ['seated-cable-row', 'machine-row', 'chest-supported-dumbbell-row', 'dumbbell-row', 'door-frame-row'] }),
   S('chest', ['Chest'], ['horizontal_push'], 3, { required: true, stable: true, only: ['machine-chest-press', 'dumbbell-bench-press', 'incline-push-up'] }),
-  S('hamstring', ['Hamstrings', 'Glutes'], ['knee_flexion', 'hip_extension'], 4, { only: ['leg-curl', 'standing-leg-curl', 'glute-bridge'] }),
-  S('core', ['Core'], ['core_flexion', 'core_stability'], 5, { only: ['cable-seated-crunch', 'dead-bug'] }),
+  S('hamstring', ['Hamstrings', 'Glutes'], ['knee_flexion', 'hip_extension'], 4, { only: ['leg-curl', 'standing-leg-curl', 'dumbbell-lying-leg-curl', 'glute-bridge'] }),
+  S('core', ['Core'], ['core_flexion', 'core_stability'], 5, { only: ['cable-seated-crunch', 'dead-bug', 'dumbbell-side-bend'] }),
   S('side-delt', ['Side Delts'], ['lateral_raise'], 6, { only: ['machine-lateral-raise', 'seated-lateral-raise', 'dumbbell-lateral-raise', 'cable-lateral-raise'] }),
 ] }
 const FOUNDATION_B: DayDef = { name: 'Foundation B', focus: ['Hamstrings', 'Back', 'Shoulders', 'Quads', 'Chest', 'Core'], gentle: true, specs: [
   S('hinge', ['Hamstrings', 'Glutes'], ['hinge', 'hip_extension'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-romanian-deadlift', 'smith-stiff-leg-deadlift', 'romanian-deadlift', 'glute-bridge'] }),
   S('pulldown', ['Back'], ['vertical_pull', 'horizontal_pull'], 2, { required: true, stable: true, only: ['lat-pulldown', 'neutral-grip-pulldown', 'assisted-pull-up', 'kettlebell-row', 'dumbbell-row', 'door-frame-row'] }),
   S('press', ['Shoulders'], ['vertical_push'], 3, { required: true, stable: true, only: ['machine-shoulder-press', 'dumbbell-shoulder-press', 'cable-shoulder-press', 'kettlebell-press'] }),
-  S('legs', ['Quads'], ['squat', 'lunge', 'knee_extension'], 4, { required: true, only: ['leg-press', 'step-up', 'leg-extension', 'bodyweight-squat'] }),
-  S('core', ['Core'], ['core_stability', 'core_flexion'], 5, { only: ['dead-bug', 'cable-seated-crunch'] }),
-  S('chest', ['Chest'], ['incline_push', 'chest_fly', 'horizontal_push'], 6, { only: ['incline-machine-press', 'pec-deck', 'cable-fly', 'incline-push-up'] }),
+  S('legs', ['Quads'], ['squat', 'lunge', 'knee_extension'], 4, { required: true, only: ['leg-press', 'step-up', 'leg-extension', 'bodyweight-squat', 'dumbbell-squat'] }),
+  S('core', ['Core'], ['core_stability', 'core_flexion'], 5, { only: ['dead-bug', 'cable-seated-crunch', 'dumbbell-side-bend'] }),
+  S('chest', ['Chest'], ['incline_push', 'chest_fly', 'horizontal_push'], 6, { only: ['incline-machine-press', 'pec-deck', 'cable-fly', 'incline-push-up', 'incline-dumbbell-press'] }),
 ] }
 
 const PUSH = { ...PUSH_A, name: 'Push' }, PULL = { ...PULL_A, name: 'Pull' }, LEGS = { ...LEGS_A, name: 'Legs' }
