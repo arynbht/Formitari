@@ -24,7 +24,7 @@ export function Welcome({ offline, hasProfile }: { offline: boolean; hasProfile:
             <p>Your plan, starting weights and history, kept with your account on any phone.</p>
           </div>
         </div>
-        <div className="stack-sm">{note}</div>
+        <div className="stack-sm welcome-note">{note}</div>
         <div className="ob-dock welcome-dock">
           <button className="btn primary grow" onClick={() => setPage('in')}>Sign in</button>
           <button className="btn grow" onClick={() => setPage('up')}>Create account</button>
