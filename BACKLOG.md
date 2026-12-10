@@ -22,3 +22,10 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 
 - 2026-11-24 [product] Example: top bar overlaps title at 961px · seen on T-0021 · `src/components/TopBar.tsx`
 - 2026-11-24 [tool] Example: shell Now view names a command that doesn't exist · seen on T-0021 · `Now.tsx:656`
+- 2026-12-10 [product] Rename `prone-incline-curl` so a search for "spider curl" finds it · seen on T-0042 · src/data/exercises2.ts
+- 2026-12-10 [product] The `twist` and `ytw` families have a bodyweight reference, so a loaded member's ratio means nothing against it (harmless while stats.ts skips bodyweight sources) · seen on T-0042 · src/data/exercises-db.ts
+- 2026-12-10 [product] No front-raise, side-bend or rotation pattern: front raises borrow `lateral_raise`, side bends and woodchops borrow `core_flexion` · seen on T-0042 · src/types.ts
+- 2026-12-10 [product] No cable woodchop or cable side bend to give the `twist` and `side-bend` families a gym reference · seen on T-0042 · src/data/exercises-db.ts
+- 2026-12-10 [product] The `!base.length` no-match branch in freeWeightOptions has no test now that the leg-extension case reaches no-match through the kit filter · seen on T-0042 · src/lib/freeweight.test.ts:37
+- 2026-12-10 [product] Dumbbell leg extension and lying leg curl start at 10 kg on the hotel rack (its smallest dumbbell), heavy for a beginner holding it between the feet · seen on T-0042 · src/data/exercises-db.ts:42
+- 2026-12-10 [tool] gh on AB_Rouge defaulted to the work account, which cannot see arynbht/WorkStep (switched to arynbht by the owner) · seen on T-0042 · gh pr create
