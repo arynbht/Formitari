@@ -12,8 +12,8 @@ import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
-import { exercisePhoto, setupPhoto } from './media'
-import { MuscleMap, muscleLoad } from './MuscleMap'
+import { setupPhoto } from './media'
+import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 
 // Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
@@ -118,7 +118,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                   return (
                     <li key={e.exerciseId}>
                       <button className="ex-row td-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
-                        <img className="thumb" src={exercisePhoto(ex)} alt="" loading="lazy" />
+                        <MuscleThumb muscle={ex.muscle} secondary={ex.secondary} />
                         <span className="td-row-main">
                           <span className="ex-name td-name">{e.name}</span>
                           <span className="td-row-meta">

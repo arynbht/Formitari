@@ -66,6 +66,32 @@ function Figure({ parts, load, label }: { parts: Part[]; load: Partial<Record<Mu
   )
 }
 
+const BACK_VIEW = new Set<Muscle>(['Back', 'Rear Delts', 'Triceps', 'Glutes', 'Hamstrings', 'Calves'])
+const LOWER = new Set<Muscle>(['Quads', 'Hamstrings', 'Glutes', 'Calves'])
+
+/** One exercise's muscles: the primary lit, secondaries faint, on the view and half of the body where the primary sits. */
+export function MuscleThumb({ muscle, secondary = [], className = '' }: { muscle: Muscle; secondary?: Muscle[]; className?: string }) {
+  const load: Partial<Record<Muscle, number>> = {}
+  for (const s of secondary) load[s] = 0.15
+  load[muscle] = 1
+  const parts = BACK_VIEW.has(muscle) ? REAR : FRONT
+  const box = LOWER.has(muscle) ? '18 104 84 136' : '14 2 92 128'
+  return (
+    <span className={`mm-thumb ${className}`} aria-hidden="true">
+      <svg viewBox={box} focusable="false">
+        {BODY}
+        {parts.map((p, i) => {
+          const v = Math.max(...(Array.isArray(p.m) ? p.m : [p.m]).map(m => load[m] ?? 0))
+          const style = v > 0 ? { opacity: 0.3 + 0.7 * v } : undefined
+          return p.d
+            ? <path key={i} d={p.d} className={v > 0 ? 'mm-on' : 'mm-off'} style={style} />
+            : <ellipse key={i} cx={p.e![0]} cy={p.e![1]} rx={p.e![2]} ry={p.e![3]} className={v > 0 ? 'mm-on' : 'mm-off'} style={style} />
+        })}
+      </svg>
+    </span>
+  )
+}
+
 /** Front and back figures with each muscle shaded by its share of the work (0 to 1). The caller gives the muscles in words too. */
 export function MuscleMap({ load }: { load: Partial<Record<Muscle, number>> }) {
   return (

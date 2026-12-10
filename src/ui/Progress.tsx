@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { LineChart } from 'lucide-react'
+import { ChevronDown, LineChart } from 'lucide-react'
 import './progress.css'
 import { EmptyState } from './kit'
 import { MuscleMap } from './MuscleMap'
@@ -62,6 +62,10 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
     return !!(top && prev && beats(prev, top.weight, top.reps))
   })
   const [open, setOpen] = useState<string | null>(null)
+  // Long lists start short; each opens on request.
+  const [showVol, setShowVol] = useState(false)
+  const [showAllStrength, setShowAllStrength] = useState(false)
+  const [showAllHistory, setShowAllHistory] = useState(false)
   const review = useMemo(() => weeklyReview(state.history, today), [state.history, today])
   const strength = useMemo(() => muscleStrength(state.history, profile), [state.history, profile])
 
@@ -94,7 +98,8 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
           <section className="panel pad stack-sm" aria-label="Weekly volume">
             <div><h2>Last 7 days</h2><p className="muted small">Hard sets per muscle against your weekly target. Secondary muscles count half.</p></div>
             <div className="prog-map"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (m === 'Core' ? 6 : target))]))} /></div>
-            <div>
+            <button type="button" className="prog-more" aria-expanded={showVol} onClick={() => setShowVol(v => !v)}>{showVol ? 'Hide sets per muscle' : 'Sets per muscle'}<ChevronDown size={16} aria-hidden="true" /></button>
+            {showVol && <div>
               {MUSCLE_ORDER.map(m => {
                 const t = m === 'Core' ? 6 : target; const v = Math.round((vol[m] ?? 0) * 2) / 2
                 return (
@@ -105,17 +110,18 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
                   </div>
                 )
               })}
-            </div>
+            </div>}
           </section>
 
           {strength.length > 0 && (
             <section className="panel pad stack-sm" aria-label="Strength by muscle">
               <div><h2>Strength by muscle</h2><p className="muted small">Your best lift per muscle against a typical intermediate lifter at your bodyweight.</p></div>
-              <ul className="list">{strength.map(m => (
+              <ul className="list">{(showAllStrength ? strength : strength.slice(0, 4)).map(m => (
                 <li key={m.muscle} className="row between" style={{ padding: 'var(--s2) 0' }}>
                   <span><b>{m.muscle}</b><span className="muted small" style={{ display: 'block' }}>{m.lift}</span></span>
                   <span className={`tag ${m.level === 'Building' ? '' : 'ok'}`}>{m.level}</span>
                 </li>))}</ul>
+              {strength.length > 4 && <button type="button" className="prog-more" aria-expanded={showAllStrength} onClick={() => setShowAllStrength(v => !v)}>{showAllStrength ? 'Show fewer' : `Show all ${strength.length} muscles`}<ChevronDown size={16} aria-hidden="true" /></button>}
             </section>
           )}
         </div>
@@ -137,7 +143,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
           <section className="stack-sm" aria-label="History">
             <h2>History</h2>
             <ul className="panel list">
-              {done.slice(0, 30).map(h => {
+              {done.slice(0, showAllHistory ? 30 : 5).map(h => {
                 const sets = h.exercises.reduce((n, e) => n + doneSets(e).length, 0)
                 const isOpen = open === h.id
                 const fb = h.feedback && h.feedback !== 'about-right' ? (h.feedback === 'too-much' ? 'Too much' : 'Too little') : null
@@ -158,6 +164,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
                 )
               })}
             </ul>
+            {Math.min(done.length, 30) > 5 && <button type="button" className="prog-more" aria-expanded={showAllHistory} onClick={() => setShowAllHistory(v => !v)}>{showAllHistory ? 'Show fewer' : `Show ${Math.min(done.length, 30) - 5} more`}<ChevronDown size={16} aria-hidden="true" /></button>}
           </section>
         </div>
       </div>
