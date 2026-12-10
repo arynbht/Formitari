@@ -149,7 +149,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             <div className="ss-warm-title">
               <h2 id="ss-warm-h">Warm-up</h2>
               <p className="ss-warm-meta">{!warmFolded
-                ? `${warm.length} moves · about ${Math.max(1, Math.round(warm.reduce((t, w) => t + w.x.seconds, 0) / 60))} min`
+                ? `${warm.length} drills · about ${Math.max(1, Math.round(warm.reduce((t, w) => t + w.x.seconds, 0) / 60))} min`
                 : warmDone === warm.length ? <><Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />All {warm.length} done</>
                 : warmDone > 0 ? `${warmDone} of ${warm.length} done` : warmSkipped ? 'Skipped' : 'None ticked'}</p>
             </div>
