@@ -9,7 +9,7 @@
 .st-fold-chev { color: var(--muted); transition: transform var(--dur-ui) var(--ease-out); }
 .st-fold-btn[aria-expanded='true'] .st-fold-chev { transform: rotate(180deg); }
 .st-fold-btn[aria-expanded='true'] .st-fold-sum { visibility: hidden; }
-.st-fold-body { padding: 0 var(--s4) var(--s4); }
+.st-fold-in { padding: 0 var(--s4) var(--s4); }
 .st-label { font-weight: 600; color: var(--muted); }
 .st-actions { display: grid; gap: var(--s2); }
 .st-actions .btn { justify-content: flex-start; }
