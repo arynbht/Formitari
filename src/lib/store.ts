@@ -43,7 +43,7 @@ const uid = () => Math.random().toString(36).slice(2, 10)
 
 export const actions = {
   saveProfile(p: Profile) {
-    const slotsChanged = state.profile && state.profile.daysPerWeek !== p.daysPerWeek
+    const slotsChanged = state.profile && (state.profile.daysPerWeek !== p.daysPerWeek || (state.profile.split ?? 'auto') !== (p.split ?? 'auto'))
     set({ ...state, profile: p, cursor: slotsChanged || !state.profile ? 0 : state.cursor })
   },
   patchProfile(patch: Partial<Profile>) {

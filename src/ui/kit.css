@@ -1,33 +1,23 @@
-/* Kit components. Classes are k- or today- namespaced; styles.css loads after this file. */
-.k-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
-.k-header-text { display: grid; gap: var(--s1); min-width: 0; }
+/* Kit components. */
+.k-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s1); }
+.k-header-text { display: grid; gap: var(--s2); min-width: 0; }
 .k-header-sub { display: grid; gap: 2px; color: var(--muted); font-size: var(--t-sm); }
 .k-header-action { flex: none; }
 
-.k-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); min-width: 0; }
-.k-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 32px; }
+.k-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; }
+.k-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); min-height: 28px; }
+.k-section-head h2 { font-size: var(--t-lg); }
 
-.k-empty { display: grid; gap: var(--s2); justify-items: start; padding: var(--s5) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.k-empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent); }
+.k-empty { display: grid; gap: var(--s2); justify-items: start; padding: var(--s5); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-1); }
+.k-empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent-text); margin-bottom: var(--s1); }
 .k-empty p { color: var(--muted); max-width: 46ch; }
 .k-empty-action { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
-
-/* Today top block */
-.today-top { display: grid; gap: var(--s3); }
-.today-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); color: var(--muted); font-size: var(--t-sm); }
-.today-streak { font-weight: 600; color: var(--ink); white-space: nowrap; }
-.today-summary { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--muted); font-size: var(--t-sm); }
-.today-summary b { color: var(--ink); font-size: var(--t-lg); font-weight: 650; margin-right: 2px; }
-.today-controls { display: grid; gap: var(--s2); }
-.today-ctl { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--s3); }
-.today-ctl-label { color: var(--muted); font-size: var(--t-sm); font-weight: 600; }
-.today-ctl .seg { justify-self: stretch; display: flex; min-height: 56px; }
-.today-ctl .seg button { flex: 1 1 0; min-height: 48px; padding: 0 var(--s2); }
 
 /* SetMarks: decorative progress capsules, one per set, grouped per exercise */
 .k-marks { display: flex; flex-wrap: wrap; gap: 4px var(--s2); min-width: 0; }
 .k-marks-group { display: flex; gap: 3px; flex: none; }
-.k-mark { display: block; flex: none; width: 6px; height: 14px; border-radius: var(--r-pill); background: var(--line-strong); transition: background-color var(--dur-ui) var(--ease-out); }
+.k-mark { display: block; flex: none; width: 14px; height: 4px; border-radius: var(--r-pill); background: var(--line-strong); transition: background-color var(--dur-ui) ease; }
 .k-mark-done { background: var(--ok); }
 .k-mark-active { background: var(--accent); }
+.k-marks-ok .k-mark { background: var(--ok); }
 @media (prefers-reduced-motion: reduce) { .k-mark { transition: none; } }
