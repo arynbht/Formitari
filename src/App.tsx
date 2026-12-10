@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
-import { useAccount } from './lib/auth'
+import { localOwner, useAccount } from './lib/auth'
+import { useEntry } from './lib/entry'
 import { useAppState } from './lib/store'
 import { refreshUnlocks } from './lib/unlocks'
 import { Body } from './ui/Body'
@@ -10,20 +11,28 @@ import { Progress } from './ui/Progress'
 import { Session } from './ui/Session'
 import { Settings } from './ui/Settings'
 import { Today } from './ui/Today'
+import { Loading, Welcome } from './ui/Welcome'
 
 type Tab = 'today' | 'plan' | 'progress' | 'body' | 'settings'
 const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
   { id: 'today', label: 'Today', Icon: Dumbbell }, { id: 'plan', label: 'Plan', Icon: CalendarDays },
   { id: 'progress', label: 'Progress', Icon: LineChart }, { id: 'body', label: 'Body', Icon: Scale }, { id: 'settings', label: 'Settings', Icon: Cog },
 ]
+/** Dev only: `?demo` and `?noauth` skip the sign-in gate, so the screenshot harness runs without an account. */
+const NO_GATE = import.meta.env.DEV && typeof location !== 'undefined' && /[?&](demo|noauth)\b/.test(location.search)
 
 export default function App() {
   const state = useAppState()
   const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV ? (location.hash.slice(1) as Tab | '') : '') || 'today')
   const { user } = useAccount()
+  const entry = useEntry(!!state.profile)
   // Any device that signs in picks up the programs unlocked on the account.
   useEffect(() => { if (user?.id) refreshUnlocks() }, [user?.id])
   const profile = state.profile
+  if (!NO_GATE) {
+    if (entry.screen === 'loading') return <Loading failed={entry.pullFailed} userId={user?.id ?? null} />
+    if (entry.screen === 'auth') return <Welcome offline={entry.offline} local={!profile ? 'none' : localOwner() === null ? 'unowned' : 'owned'} />
+  }
   if (!profile) return <Onboarding />
 
   const inSession = !!state.current && tab === 'today'

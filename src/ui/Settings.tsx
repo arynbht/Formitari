@@ -96,8 +96,8 @@ export function Settings({ profile }: { profile: Profile }) {
           <label className="field">Usual start time<input type="text" className="input" inputMode="numeric" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time (24-hour, HH:MM)" /></label>
           <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
         </Fold>
-        <Fold {...fold('account')} title="Account" summary={user ? user.email : 'Optional'}>
-          <p className="muted small">WorkStep works fully without one. Signed in, your workouts sync to the account on every device.</p>
+        <Fold {...fold('account')} title="Account" summary={user ? user.email : 'Offline'}>
+          <p className="muted small">Your plan, settings and workouts sync to your account, so any phone you sign in on picks them up.</p>
           <Account />
           {user && (
             <div className="stack-sm" id="account-sync">
