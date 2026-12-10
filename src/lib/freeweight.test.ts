@@ -32,9 +32,9 @@ describe('free-weight alternatives', () => {
     expect(sq!.converted).toBeCloseTo(35)
     expect(sq!.load).toBe(25)
   })
-  it('no match for a leg extension, not machine for free weights and unknown ids', () => {
-    const le = we('leg-extension', 50)
-    expect(freeWeightOptions(le, [le], gym, 'bodyweight')).toEqual({ kind: 'no-match' })
+  it('no match for a pec deck with no gear, not machine for free weights and unknown ids', () => {
+    const pd = we('pec-deck', 50)
+    expect(freeWeightOptions(pd, [pd], gym, 'bodyweight')).toEqual({ kind: 'no-match' })
     for (const id of ['back-squat', 'goblet-squat', 'nope-not-real']) {
       const x = we(id, 50)
       expect(freeWeightOptions(x, [x], gym, 'home')).toEqual({ kind: 'not-machine' })
