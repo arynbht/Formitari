@@ -1,5 +1,6 @@
 import type { Capability, Equipment, Exercise, Profile, Setup } from '../types'
 import { EQUIPMENT_CAP, SUPPORT_CAP } from '../data/exercises'
+import { BAR } from './plates'
 import { toKg } from './units'
 
 export const HOTEL_DUMBBELLS = [10, 15, 18, 22, 25]
@@ -43,6 +44,12 @@ export function increment(ex: Exercise, p: Profile): number {
   }
 }
 
+/** The lightest load an exercise can be prescribed at, in kg: the empty bar (20 kg / 45 lb) for barbell lifts, else 0.
+ *  Every barbell load passes through this: first-time estimates and rounding (roundLoad), step-downs for
+ *  stalls, deloads and comebacks (prevLoad), and the final prescription (progression's mk). */
+export const minLoad = (ex: Exercise, p: Profile): number => (ex.equipment === 'Barbell' ? toKg(BAR[p.unit], p.unit) : 0)
+export const atLeastMin = (kg: number, ex: Exercise, p: Profile): number => (ex.equipment === 'Barbell' ? Math.max(kg, minLoad(ex, p)) : kg)
+
 /** Snap a load to something the user can actually put on the bar / pick up. */
 export function roundLoad(kg: number, ex: Exercise, p: Profile): number {
   if (ex.equipment === 'Bodyweight') return Math.max(0, Math.round(kg / 2.5) * 2.5)
@@ -51,8 +58,7 @@ export function roundLoad(kg: number, ex: Exercise, p: Profile): number {
   }
   const step = increment(ex, p)
   const r = Math.round(kg / step) * step
-  const floor = ex.equipment === 'Barbell' ? 20 : step
-  return Math.max(floor, +r.toFixed(2))
+  return Math.max(ex.equipment === 'Barbell' ? minLoad(ex, p) : step, +r.toFixed(2))
 }
 
 /** The next load up (or null when the owned list tops out). */
@@ -68,6 +74,6 @@ export function prevLoad(kg: number, ex: Exercise, p: Profile): number {
     const s = [...p.dumbbells].sort((a, b) => a - b).filter(d => d < kg - 0.01)
     return s.length ? s[s.length - 1] : kg
   }
-  return Math.max(0, +(kg - increment(ex, p)).toFixed(2))
+  return Math.max(minLoad(ex, p), +(kg - increment(ex, p)).toFixed(2))
 }
 export const isBarbell = (e: Equipment) => e === 'Barbell'

@@ -2,7 +2,7 @@ import type { Capability, Exercise, Extra, Profile, Setup, WeightPlan, WorkoutEx
 import { BY_ID, EXERCISES } from '../data/exercises'
 import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
 import { paramsFor, roleOf, type RoleParams } from './goals'
-import { slotAt, type DayDef, type SlotSpec } from './plan'
+import { distinctRotation, slotAt, type DayDef, type SlotSpec } from './plan'
 import { prescribe } from './progression'
 import { completed, deficit, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
@@ -48,9 +48,18 @@ interface Item { spec: SlotSpec; ex: Exercise; rp: RoleParams; role: WorkoutExer
 const TIER_SCORE = { staple: 30, variant: 18, niche: 6 }
 export const famKey = (e: Exercise) => `${e.family}|${e.pattern}`
 
+/** Lead bonus for free weights (was 10 / 6). Larger than the stable hash term (0 to 20), so a staple barbell or dumbbell compound
+ *  always outranks a staple machine for the lead; the 4-point barbell edge over dumbbells is unchanged. */
+const LEAD_BONUS = { Barbell: 25, Dumbbell: 21 } as const
+/** Penalty for a movement family a sibling day of a distinct rotation already uses for its main lifts. */
+const SIBLING_FAMILY = 12
+
+interface Avoid { ids: ReadonlySet<string>; fams: ReadonlySet<string> }
+const NO_AVOID: Avoid = { ids: new Set(), fams: new Set() }
+
 function score(ex: Exercise, spec: SlotSpec, ctx: {
   p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number
-  vol: Record<string, number>; loaded: boolean; dayName: string
+  vol: Record<string, number>; loaded: boolean; dayName: string; siblingFams: ReadonlySet<string>
 }): number {
   const { p } = ctx
   let s = TIER_SCORE[ex.tier]
@@ -65,28 +74,20 @@ function score(ex: Exercise, spec: SlotSpec, ctx: {
   if (ctx.usedPatterns.has(ex.pattern) && !spec.repeatPattern) s -= 16
   if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
   if (p.experience === 'Beginner' && (ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'nordic-curl' || ex.id === 'deadlift')) s -= 28
-  if (spec.lead) s += ex.equipment === 'Barbell' ? 10 : ex.equipment === 'Dumbbell' ? 6 : 0   // leads favour free weights
+  if (spec.lead) s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
+  if (ctx.siblingFams.has(famKey(ex))) s -= SIBLING_FAMILY
   if (!spec.stable) s += deficit(ex.muscle, ctx.vol, p.experience) * 8
   return s
 }
 
-export function generateWorkout(input: GenInput): Generated {
-  const { profile, history, seq } = input
-  const setup = input.setup ?? 'home'
-  const minutes = input.minutes ?? profile.sessionMinutes
-  const today = input.today ?? todayISO()
-  const prof = effectiveProfile(profile, setup)
-  const caps = capabilities(prof)
-  const day = input.day ?? slotAt(profile, seq)
-  const done = completed(history)
-  const sameDay = done.filter(h => h.name === day.name)
+interface PickEnv { profile: Profile; caps: Set<Capability>; done: WorkoutRecord[]; vol: Record<string, number>; loaded: boolean }
+
+/** Picks one day's slot specs. `block` is passed in so sibling days can be simulated at the generating day's block. */
+function picker(day: DayDef, env: PickEnv, block: number) {
+  const { profile, caps, vol, loaded } = env
+  const sameDay = env.done.filter(h => h.name === day.name)
   const occurrence = sameDay.length
-  const block = Math.floor(occurrence / BLOCK_LENGTH)
   const recent = sameDay.slice(0, 3).map(h => h.exercises.map(e => e.exerciseId))
-  const vol = weeklyVolume(history, today)
-  const deload = isDeloadWeek(profile, today)
-  const cap = maxExercises(profile.experience, minutes)
-  const loaded = hasLoadedKit(caps)
 
   const used = new Set<string>(), usedFam = new Set<string>(), usedPatterns = new Set<string>()
   const picks: { spec: SlotSpec; ex: Exercise }[] = []
@@ -99,23 +100,78 @@ export function generateWorkout(input: GenInput): Generated {
   const claim = (spec: SlotSpec, ex: Exercise) => {
     picks.push({ spec, ex }); used.add(ex.id); usedFam.add(famKey(ex)); usedPatterns.add(ex.pattern)
   }
-  const best = (pool: Exercise[], spec: SlotSpec) => {
+  const best = (pool: Exercise[], spec: SlotSpec, avoid: Avoid = NO_AVOID) => {
     let top: Exercise | null = null, topScore = -Infinity
     for (const e of pool) {
       // recent[i] holds the exercise ids of the i-th most recent session of this day
       const seen = Array.from({ length: 3 }, (_, i) => (recent[i]?.includes(e.id) ? e.id : ''))
-      const sc = score(e, spec, { p: profile, usedPatterns, recent: seen, occurrence, block, vol, loaded, dayName: day.name })
+      const sc = score(e, spec, { p: profile, usedPatterns, recent: seen, occurrence, block, vol, loaded, dayName: day.name, siblingFams: avoid.fams })
         + (spec.only ? (spec.only.length - spec.only.indexOf(e.id)) * 6 : 0)   // a curated slot prefers its earlier choices
       if (sc > topScore) { topScore = sc; top = e }
     }
     return top
   }
-
-  for (const spec of [...day.specs].sort((a, b) => a.priority - b.priority)) {
-    const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec))
-    const pick = best(pool, spec)
-    if (pick) claim(spec, pick); else if (spec.required) unmet.push(spec)
+  /** Fill every slot spec in priority order. A sibling's exercise is skipped unless it is the only option left. */
+  const fillSpecs = (avoidFor: (spec: SlotSpec) => Avoid = () => NO_AVOID) => {
+    for (const spec of [...day.specs].sort((a, b) => a.priority - b.priority)) {
+      const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec))
+      const avoid = avoidFor(spec)
+      const fresh = pool.filter(e => !avoid.ids.has(e.id))
+      const pick = best(fresh.length ? fresh : pool, spec, avoid)
+      if (pick) claim(spec, pick); else if (spec.required) unmet.push(spec)
+    }
   }
+  return { picks, unmet, usedPatterns, eligible, claim, best, fillSpecs }
+}
+
+const toAvoid = (ids: Iterable<string>): Avoid => {
+  const set = new Set(ids)
+  return { ids: set, fams: new Set([...set].map(id => famKey(BY_ID[id]))) }
+}
+
+/**
+ * Days of a distinct rotation (full body A/B) must not repeat each other. Without needing history:
+ * - main (stable) lifts: each day, in rotation order, picks around the main lifts of the days before it;
+ * - other slots pick around the main lifts of every other day in the rotation.
+ * Siblings are simulated at the generating day's block, so a day's main lifts never change inside its own block.
+ * Returns what this day's stable and non-stable slots should avoid.
+ */
+function siblingAvoidance(day: DayDef, env: PickEnv, block: number): ((spec: SlotSpec) => Avoid) | undefined {
+  const rotation = distinctRotation(day)
+  if (!rotation) return undefined
+  const earlier = new Set<string>(), others = new Set<string>()
+  const prior = new Set<string>()
+  for (const d of rotation) {
+    const self = d.name === day.name
+    if (self) prior.forEach(id => earlier.add(id))
+    // This day is simulated too: its main lifts are what the later days must pick around.
+    const sim = picker(self ? day : d, env, block)
+    const before = toAvoid(prior)
+    sim.fillSpecs(spec => (spec.stable ? before : NO_AVOID))
+    for (const p of sim.picks) if (p.spec.stable) { prior.add(p.ex.id); if (!self) others.add(p.ex.id) }
+  }
+  const stableAvoid = toAvoid(earlier), otherAvoid = toAvoid(others)
+  return spec => (spec.stable ? stableAvoid : otherAvoid)
+}
+
+export function generateWorkout(input: GenInput): Generated {
+  const { profile, history, seq } = input
+  const setup = input.setup ?? 'home'
+  const minutes = input.minutes ?? profile.sessionMinutes
+  const today = input.today ?? todayISO()
+  const prof = effectiveProfile(profile, setup)
+  const caps = capabilities(prof)
+  const day = input.day ?? slotAt(profile, seq)
+  const done = completed(history)
+  const block = Math.floor(done.filter(h => h.name === day.name).length / BLOCK_LENGTH)
+  const vol = weeklyVolume(history, today)
+  const deload = isDeloadWeek(profile, today)
+  const cap = maxExercises(profile.experience, minutes)
+  const loaded = hasLoadedKit(caps)
+
+  const env: PickEnv = { profile, caps, done, vol, loaded }
+  const { picks, unmet, usedPatterns, eligible, claim, best, fillSpecs } = picker(day, env, block)
+  fillSpecs(siblingAvoidance(day, env, block))
 
   // Gear-limited days (e.g. bodyweight only): top up with any performable work for the day's focus muscles
   // (on a curated day, only from the exercises its slots allow).
