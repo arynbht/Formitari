@@ -27,7 +27,7 @@ const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, re
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 const PREVIEW = 6
 const ABOUT: Partial<Record<SplitStyle, string>> = {
-  special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, then easy cardio after every session. Walks on rest days count too; aim for about 150 minutes of movement a week. If you have a health condition, check with your doctor before you start.',
+  special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, and cardio after every session that starts easy and adds short bike intervals after about four weeks. Today tracks your weekly movement toward 150 minutes, rising to 250 as you go. If you have a health condition, check with your doctor before you start.',
 }
 
 /** Enter a code once; the program it unlocks stays on the account. */

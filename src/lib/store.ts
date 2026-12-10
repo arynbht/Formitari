@@ -3,6 +3,7 @@ import type { AppState, BodyEntry, Exercise, WeightPlan, PerformedSet, Profile, 
 import { BY_ID } from '../data/exercises'
 import type { Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
+import { GENTLE_DAYS } from './plan'
 import { effectiveProfile } from './kit'
 import { prescribe } from './progression'
 import { doneSets } from './stats'
@@ -121,7 +122,7 @@ export const actions = {
     const owed = old.performed.filter(s => !s.done).length || old.planned.length
     const role = roleOf(newEx, old.role === 'lead')
     const rp = paramsFor(p.goal, p.experience, newEx, role, cur.minutes)
-    const rx = prescribe(newEx, owed, rp, { profile: effectiveProfile(p, cur.setup), history: state.history, setup: cur.setup, today: todayISO(), deload: cur.deload })
+    const rx = prescribe(newEx, owed, rp, { profile: effectiveProfile(p, cur.setup), history: state.history, setup: cur.setup, today: todayISO(), deload: cur.deload, gentle: GENTLE_DAYS.has(cur.name) })
     actions.patchCurrent(r => {
       const doneKept = old.performed.filter(s => s.done)
       r.exercises[ei] = { ...old, performed: doneKept, planned: old.planned.slice(0, doneKept.length) }
@@ -153,10 +154,18 @@ export const actions = {
   },
   logBody(kg: number, date = todayISO(), waistCm?: number) {
     const log = (state.bodyLog ?? []).filter(e => e.date !== date)
-    const entry: BodyEntry = { date, kg, ...(waistCm ? { waistCm } : {}) }
+    // Logging the weight again the same day keeps a waist already logged that day.
+    const waist = waistCm ?? (state.bodyLog ?? []).find(e => e.date === date)?.waistCm
+    const entry: BodyEntry = { date, kg, ...(waist ? { waistCm: waist } : {}) }
     const bodyLog = [entry, ...log].sort((a, b) => (a.date < b.date ? 1 : -1))
     set({ ...state, bodyLog, profile: state.profile && bodyLog[0].date === date ? { ...state.profile, bodyweightKg: kg } : state.profile })
   },
+  /** Cardio done outside a workout, in minutes. */
+  logMove(minutes: number, date = todayISO()) {
+    if (!(minutes > 0 && minutes <= 600)) return
+    set({ ...state, moves: [{ id: uid(), date, minutes: Math.round(minutes) }, ...(state.moves ?? [])] })
+  },
+  removeMove(id: string) { set({ ...state, moves: (state.moves ?? []).filter(m => m.id !== id) }) },
   removeBody(date: string) { set({ ...state, bodyLog: (state.bodyLog ?? []).filter(e => e.date !== date) }) },
   saveWeightPlan(plan: WeightPlan | null) {
     const goalSwitch = plan && state.profile && state.profile.goal !== 'Lose Fat' ? { ...state.profile, goal: 'Lose Fat' as const } : state.profile

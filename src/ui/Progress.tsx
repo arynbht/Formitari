@@ -10,6 +10,7 @@ import { muscleStrength } from '../lib/strength'
 import { weeklyReview } from '../lib/review'
 import { bestSet, beats } from '../lib/pr'
 import { displayWeight, fmtWeight, todayISO } from '../lib/units'
+import { BeyondScale } from './BeyondScale'
 
 const MUSCLE_ORDER = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core']
 
@@ -83,6 +84,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
 
       <div className="prog-cols">
         <div className="stack-lg">
+          {profile.split === 'special' && <BeyondScale state={state} profile={profile} />}
           <section className="panel pad stack-sm" aria-label="Weekly review">
             <h2>This week</h2>
             <div className="prog-nums">

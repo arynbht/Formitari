@@ -1,4 +1,5 @@
 import type { Extra, Muscle, Profile, WeightPlan } from '../types'
+import { gentleCardio } from './foundation'
 
 /** floor: done lying or kneeling (left out on gentle days); gentle: only used on gentle days */
 const MOBILITY: { name: string; muscles: Muscle[]; seconds: number; cue: string; floor?: true; gentle?: true }[] = [
@@ -17,7 +18,7 @@ const MOBILITY: { name: string; muscles: Muscle[]; seconds: number; cue: string;
 ]
 
 /** Cool-down mobility for the muscles actually trained, plus a conditioning finisher when fat loss is the aim. */
-export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan?: WeightPlan | null, gentle = false): Extra[] {
+export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan?: WeightPlan | null, gentle?: { done: number }): Extra[] {
   const out: Extra[] = []
   const set = new Set(trained)
   if (minutes >= 30) {
@@ -26,10 +27,7 @@ export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan
   }
   if (gentle && minutes >= 30) {
     // Low-impact cardio after every session, whatever the goal: it carries as much of the benefit as the lifting.
-    out.unshift({
-      id: 'fin', name: 'Easy cardio', kind: 'finisher', seconds: minutes >= 60 ? 1200 : minutes >= 45 ? 900 : 600, done: false,
-      cue: 'Incline walk, bike or elliptical at a pace where you can still talk in sentences. No running or jumping needed. Walks on rest days count too.',
-    })
+    out.unshift(gentleCardio(gentle.done, minutes >= 60 ? 1200 : minutes >= 45 ? 900 : 600))
   } else if ((p.goal === 'Lose Fat' || plan) && minutes >= 30) {
     const secs = minutes >= 60 ? 600 : 420
     out.unshift({
