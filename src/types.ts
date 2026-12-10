@@ -40,6 +40,9 @@ export type Experience = 'Beginner' | 'Intermediate' | 'Advanced'
 export type Unit = 'kg' | 'lb'
 export type Setup = 'home' | 'hotel' | 'bodyweight'
 
+/** Which split rotates. 'auto' (or missing) picks by days per week. */
+export type SplitStyle = 'auto' | 'full-body' | 'upper-lower' | 'ppl'
+
 export interface Profile {
   name: string
   goal: Goal
@@ -56,6 +59,7 @@ export interface Profile {
   weekdays: number[]          // 0=Mon..6=Sun preferred training days
   startedOn: string           // ISO date, drives planned deload weeks
   pairExercises?: boolean     // supersets for Intermediate/Advanced at 45 min or less (default on)
+  split?: SplitStyle          // the split the cursor rotates through (default 'auto': by days per week)
 }
 
 export interface PlannedSet { weight: number; reps: number }
