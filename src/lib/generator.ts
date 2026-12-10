@@ -106,6 +106,7 @@ function picker(day: DayDef, env: PickEnv, block: number) {
       // recent[i] holds the exercise ids of the i-th most recent session of this day
       const seen = Array.from({ length: 3 }, (_, i) => (recent[i]?.includes(e.id) ? e.id : ''))
       const sc = score(e, spec, { p: profile, usedPatterns, recent: seen, occurrence, block, vol, loaded, dayName: day.name, siblingFams: avoid.fams })
+        + (spec.only ? (spec.only.length - spec.only.indexOf(e.id)) * 6 : 0)   // a curated slot prefers its earlier choices
       if (sc > topScore) { topScore = sc; top = e }
     }
     return top
@@ -113,7 +114,7 @@ function picker(day: DayDef, env: PickEnv, block: number) {
   /** Fill every slot spec in priority order. A sibling's exercise is skipped unless it is the only option left. */
   const fillSpecs = (avoidFor: (spec: SlotSpec) => Avoid = () => NO_AVOID) => {
     for (const spec of [...day.specs].sort((a, b) => a.priority - b.priority)) {
-      const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && eligible(e, spec))
+      const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec))
       const avoid = avoidFor(spec)
       const fresh = pool.filter(e => !avoid.ids.has(e.id))
       const pick = best(fresh.length ? fresh : pool, spec, avoid)
@@ -172,7 +173,9 @@ export function generateWorkout(input: GenInput): Generated {
   const { picks, unmet, usedPatterns, eligible, claim, best, fillSpecs } = picker(day, env, block)
   fillSpecs(siblingAvoidance(day, env, block))
 
-  // Gear-limited days (e.g. bodyweight only): top up with any performable work for the day's focus muscles.
+  // Gear-limited days (e.g. bodyweight only): top up with any performable work for the day's focus muscles
+  // (on a curated day, only from the exercises its slots allow).
+  const curated = day.specs.some(s => s.only) ? new Set(day.specs.flatMap(s => s.only ?? [])) : null
   const target = Math.min(cap, day.specs.length)
   const extraSpec = (m: string): SlotSpec => ({ key: `extra-${m}`, muscles: [m as never], patterns: [], priority: 9, repeatPattern: true })
   let guard = 0
@@ -182,7 +185,7 @@ export function generateWorkout(input: GenInput): Generated {
       if (picks.length >= Math.min(target, 4)) break
       if (m === 'Core' && picks.some(p => p.ex.muscle === 'Core')) continue
       const spec = extraSpec(m)
-      const pool = EXERCISES.filter(e => e.muscle === m && eligible(e) && !usedPatterns.has(e.pattern))
+      const pool = EXERCISES.filter(e => e.muscle === m && eligible(e) && !usedPatterns.has(e.pattern) && (!curated || curated.has(e.id)))
       const pick = best(pool, spec)
       if (pick) { claim(spec, pick); added = true }
     }
@@ -202,7 +205,7 @@ export function generateWorkout(input: GenInput): Generated {
     .sort((a, b) => order[a.role] - order[b.role] || a.spec.priority - b.spec.priority)
 
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
-  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan)
+  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle)
   const budget = minutes * 60 - extrasSeconds(extras)
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
 

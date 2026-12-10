@@ -15,9 +15,12 @@ export interface SlotSpec {
   /** may repeat a pattern already used earlier in the day */
   repeatPattern?: boolean
   /** minimum sets floor (compounds default 2, lead 3) */
+  /** only these exercise ids, earlier ones preferred */
+  only?: string[]
 }
 
-export interface DayDef { name: string; focus: Muscle[]; specs: SlotSpec[] }
+/** gentle: low-impact cardio and no floor stretches after the lifting */
+export interface DayDef { name: string; focus: Muscle[]; specs: SlotSpec[]; gentle?: boolean }
 
 const S = (key: string, muscles: Muscle[], patterns: Pattern[], priority: number, o: Partial<SlotSpec> = {}): SlotSpec =>
   ({ key, muscles, patterns, priority, ...o })
@@ -115,6 +118,29 @@ const FULL_B: DayDef = { name: 'Full Body B', focus: ['Hamstrings', 'Back', 'Sho
   S('calf', ['Calves'], ['calf_raise'], 7),
 ] }
 
+/**
+ * Special Circumstance: for starting out at a higher body weight, or with a condition such as PCOS where
+ * regular strength work and steady movement matter most. Full body on every day of the rotation; every lift
+ * is seated, supported or standing, with no jumping, no barbell on the back, and floor work only when the
+ * gear leaves nothing else. Big muscles first; easy, low-impact cardio after every session (see extras).
+ */
+const FOUNDATION_A: DayDef = { name: 'Foundation A', focus: ['Quads', 'Back', 'Chest', 'Hamstrings', 'Core'], gentle: true, specs: [
+  S('squat', ['Quads'], ['squat'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-squat-to-bench', 'goblet-squat', 'kettlebell-goblet-squat', 'bodyweight-squat'] }),
+  S('row', ['Back'], ['horizontal_pull'], 2, { required: true, stable: true, only: ['seated-cable-row', 'machine-row', 'chest-supported-dumbbell-row', 'dumbbell-row', 'door-frame-row'] }),
+  S('chest', ['Chest'], ['horizontal_push'], 3, { required: true, stable: true, only: ['machine-chest-press', 'dumbbell-bench-press', 'incline-push-up'] }),
+  S('hamstring', ['Hamstrings', 'Glutes'], ['knee_flexion', 'hip_extension'], 4, { only: ['leg-curl', 'standing-leg-curl', 'glute-bridge'] }),
+  S('core', ['Core'], ['core_flexion', 'core_stability'], 5, { only: ['cable-seated-crunch', 'dead-bug'] }),
+  S('side-delt', ['Side Delts'], ['lateral_raise'], 6, { only: ['machine-lateral-raise', 'seated-lateral-raise', 'dumbbell-lateral-raise', 'cable-lateral-raise'] }),
+] }
+const FOUNDATION_B: DayDef = { name: 'Foundation B', focus: ['Hamstrings', 'Back', 'Shoulders', 'Quads', 'Chest', 'Core'], gentle: true, specs: [
+  S('hinge', ['Hamstrings', 'Glutes'], ['hinge', 'hip_extension'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-romanian-deadlift', 'smith-stiff-leg-deadlift', 'romanian-deadlift', 'glute-bridge'] }),
+  S('pulldown', ['Back'], ['vertical_pull', 'horizontal_pull'], 2, { required: true, stable: true, only: ['lat-pulldown', 'neutral-grip-pulldown', 'assisted-pull-up', 'kettlebell-row', 'dumbbell-row', 'door-frame-row'] }),
+  S('press', ['Shoulders'], ['vertical_push'], 3, { required: true, stable: true, only: ['machine-shoulder-press', 'dumbbell-shoulder-press', 'cable-shoulder-press', 'kettlebell-press'] }),
+  S('legs', ['Quads'], ['squat', 'lunge', 'knee_extension'], 4, { required: true, only: ['leg-press', 'step-up', 'leg-extension', 'bodyweight-squat'] }),
+  S('core', ['Core'], ['core_stability', 'core_flexion'], 5, { only: ['dead-bug', 'cable-seated-crunch'] }),
+  S('chest', ['Chest'], ['incline_push', 'chest_fly', 'horizontal_push'], 6, { only: ['incline-machine-press', 'pec-deck', 'cable-fly', 'incline-push-up'] }),
+] }
+
 const PUSH = { ...PUSH_A, name: 'Push' }, PULL = { ...PULL_A, name: 'Pull' }, LEGS = { ...LEGS_A, name: 'Legs' }
 const LOWER_A = { ...LEGS_A, name: 'Lower A' }, LOWER_B = { ...LEGS_B, name: 'Lower B' }
 
@@ -140,8 +166,11 @@ const STYLED: Record<Exclude<SplitStyle, 'auto'>, DayDef[]> = {
   'full-body': [FULL_A, FULL_B],
   'upper-lower': [UPPER_A, LOWER_A, UPPER_B, LOWER_B],
   ppl: [PUSH_A, PULL_A, LEGS_A, PUSH_B, PULL_B, LEGS_B],
+  special: [FOUNDATION_A, FOUNDATION_B],
 }
-export const SPLIT_LABEL: Record<SplitStyle, string> = { auto: 'Auto', 'full-body': 'Full body', 'upper-lower': 'Upper / Lower', ppl: 'Push / Pull / Legs' }
+export const SPLIT_LABEL: Record<SplitStyle, string> = { auto: 'Auto', 'full-body': 'Full body', 'upper-lower': 'Upper / Lower', ppl: 'Push / Pull / Legs', special: 'Special Circumstance' }
+/** Splits that need a code on an account: split -> program id the server unlocks. */
+export const LOCKED: Partial<Record<SplitStyle, string>> = { special: 'special' }
 
 type SplitPick = Pick<Profile, 'daysPerWeek'> & Partial<Pick<Profile, 'split'>>
 export const slotsFor = (p: SplitPick): DayDef[] => (!p.split || p.split === 'auto' ? SPLITS[p.daysPerWeek] : STYLED[p.split])
