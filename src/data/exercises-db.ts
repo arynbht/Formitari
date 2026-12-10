@@ -41,6 +41,7 @@ export const ROWS_DB: Row[] = [
   ['dumbbell-front-squat', 'Dumbbell Front Squat', 'Quads', ['Glutes', 'Core'], 'D', 'squat', 'db', 'v', 0.22, 'One end of each dumbbell on your shoulders, elbows high. Squat with the torso upright.', { family: 'squat', ratio: 0.3 }],
   ['dumbbell-lateral-lunge', 'Dumbbell Lateral Lunge', 'Quads', ['Glutes'], 'D', 'lunge', 'db', 'n', 0.15, 'Step wide to one side and sit back into that hip, other leg straight. Push back to the start.', { family: 'lunge', ratio: 0.7 }],
   ['dumbbell-curtsy-lunge', 'Dumbbell Curtsy Lunge', 'Glutes', ['Quads'], 'D', 'lunge', 'db', 'n', 0.15, 'Step one leg back and across behind the other, hips square, and drop straight down.', { family: 'lunge', ratio: 0.7 }],
+  ['dumbbell-leg-extension', 'Seated Dumbbell Leg Extension', 'Quads', [], 'D', 'knee_extension', 'db bn', 'n', 0.06, 'Sit at the end of the bench, a dumbbell held between your feet. Straighten the knees and pause.', { family: 'legext', ratio: 0.12, range: [12, 20] }],
   // ---- Core ----
   ['dumbbell-side-bend', 'Dumbbell Side Bend', 'Core', [], 'D', 'core_flexion', 'db', 'v', 0.3, 'Stand tall with one dumbbell at your side. Bend toward it, then pull back up with the other side.', { family: 'side-bend', ratio: 1, range: [10, 15] }],
   ['seated-dumbbell-side-bend', 'Seated Dumbbell Side Bend', 'Core', [], 'D', 'core_flexion', 'db bn', 'n', 0.25, 'Sit at the end of the bench with your hips still. Bend to the side and pull back up.', { family: 'side-bend', ratio: 0.85, range: [10, 15] }],
