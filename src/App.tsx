@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
-import { useAccount } from './lib/auth'
+import { localOwner, useAccount } from './lib/auth'
 import { useEntry } from './lib/entry'
 import { useAppState } from './lib/store'
 import { refreshUnlocks } from './lib/unlocks'
@@ -31,7 +31,7 @@ export default function App() {
   const profile = state.profile
   if (!NO_GATE) {
     if (entry.screen === 'loading') return <Loading failed={entry.pullFailed} userId={user?.id ?? null} />
-    if (entry.screen === 'auth') return <Welcome offline={entry.offline} hasProfile={!!profile} />
+    if (entry.screen === 'auth') return <Welcome offline={entry.offline} local={!profile ? 'none' : localOwner() === null ? 'unowned' : 'owned'} />
   }
   if (!profile) return <Onboarding />
 

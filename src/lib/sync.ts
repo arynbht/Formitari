@@ -46,6 +46,9 @@ async function call(t: Target, method: 'GET' | 'PUT', body?: unknown): Promise<{
 }
 
 const snapshot = (s: AppState): AppState => ({ ...s, current: null })
+/** The synced content of a state, key order ignored and an empty list the same as none: equal means the server already has everything the device has. */
+const content = (s: AppState) => JSON.stringify({ ...s, current: null, updatedAt: 0 }, (_k, v) =>
+  Array.isArray(v) ? (v.length ? v : undefined) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 
 export async function syncNow() {
   if (!active()) return
@@ -61,7 +64,9 @@ export async function syncNow() {
         if (local.profile) { const at = local.updatedAt || Date.now(); await call(t, 'PUT', { data: snapshot(local), updatedAt: at }); lastSeen = at }
       } else {
         const merged = mergeStates(local, remote.data)
-        const sameAsRemote = JSON.stringify(merged.history.map(h => h.id)) === JSON.stringify(remote.data.history.map(h => h.id)) && merged.cursor === remote.data.cursor && (merged.bodyLog?.length ?? 0) === (remote.data.bodyLog?.length ?? 0)
+        // Whole content, not just history: a settings-only edit the server missed (offline, or the app closed inside
+        // the push debounce) must be sent, not restamped as the server's copy and kept only here.
+        const sameAsRemote = content(merged) === content(remote.data)
         const at = sameAsRemote ? remote.updatedAt : Math.max(Date.now(), remote.updatedAt) // never older than the row we pulled, or a fast clock elsewhere would 409 the retry too
         applyRemote({ ...merged, updatedAt: at }); lastSeen = at
         if (!sameAsRemote) await call(t, 'PUT', { data: snapshot({ ...merged, updatedAt: at }), updatedAt: at })
@@ -123,6 +128,8 @@ export function startSync() {
       void pullAccount(id)
     } else if (active()) void syncNow(); else setStatus({ phase: 'off' })
   })
+  // Back online: a push that failed offline is sent now, not at the next edit.
+  if (typeof window !== 'undefined') window.addEventListener('online', () => { if (active()) void syncNow() })
   // If the session check hangs, a stored key still syncs (key path, no cookies) after 3 seconds.
   setTimeout(() => { if (!seen && hasSyncKey()) void syncNow() }, 3000)
 }
