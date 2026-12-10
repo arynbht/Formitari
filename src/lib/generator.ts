@@ -211,7 +211,9 @@ export function generateWorkout(input: GenInput): Generated {
     .sort((a, b) => order[a.role] - order[b.role] || a.spec.priority - b.spec.priority)
 
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
-  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(history).length } : undefined)
+  // Warm-up drills for the day's focus muscles ride along; they fit the warm-up time already counted in the plan.
+  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(history).length } : undefined,
+    { caps, previous: done.find(h => h.name === day.name)?.extras, focus: day.focus })
   const budget = minutes * 60 - extrasSeconds(extras)
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
 

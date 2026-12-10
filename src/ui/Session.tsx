@@ -10,6 +10,7 @@ import { bestSet, beats } from '../lib/pr'
 import { doneSets, lastNote } from '../lib/stats'
 import { SWITCH_SEC } from '../lib/supersets'
 import { describeRamp, rampSets } from '../lib/warmup'
+import { extraTime } from '../lib/mobility'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
 import { setMachinesBusy, useMachinesBusy } from './busy'
@@ -112,6 +113,17 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   }, [activeEx, activeSet, done])
   const marks: SetMark[][] = cur.exercises.flatMap((e, ei) => e.skipped ? [] : [e.performed.map((x, si): SetMark => x.done ? 'done' : ei === activeEx && si === activeSet ? 'active' : 'todo')])
 
+  // Warm-up drills sit above the first lift. They fold to one row once ticked off, skipped, or the lifting has started;
+  // nothing waits on them. extras keep their stored order, so each row toggles by its index there.
+  const indexed = (cur.extras ?? []).map((x, i) => ({ x, i }))
+  const warm = indexed.filter(w => w.x.kind === 'warmup')
+  const after = indexed.filter(w => w.x.kind !== 'warmup')
+  const [warmSkipped, setWarmSkipped] = useState(false)
+  const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
+  const warmDone = warm.filter(w => w.x.done).length
+  const autoFold = warmSkipped || warmDone === warm.length || done > 0
+  const warmFolded = warmOpen === null ? autoFold : !warmOpen
+
   return (
     <>
       <div className="ss-head">
@@ -130,6 +142,32 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       </div>
 
       <div className="stack-lg ss-page" data-resting={rest ? 'true' : undefined}>
+
+      {warm.length > 0 && (
+        <section className="panel ss-warm" aria-labelledby="ss-warm-h" data-folded={warmFolded ? 'true' : undefined}>
+          <div className="ss-warm-head">
+            <div className="ss-warm-title">
+              <h2 id="ss-warm-h">Warm-up</h2>
+              <p className="ss-warm-meta">{!warmFolded
+                ? `${warm.length} moves · about ${Math.max(1, Math.round(warm.reduce((t, w) => t + w.x.seconds, 0) / 60))} min`
+                : warmDone === warm.length ? <><Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />All {warm.length} done</>
+                : warmDone > 0 ? `${warmDone} of ${warm.length} done` : warmSkipped ? 'Skipped' : 'None ticked'}</p>
+            </div>
+            {warmFolded
+              ? <button type="button" className="btn ss-warm-btn" aria-expanded="false" aria-controls="ss-warm-list" aria-label="Show warm-up" onClick={() => setWarmOpen(true)}>Show<ChevronDown size={16} aria-hidden="true" /></button>
+              : autoFold
+                ? <button type="button" className="btn ss-warm-btn" aria-expanded="true" aria-controls="ss-warm-list" aria-label="Hide warm-up" onClick={() => setWarmOpen(false)}>Hide<ChevronDown size={16} aria-hidden="true" className="ss-warm-chev-up" /></button>
+                : <button type="button" className="btn ss-warm-btn" onClick={() => { setWarmSkipped(true); setWarmOpen(null) }}><SkipForward size={16} aria-hidden="true" />Skip warm-up</button>}
+          </div>
+          <div id="ss-warm-list" hidden={warmFolded}>
+            {warm.map(({ x, i }) => (
+              <label key={x.id} className="check-row">
+                <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
+                <span className="grow"><b>{x.name}</b><span className="muted small ss-warm-cue"><span className="ss-x-time">{extraTime(x)}.</span> {x.cue}</span></span>
+              </label>))}
+          </div>
+        </section>
+      )}
 
       {(hasMachines || busy) && (
         <div className="ss-busy">
@@ -287,13 +325,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         )
       })}
 
-      {cur.extras && cur.extras.length > 0 && (
+      {after.length > 0 && (
         <section className="panel ss-fin" aria-label="Finisher and cool-down">
           <h2 className="ss-fin-h">After the lifting</h2>
-          {cur.extras.map((x, i) => (
+          {after.map(({ x, i }) => (
             <label key={x.id} className="check-row">
               <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
-              <span className="grow"><b>{x.name}</b> <span className="muted small">· {x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span><span className="muted small ss-fin-cue">{x.cue}</span></span>
+              <span className="grow"><b>{x.name}</b><span className="muted small ss-fin-cue"><span className="ss-x-time">{extraTime(x)}.</span> {x.cue}</span></span>
             </label>))}
         </section>
       )}
