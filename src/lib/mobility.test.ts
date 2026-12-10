@@ -95,6 +95,13 @@ describe('A2: warm-ups', () => {
       expect(stretchOf(x).level, label).toBe(1)
     }
   })
+
+  it('treats the inchworm as floor work, so gentle days never get it', () => {
+    expect(STRETCH_BY_ID.inchworm.position).toBe('floor')
+    let gentle = 0
+    for (const { g, label } of sessions()) if (g.day.gentle) { gentle++; expect(g.extras.map(x => x.name), label).not.toContain('Inchworm') }
+    expect(gentle).toBeGreaterThan(0)
+  })
 })
 
 describe('A3: cool-downs', () => {

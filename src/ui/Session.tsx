@@ -123,6 +123,10 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const warmDone = warm.filter(w => w.x.done).length
   const autoFold = warmSkipped || warmDone === warm.length || done > 0
   const warmFolded = warmOpen === null ? autoFold : !warmOpen
+  // A fresh session opens at the warm-up; once a set is done, the scroll to the active set (above) takes over.
+  useEffect(() => {
+    if (warm.length && !warmFolded && done === 0) document.querySelector('.ss-warm')?.scrollIntoView({ block: 'start' })
+  }, []) // on opening only
 
   return (
     <>
@@ -154,18 +158,21 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                 : warmDone > 0 ? `${warmDone} of ${warm.length} done` : warmSkipped ? 'Skipped' : 'None ticked'}</p>
             </div>
             {warmFolded
-              ? <button type="button" className="btn ss-warm-btn" aria-expanded="false" aria-controls="ss-warm-list" aria-label="Show warm-up" onClick={() => setWarmOpen(true)}>Show<ChevronDown size={16} aria-hidden="true" /></button>
+              ? <button type="button" className="btn ss-warm-btn" aria-expanded="false" aria-label="Show warm-up" onClick={() => setWarmOpen(true)}>Show<ChevronDown size={16} aria-hidden="true" /></button>
               : autoFold
                 ? <button type="button" className="btn ss-warm-btn" aria-expanded="true" aria-controls="ss-warm-list" aria-label="Hide warm-up" onClick={() => setWarmOpen(false)}>Hide<ChevronDown size={16} aria-hidden="true" className="ss-warm-chev-up" /></button>
                 : <button type="button" className="btn ss-warm-btn" onClick={() => { setWarmSkipped(true); setWarmOpen(null) }}><SkipForward size={16} aria-hidden="true" />Skip warm-up</button>}
           </div>
-          <div id="ss-warm-list" hidden={warmFolded}>
-            {warm.map(({ x, i }) => (
-              <label key={x.id} className="check-row">
-                <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
-                <span className="grow"><b>{x.name}</b><span className="muted small ss-warm-cue"><span className="ss-x-time">{extraTime(x)}.</span> {x.cue}</span></span>
-              </label>))}
-          </div>
+          {/* Folded drills are not rendered, and the rows are not .check-row: e2e ticks every .check-row input after the sets. */}
+          {!warmFolded && (
+            <div id="ss-warm-list">
+              {warm.map(({ x, i }) => (
+                <label key={x.id} className="ss-warm-row">
+                  <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
+                  <span className="grow"><b>{x.name}</b><span className="muted small ss-warm-cue"><span className="ss-x-time">{extraTime(x)}.</span> {x.cue}</span></span>
+                </label>))}
+            </div>
+          )}
         </section>
       )}
 
