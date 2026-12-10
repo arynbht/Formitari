@@ -35,3 +35,8 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [product] On bodyweight Pull days the traps fill-in has no option: prone Y raise shares the `ytw` family with the Y-T-W raise the rear-delt slot takes · seen on T-0041 · src/data/exercises3.ts
 - 2026-12-10 [product] Copenhagen plank has no `needs` but its cue needs a bench or chair; consider tagging it `bn` · seen on T-0041 · src/data/exercises3.ts:35
 - 2026-12-10 [tool] e2e/shots.mjs has no device-scale option and can't open the collapsed "Sets per muscle" list · seen on T-0041 · e2e/shots.mjs
+- 2026-12-10 [product] Foundation B `press` has no option without loaded gear (owner accepted the gap) · seen on T-0043 · src/lib/plan.ts
+- 2026-12-10 [product] `famRatio` means load for loaded lifts but difficulty step on bodyweight ladders; existing rows mix both (chin-up 1.1, diamond push-up 0.9). T-0044 should read ladders from explicit bodyweight steps · seen on T-0043 · src/data/exercises.ts
+- 2026-12-10 [product] Ladder order is debatable in two places: knee push-up (0.5) sits below incline push-up (0.6), and skater squat (0.6) below box pistol (0.75) · seen on T-0043 · src/data/exercises-bw.ts
+- 2026-12-10 [product] With any loaded gear, the -60 makes new ladder rows lose to older harder bodyweight rows too: kettlebell-only Beginners get Nordic curls (54/648) instead of walkouts or sliding curls; T-0044 should let ladder steps through on light kits · seen on T-0043 · src/lib/generator.ts:80
+- 2026-12-10 [product] Scapular pull-up (level 1, the ladder entry) gets the Beginner pull-up-family penalty like the full pull-up · seen on T-0043 · src/lib/generator.ts:79
