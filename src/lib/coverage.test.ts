@@ -5,7 +5,6 @@ import { ROWS_DB } from '../data/exercises-db'
 import { canPerform, capabilities } from './kit'
 import { generateWorkout } from './generator'
 import { SPLITS, slotsFor, type DayDef } from './plan'
-import { GENTLE_DAYS } from './plan'
 import type { Pattern, Setup, WorkoutRecord } from '../types'
 import { ROWS_BW } from '../data/exercises-bw'
 
@@ -136,10 +135,12 @@ const doneSessions = (name: string, n: number): WorkoutRecord[] => Array.from({ 
 describe('bodyweight coverage (T-0043)', () => {
   it('A1: with a pull-up bar every required slot has an option; with nothing, every one but the vertical pull', () => {
     const missing: string[] = []
-    // Foundation days pick from hand-written lists in plan.ts; their press is an open question in the card
-    const days = allDays().filter(d => !GENTLE_DAYS.has(d.name))
-    expect(days.length).toBeGreaterThanOrEqual(12)
+    const days = allDays()
+    expect(days.length).toBeGreaterThanOrEqual(14)
     for (const [kit, support] of BW_KITS) for (const day of days) for (const spec of day.specs.filter(s => s.required)) {
+      // Owner, 2026-12-10: Foundation B's press lists only loaded presses (plan.ts), so with nothing or a bar it is an
+      // accepted gap that reports Limited. This is the only slot left out.
+      if (day.name === 'Foundation B' && spec.key === 'press') continue
       const opts = bwOptions(spec, support)
       if (!opts.length) missing.push(`${day.name} / ${spec.key} with ${kit}`)
       else if (spec.lead && !opts.some(e => e.compound)) missing.push(`${day.name} / ${spec.key} lead with ${kit}: no compound`)
@@ -149,7 +150,6 @@ describe('bodyweight coverage (T-0043)', () => {
     const allowed = (m: string) => m.includes('with nothing (K1)') && m.includes('/ vertical-pull ')
     expect(missing.filter(m => !allowed(m))).toEqual([])
   })
-  it.todo('A1: Foundation B press with no gear or a bar only (waiting on the owner, see the card Questions)')
 
   it('A2: with nothing, a day missing its vertical pull is Limited, names a pull-up bar and still has a pull', () => {
     const pulls = new Set<Pattern>(['horizontal_pull', 'vertical_pull'])
@@ -190,6 +190,7 @@ describe('bodyweight catalog rows (T-0043)', () => {
     'frog pump': 'frog-pump', 'prone back extension': 'prone-back-extension', 'single-leg calf raise': 'single-leg-deficit-calf-raise',
     'side plank': 'side-plank', 'hollow hold': 'hollow-hold', 'bird dog': 'bird-dog', 'lying leg raise': 'lying-leg-raise',
     'reverse crunch': 'reverse-crunch', 'V-up': 'v-up', 'bicycle crunch': 'bicycle-crunch', 'L-sit (dip bars)': 'l-sit',
+    'wall sit': 'wall-sit', 'sissy squat': 'sissy-squat', 'reverse Nordic': 'reverse-nordic',
   }
 
   it('A3: at least 35 new bodyweight rows, covering every named move', () => {
@@ -205,7 +206,6 @@ describe('bodyweight catalog rows (T-0043)', () => {
       expect(BY_ID[id].needs, id).toEqual([])
     expect(BY_ID['l-sit'].needs).toEqual(['dip bars'])
   })
-  it.todo('A3: wall sit, sissy squat and reverse Nordic (waiting on the owner, see the card Questions)')
 
   /** Each ladder: name, family, pattern, and its steps from easiest to hardest. */
   const LADDERS: [string, string, Pattern, string[]][] = [
