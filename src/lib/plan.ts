@@ -25,6 +25,13 @@ export interface DayDef { name: string; focus: Muscle[]; specs: SlotSpec[]; gent
 const S = (key: string, muscles: Muscle[], patterns: Pattern[], priority: number, o: Partial<SlotSpec> = {}): SlotSpec =>
   ({ key, muscles, patterns, priority, ...o })
 
+/** Slots at this priority or lower are fill-ins: the generator adds them only to a 60+ minute session with time
+ *  left over, never at the cost of another exercise's sets, and they never count toward the day's target. */
+export const FILL_IN_PRIORITY = 9
+export const isFillIn = (s: SlotSpec) => s.priority >= FILL_IN_PRIORITY
+const TRAPS = S('traps', ['Traps'], ['shrug', 'rear_delt'], FILL_IN_PRIORITY)
+const ADDUCTORS = S('adductors', ['Adductors'], ['hip_adduction'], FILL_IN_PRIORITY)
+
 const PUSH_A: DayDef = { name: 'Push A', focus: ['Chest', 'Shoulders', 'Triceps'], specs: [
   S('chest-main', ['Chest'], ['horizontal_push'], 1, { lead: true, required: true, stable: true }),
   S('shoulder-press', ['Shoulders'], ['vertical_push'], 2, { required: true, stable: true }),
@@ -51,6 +58,7 @@ const PULL_A: DayDef = { name: 'Pull A', focus: ['Back', 'Biceps', 'Rear Delts']
   S('back-third', ['Back'], ['horizontal_pull', 'vertical_pull'], 5, { repeatPattern: true }),
   S('biceps-2', ['Biceps'], ['elbow_flexion'], 6, { repeatPattern: true }),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 8),
+  TRAPS,
 ] }
 const PULL_B: DayDef = { name: 'Pull B', focus: ['Back', 'Biceps', 'Rear Delts'], specs: [
   S('horizontal-pull', ['Back'], ['horizontal_pull'], 1, { lead: true, required: true, stable: true }),
@@ -60,6 +68,7 @@ const PULL_B: DayDef = { name: 'Pull B', focus: ['Back', 'Biceps', 'Rear Delts']
   S('back-third', ['Back'], ['horizontal_pull', 'vertical_pull'], 5, { repeatPattern: true }),
   S('biceps-2', ['Biceps'], ['elbow_flexion'], 6, { repeatPattern: true }),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 8),
+  TRAPS,
 ] }
 const LEGS_A: DayDef = { name: 'Legs A', focus: ['Quads', 'Hamstrings', 'Glutes', 'Calves'], specs: [
   S('squat', ['Quads'], ['squat'], 1, { lead: true, required: true, stable: true }),
@@ -69,6 +78,7 @@ const LEGS_A: DayDef = { name: 'Legs A', focus: ['Quads', 'Hamstrings', 'Glutes'
   S('knee-flexion', ['Hamstrings'], ['knee_flexion'], 5),
   S('knee-extension', ['Quads'], ['knee_extension'], 6),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 7),
+  ADDUCTORS,
 ] }
 const LEGS_B: DayDef = { name: 'Legs B', focus: ['Hamstrings', 'Glutes', 'Quads', 'Calves'], specs: [
   S('hinge', ['Hamstrings'], ['hinge'], 1, { lead: true, required: true, stable: true }),
@@ -78,6 +88,7 @@ const LEGS_B: DayDef = { name: 'Legs B', focus: ['Hamstrings', 'Glutes', 'Quads'
   S('knee-extension', ['Quads'], ['knee_extension'], 5),
   S('knee-flexion', ['Hamstrings'], ['knee_flexion'], 6),
   S('core', ['Core'], ['core_flexion', 'core_stability'], 7),
+  ADDUCTORS,
 ] }
 const UPPER_A: DayDef = { name: 'Upper A', focus: ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps'], specs: [
   S('chest-main', ['Chest'], ['horizontal_push'], 1, { lead: true, required: true, stable: true }),

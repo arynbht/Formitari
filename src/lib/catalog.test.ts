@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { EXERCISES } from '../data/exercises'
+import { BY_ID, EXERCISES } from '../data/exercises'
 import { deficit } from './stats'
-import type { Capability, Equipment, Muscle, Pattern } from '../types'
+import { generateWorkout, type GenInput } from './generator'
+import { isFillIn, slotAt, slotsFor, type DayDef } from './plan'
+import type { Capability, Equipment, Experience, Goal, Muscle, Pattern, Profile, Setup, SplitStyle } from '../types'
 
 const NEW_MUSCLES: Muscle[] = ['Traps', 'Forearms', 'Adductors', 'Abductors']
 const NEW_PATTERNS: Pattern[] = ['shrug', 'carry', 'wrist', 'hip_adduction', 'hip_abduction', 'conditioning']
@@ -76,5 +78,70 @@ describe('deficit', () => {
     expect(deficit('Chest', {}, 'Intermediate')).toBe(1)
     expect(deficit('Chest', { Chest: 6 }, 'Intermediate')).toBe(0.5)
     expect(deficit('Core', { Core: 3 }, 'Beginner')).toBe(0.5)
+  })
+})
+
+describe('fill-in slots (traps on Pull days, adductors on Legs days)', () => {
+  const TODAY = '2026-01-20'
+  const gym: Profile = {
+    name: 'T', goal: 'General Fitness', experience: 'Intermediate', daysPerWeek: 6, sessionMinutes: 60, unit: 'kg', bodyweightKg: 80,
+    equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'Bodyweight'], support: ['Bench', 'Rack', 'Pull-up bar', 'Dip bars', 'Box'],
+    dumbbells: [], exclusions: [], prefs: {}, weekdays: [0, 1, 2, 3, 4, 5], startedOn: '2026-01-05', split: 'ppl',
+  }
+  const strip = (d: DayDef): DayDef => ({ ...d, specs: d.specs.filter(s => !isFillIn(s)) })
+  const pullA = slotAt(gym, 1)
+  const isShrug = (id: string) => BY_ID[id].pattern === 'shrug'
+
+  it('puts the slots at priority 9 on Pull A/B and Legs A/B only', () => {
+    const fills = (d: DayDef) => d.specs.filter(isFillIn).map(s => s.key)
+    expect(pullA.name).toBe('Pull A')
+    for (const d of slotsFor(gym)) expect(fills(d), d.name).toEqual(d.name.startsWith('Pull') ? ['traps'] : d.name.startsWith('Legs') ? ['adductors'] : [])
+    for (const d of slotsFor({ daysPerWeek: 6, split: 'full-body' })) expect(fills(d), d.name).toEqual([])
+  })
+
+  it('adds a shrug to a 60-min Pull A with full gym kit and leaves every other exercise as it was', () => {
+    const input: GenInput = { profile: gym, history: [], seq: 1, minutes: 60, today: TODAY }
+    const g = generateWorkout(input)
+    const base = generateWorkout({ ...input, day: strip(pullA) })
+    expect(g.exercises.filter(e => isShrug(e.exerciseId))).toHaveLength(1)
+    expect(g.exercises.filter(e => !isShrug(e.exerciseId))).toEqual(base.exercises)
+    expect(g.feasibility).toEqual(base.feasibility)
+    expect(g.targetCount).toBe(base.targetCount)
+    expect(g.extras).toEqual(base.extras)
+  })
+
+  it('adds the adductor slot to a 60-min Legs A the same way', () => {
+    const g = generateWorkout({ profile: gym, history: [], seq: 2, minutes: 60, today: TODAY })
+    expect(g.exercises.filter(e => BY_ID[e.exerciseId].muscle === 'Adductors')).toHaveLength(1)
+  })
+
+  it('never adds a shrug to a 45-min Pull A', () => {
+    for (const goal of ['Build Muscle', 'Get Stronger', 'Lose Fat', 'General Fitness'] as Goal[])
+      for (const experience of ['Beginner', 'Intermediate', 'Advanced'] as Experience[]) {
+        const g = generateWorkout({ profile: { ...gym, goal, experience }, history: [], seq: 1, minutes: 45, today: TODAY })
+        expect(g.exercises.some(e => isShrug(e.exerciseId)), `${goal} ${experience}`).toBe(false)
+      }
+  })
+
+  it('only ever adds on top: without its fill-ins, every day is exactly the day generated without fill-in slots', () => {
+    const splits: [SplitStyle, number][] = [['auto', 3], ['auto', 4], ['auto', 5], ['ppl', 6], ['full-body', 3], ['upper-lower', 4]]
+    for (const [split, daysPerWeek] of splits) {
+      const p = { ...gym, split, daysPerWeek: daysPerWeek as Profile['daysPerWeek'] }
+      slotsFor(p).forEach((day, seq) => {
+        for (const goal of ['Build Muscle', 'Lose Fat', 'General Fitness'] as Goal[]) for (const experience of ['Beginner', 'Intermediate'] as Experience[])
+          for (const minutes of [30, 45, 60, 75, 90]) for (const setup of ['home', 'bodyweight'] as Setup[]) {
+            const input: GenInput = { profile: { ...p, goal, experience }, history: [], seq, minutes, setup, today: TODAY }
+            const g = generateWorkout(input), base = generateWorkout({ ...input, day: strip(day) })
+            const baseIds = new Set(base.exercises.map(e => e.exerciseId))
+            const added = g.exercises.filter(e => !baseIds.has(e.exerciseId))
+            const label = `${split} ${day.name} ${goal} ${experience} ${minutes} ${setup}`
+            expect(g.exercises.filter(e => baseIds.has(e.exerciseId)), label).toEqual(base.exercises)
+            expect([g.feasibility, g.targetCount, g.extras, g.trimmed], label).toEqual([base.feasibility, base.targetCount, base.extras, base.trimmed])
+            expect(added.length, label).toBeLessThanOrEqual(day.specs.filter(isFillIn).length)
+            if (minutes < 60) expect(added, label).toEqual([])
+            for (const e of added) expect(['Traps', 'Adductors'], label).toContain(BY_ID[e.exerciseId].muscle)
+          }
+      })
+    }
   })
 })
