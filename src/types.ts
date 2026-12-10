@@ -34,6 +34,7 @@ export interface Exercise {
   bw: number                  // starting working load as a fraction of bodyweight (intermediate, ~8 reps)
   hold?: boolean              // timed hold: reps field holds seconds
   range?: [number, number]    // rep range override
+  level?: 1 | 2 | 3           // difficulty, 3 = advanced (pistol, archer, one-arm, handstand work, Nordic); Beginners avoid 3
   cue: string
 }
 
