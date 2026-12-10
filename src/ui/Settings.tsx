@@ -23,7 +23,7 @@ function Fold({ id, title, summary, open, onToggle, danger, children }: { id: st
           <ChevronDown className="st-fold-chev" size={20} aria-hidden="true" />
         </button>
       </h2>
-      {open && <div id={`${id}-body`} className="st-fold-body stack">{children}</div>}
+      <div id={`${id}-body`} className="st-fold-body" data-open={open} inert={!open}><div className="st-fold-clip"><div className="st-fold-in stack">{children}</div></div></div>
     </section>
   )
 }

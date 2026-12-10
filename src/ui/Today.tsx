@@ -136,7 +136,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                         <ChevronDown className="td-chev" size={20} aria-hidden="true" />
                       </button>
                       {isOpen && (
-                        <dl className="td-detail">
+                        <div className="m-open"><div><dl className="td-detail">
                           <div><dt>Why this number</dt><dd>{e.why}</dd></div>
                           <div><dt>How</dt><dd>{ex.cue}</dd></div>
                           {ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(ramp, profile)}, then your working sets.</dd></div>}
@@ -144,7 +144,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                           {b && first.weight > 0 && <div><dt>{beats(b, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(b.weight, profile.unit)} × {b.reps}</dd></div>}
                           {note && <div><dt>Your note</dt><dd>{note}</dd></div>}
                           <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
-                        </dl>
+                        </dl></div></div>
                       )}
                     </li>
                   )

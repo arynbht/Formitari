@@ -99,7 +99,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
             <div><h2>Last 7 days</h2><p className="muted small">Hard sets per muscle against your weekly target. Secondary muscles count half.</p></div>
             <div className="prog-map"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (m === 'Core' ? 6 : target))]))} /></div>
             <button type="button" className="prog-more" aria-expanded={showVol} onClick={() => setShowVol(v => !v)}>{showVol ? 'Hide sets per muscle' : 'Sets per muscle'}<ChevronDown size={16} aria-hidden="true" /></button>
-            {showVol && <div>
+            {showVol && <div className="m-open"><div>
               {MUSCLE_ORDER.map(m => {
                 const t = m === 'Core' ? 6 : target; const v = Math.round((vol[m] ?? 0) * 2) / 2
                 return (
@@ -110,7 +110,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
                   </div>
                 )
               })}
-            </div>}
+            </div></div>}
           </section>
 
           {strength.length > 0 && (
@@ -154,11 +154,11 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
                       {(hasPr(h) || fb) && <span className="prog-tags">{hasPr(h) && <span className="tag ok">PR</span>}{fb && <span className="tag warn">{fb}</span>}</span>}
                     </button>
                     {isOpen && (
-                      <div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3)' }}>
+                      <div className="m-open"><div><div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3)' }}>
                         {h.exercises.filter(e => doneSets(e).length).map(e => (
                           <span key={e.exerciseId}><strong>{e.name}</strong> · {doneSets(e).map(s => `${s.weight > 0 ? displayWeight(s.weight, profile.unit) + '×' : ''}${s.reps}`).join(', ')}</span>
                         ))}
-                      </div>
+                      </div></div></div>
                     )}
                   </li>
                 )
