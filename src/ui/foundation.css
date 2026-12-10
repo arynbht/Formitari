@@ -1,0 +1,21 @@
+/* Special Circumstance: weekly movement (Today) and progress beyond the scale (Progress). fd- */
+.fd-move { display: grid; gap: var(--s2); padding: var(--s4); }
+.fd-move-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.fd-move-head h2 { font-size: var(--t-md); font-weight: 660; }
+.fd-move-num { color: var(--muted); font-size: var(--t-sm); }
+.fd-move-num b { color: var(--ink); font-size: var(--t-md); font-weight: 700; }
+.fd-bar { height: 8px; }
+.fd-move-add { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.fd-move-add .chip { flex: 1 1 0; min-width: 72px; }
+.fd-move-add .fd-undo { flex: 0 0 auto; color: var(--muted); }
+
+.fd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.fd-stats > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.fd-stat { font-size: 1.5rem; font-weight: 720; letter-spacing: -0.02em; line-height: 1.1; }
+.fd-stat small { font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.fd-stat.fd-none { font-size: var(--t-md); color: var(--muted); font-weight: 620; }
+.fd-label { font-size: var(--t-xs); color: var(--muted); overflow-wrap: anywhere; }
+.fd-lifts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fd-lifts li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.fd-lift { font-weight: 620; }
+@media (max-width: 359px) { .fd-stats { grid-template-columns: minmax(0, 1fr); } }

@@ -12,6 +12,8 @@ const RATES = [{ value: 0.25, label: '0.25%' }, { value: 0.5, label: '0.5%' }, {
 
 function WeighIn({ profile, last }: { profile: Profile; last: number }) {
   const [v, setV] = useState<number | null>(null)
+  const [waist, setWaist] = useState<number | null>(null)
+  const inches = profile.unit === 'lb'
   const shown = v ?? displayWeight(last, profile.unit)
   const step = profile.unit === 'lb' ? 0.2 : 0.1
   const bump = (dir: 1 | -1) => setV(Math.min(500, Math.max(20, Math.round((shown + dir * step) * 10) / 10)))
@@ -26,7 +28,9 @@ function WeighIn({ profile, last }: { profile: Profile; last: number }) {
         </div>
         <button type="button" className="body-step" aria-label={`Plus ${step} ${profile.unit}`} onClick={() => bump(1)}><Plus size={22} aria-hidden="true" /></button>
       </div>
-      <button className="btn primary body-log" onClick={() => { actions.logBody(toKg(shown, profile.unit)); setV(null) }}>Log weigh-in</button>
+      <label className="field body-waist">Waist, optional ({inches ? 'in' : 'cm'})
+        <NumField label={`Waist in ${inches ? 'inches' : 'cm'}, optional`} className="input" value={waist ?? NaN} step={0.5} min={inches ? 15 : 40} max={inches ? 100 : 250} placeholder="Around the navel" onCommit={setWaist} /></label>
+      <button className="btn primary body-log" onClick={() => { actions.logBody(toKg(shown, profile.unit), todayISO(), waist ? (inches ? waist * 2.54 : waist) : undefined); setV(null); setWaist(null) }}>Log weigh-in</button>
     </div>
   )
 }
@@ -83,7 +87,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
   const kg = currentWeight(log, profile.bodyweightKg, today)
   const [editing, setEditing] = useState(false)
   const nums = useMemo(() => (plan ? planNumbers(plan, kg, today) : null), [plan, kg, today])
-  const check = plan && nums ? checkIn(plan, nums, log, today) : null
+  const check = plan && nums ? checkIn(plan, nums, log, today, profile.split === 'special') : null
   const series = [...log].reverse().slice(-60).map(e => ({ date: e.date, v: e.kg }))
 
   return (
@@ -99,7 +103,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
           <ul className="list body-list">
             {log.slice(0, 7).map(e => (
               <li key={e.date} className="row between body-row">
-                <span><b>{fmtWeight(e.kg, profile.unit)}</b> <span className="muted small">{e.date}</span></span>
+                <span><b>{fmtWeight(e.kg, profile.unit)}</b>{e.waistCm ? <span className="small"> · {profile.unit === 'lb' ? `${(e.waistCm / 2.54).toFixed(1)} in` : `${e.waistCm.toFixed(1)} cm`} waist</span> : null} <span className="muted small">{e.date}</span></span>
                 <button className="icon-btn" aria-label={`Delete weigh-in ${e.date}`} onClick={() => actions.removeBody(e.date)}><Trash2 size={18} /></button>
               </li>
             ))}
@@ -123,6 +127,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
                   <div><dt>Pace</dt><dd>{displayWeight(nums.weeklyKg, profile.unit) === 0 ? '<1' : (profile.unit === 'lb' ? (nums.weeklyKg / 0.45359237).toFixed(1) : nums.weeklyKg.toFixed(2))} <small>{profile.unit} / week</small></dd></div>
                 </dl>
                 <p className="muted small">Target {fmtWeight(plan.targetKg, profile.unit)} (BMI {nums.bmiTarget}) · about {nums.weeks} weeks · around {nums.targetDate}. Maintenance is about {nums.tdee.toLocaleString()} kcal.</p>
+                {nums.proteinFromGoal && <p className="muted small">Protein is set from your goal weight: at a higher body weight, current weight overstates what muscle needs.{profile.split === 'special' ? ' If a medication dulls your appetite, eat the protein part of each meal first.' : ''}</p>}
                 {nums.warnings.map(w => <Notice key={w} tone="warn"><span>{w}</span></Notice>)}
               </>
             )}
