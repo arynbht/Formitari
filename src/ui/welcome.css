@@ -1,0 +1,23 @@
+/* Sign-in landing, sign-in and sign-up pages, and the account loading screen (T-0039). Namespaced welcome-.
+   Builds on the onboarding page, hero and dock from onboarding.css. */
+
+/* Landing: the photograph fills most of the first screen; the two buttons sit in the dock below it. */
+.welcome-hero { min-height: min(68dvh, 600px); }
+.welcome-hero .ob-mark { align-self: start; }
+.welcome-hero .ob-title { max-width: 30ch; }
+.welcome-dock { flex-direction: column; align-items: stretch; }
+.welcome-dock .btn { width: 100%; }
+
+/* Sign-in and sign-up pages */
+.onboard.ob-page.welcome-form { grid-template-rows: auto 1fr; padding-top: calc(var(--s4) + env(safe-area-inset-top)); }
+.welcome-back { justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--s3)); padding-inline: var(--s3); gap: var(--s1); }
+.welcome-form .acct { max-width: none; }
+.welcome-form .acct-submit { min-height: 56px; border-radius: var(--r-ctl); }
+.welcome-switch { min-height: 44px; justify-self: center; }
+
+/* Loading and the failed-pull retry */
+.welcome-wait { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: calc(var(--s6) + env(safe-area-inset-top)) var(--s-screen) var(--s7); display: grid; grid-template-rows: auto 1fr; gap: var(--s5); }
+.welcome-wait > p, .welcome-wait-body { align-self: center; }
+.welcome-wait > p { justify-self: center; }
+.welcome-wait-body h1 { font-size: var(--t-2xl); }
+.welcome-wait-body .btn { min-height: 48px; }

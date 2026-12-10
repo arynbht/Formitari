@@ -14,4 +14,6 @@ export const auth = betterAuth({
   baseURL,
   database: { dialect: new LibsqlDialect({ url, authToken }), type: 'sqlite' },
   emailAndPassword: { enabled: true, requireEmailVerification: false, disableSignUp: false, minPasswordLength: 8 },
+  // A sign-in lasts 24 hours from the moment it happens; using the app never extends it.
+  session: { expiresIn: 60 * 60 * 24, disableSessionRefresh: true },
 })
