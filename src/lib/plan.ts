@@ -152,6 +152,15 @@ export const SPLITS: Record<number, DayDef[]> = {
   6: [PUSH_A, PULL_A, LEGS_A, PUSH_B, PULL_B, LEGS_B],
 }
 
+/**
+ * Day rotations whose days must not repeat each other's exercises. Order is precedence: an earlier day's main
+ * (stable) lifts are kept and a later day's main lifts pick around them. Only full body for now: the other A/B
+ * pairs (Upper, Lower, Push, Pull, Legs) train the same muscles with the same patterns on purpose.
+ */
+export const DISTINCT_ROTATIONS: DayDef[][] = [[FULL_A, FULL_B]]
+export const distinctRotation = (day: Pick<DayDef, 'name'>): DayDef[] | undefined =>
+  DISTINCT_ROTATIONS.find(r => r.some(d => d.name === day.name))
+
 /** Chosen splits rotate on their own; the days per week only set how fast the rotation moves. */
 const STYLED: Record<Exclude<SplitStyle, 'auto'>, DayDef[]> = {
   'full-body': [FULL_A, FULL_B],
