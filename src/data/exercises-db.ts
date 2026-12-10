@@ -13,7 +13,7 @@ import type { Row } from './exercises'
 export const ROWS_DB: Row[] = [
   // ---- Back ----
   ['dumbbell-lat-pullover', 'Dumbbell Lat Pullover', 'Back', ['Chest', 'Triceps'], 'D', 'vertical_pull', 'db bn', 'v', 0.22, 'Arms nearly straight, lower the weight behind your head until the lats stretch, then pull it back over your chest.', { family: 'pullover', ratio: 0.9, range: [8, 15] }],
-  ['dumbbell-floor-pullover', 'Dumbbell Floor Pullover', 'Back', ['Chest', 'Triceps'], 'D', 'vertical_pull', 'db', 'n', 0.2, 'Lie on the floor, knees bent. Lower the weight behind your head until it nearly touches, then pull it back over your chest.', { family: 'pullover', ratio: 0.85, range: [8, 15] }],
+  ['dumbbell-floor-pullover', 'Dumbbell Floor Pullover', 'Back', ['Chest', 'Triceps'], 'D', 'vertical_pull', 'db', 'n', 0.2, 'Lie on the floor, knees bent. Lower the weight behind your head until it nearly touches, then pull it over your chest.', { family: 'pullover', ratio: 0.85, range: [8, 15] }],
   ['kroc-row', 'Kroc Row', 'Back', ['Biceps', 'Rear Delts'], 'D', 'horizontal_pull', 'db', 'n', 0.4, 'Brace one hand on your knee and row a heavy dumbbell to the hip for high reps. A little body English is fine.', { family: 'row', ratio: 0.5, range: [10, 20] }],
   ['dumbbell-renegade-row', 'Dumbbell Renegade Row', 'Back', ['Biceps', 'Core'], 'D', 'horizontal_pull', 'db', 'n', 0.2, 'Plank on the dumbbells, feet wide. Row one to the hip without letting the hips turn.', { family: 'row', ratio: 0.3 }],
   ['dumbbell-seal-row', 'Dumbbell Seal Row', 'Back', ['Biceps', 'Rear Delts'], 'D', 'horizontal_pull', 'db bn', 'n', 0.25, 'Lie face down on a flat bench, arms hanging. Row both weights up without lifting your chest.', { family: 'row', ratio: 0.35 }],
