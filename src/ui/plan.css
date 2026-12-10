@@ -52,3 +52,8 @@
 @media (hover: hover) and (pointer: fine) { .plan-btn:not([aria-pressed='true']):hover { background: var(--raised); color: var(--ink); } }
 @media (max-width: 359px) { .plan-pref .plan-btn { width: 44px; } .plan-ex { grid-template-columns: minmax(0, 1fr) auto; } .plan-thumb { display: none; } }
 @media (min-width: 900px) { .stack-lg:has(> .plan-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stack-lg:has(> .plan-card) > :not(.plan-card) { grid-column: 1 / -1; } }
+
+/* Unlockable programs: a fifth choice spans the row; the code form sits under the rotation */
+.plan-styles .chip:nth-child(5) { grid-column: 1 / -1; }
+.plan-code-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
+.plan-code-form .btn { min-height: 48px; }
