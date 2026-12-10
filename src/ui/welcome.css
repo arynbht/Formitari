@@ -5,12 +5,14 @@
 .welcome-hero { min-height: min(68dvh, 600px); }
 .welcome-hero .ob-mark { align-self: start; }
 .welcome-hero .ob-title { max-width: 30ch; }
+.welcome-note { align-content: end; }
 .welcome-dock { flex-direction: column; align-items: stretch; }
 .welcome-dock .btn { width: 100%; }
 
 /* Sign-in and sign-up pages */
 .onboard.ob-page.welcome-form { grid-template-rows: auto 1fr; padding-top: calc(var(--s4) + env(safe-area-inset-top)); }
 .welcome-back { justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--s3)); padding-inline: var(--s3); gap: var(--s1); }
+.welcome-form > .stack, .welcome-form .acct { align-content: start; }
 .welcome-form .acct { max-width: none; }
 .welcome-form .acct-submit { min-height: 56px; border-radius: var(--r-ctl); }
 .welcome-switch { min-height: 44px; justify-self: center; }

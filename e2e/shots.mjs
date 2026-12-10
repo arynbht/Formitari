@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const CONTRACT = `Usage: node e2e/shots.mjs <url> [options]
 
   url                      dev server, for example http://localhost:5233
-  --screens a,b,c          onboarding,today,session,plan,progress,body,settings (default: all seven)
+  --screens a,b,c          auth,onboarding,today,session,plan,progress,body,settings (default: all eight)
   --out dir                write <screen>-<width>[-dark].png into dir (no screenshots without it)
   --pair baselineDir       with --out: also write <screen>-<width>-pair.png, baselineDir (before) | new (after)
   --names                  assert the stable accessible names and selectors (brief, section 5)
@@ -27,7 +27,7 @@ const BASE = argv.find(a => /^https?:\/\//.test(a))
 if (!BASE) { console.error(CONTRACT); process.exit(2) }
 const opt = name => { const i = argv.indexOf(name); return i < 0 ? undefined : argv[i + 1] }
 const flag = name => argv.includes(name)
-const ALL = ['onboarding', 'today', 'session', 'plan', 'progress', 'body', 'settings']
+const ALL = ['auth', 'onboarding','today', 'session', 'plan', 'progress', 'body', 'settings']
 const screens = (opt('--screens') ?? ALL.join(',')).split(',').map(s => s.trim()).filter(Boolean)
 for (const s of screens) if (!ALL.includes(s)) { console.error(`unknown screen: ${s}`); process.exit(2) }
 const sizes = (opt('--sizes') ?? '390x844,768x1024').split(',').map(s => s.split('x').map(Number))
@@ -40,10 +40,11 @@ const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', impor
 const results = []
 const line = (pass, name, detail = '') => { results.push(pass); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
 
-const route = s => s === 'onboarding' ? '/' : s === 'session' ? '/?demo=session' : `/?demo#${s === 'today' ? 'today' : s}`
+const route = s => s === 'auth' ? '/' : s === 'onboarding' ? '/?noauth' : s === 'session' ? '/?demo=session' : `/?demo#${s === 'today' ? 'today' : s}`
 const ready = async (page, s) => {
   const h = (name, exact) => page.getByRole('heading', { name, exact }).first().waitFor({ timeout: 15000 })
-  if (s === 'onboarding') await h('Set up WorkStep')
+  if (s === 'auth') await h('Know what to lift today')
+  else if (s === 'onboarding') await h('Set up WorkStep')
   else if (s === 'session') await page.getByRole('progressbar').first().waitFor({ timeout: 15000 })
   else if (s === 'today') await h(/Upper|Lower|Push|Pull|Legs/)
   else if (s === 'plan') await h('Plan', true)
@@ -105,6 +106,11 @@ async function smallInputs(page) {
 const TABS = ['Today', 'Plan', 'Progress', 'Body', 'Settings']
 const tabLocs = TABS.map(t => [`button ${t} (nav, last)`, p => p.getByRole('button', { name: t }).last(), 1, 1])
 const NAMED = {
+  auth: [
+    ['heading Know what to lift today', p => p.getByRole('heading', { name: 'Know what to lift today' }), 1, 1],
+    ['button Sign in', p => p.getByRole('button', { name: 'Sign in', exact: true }), 1, 1],
+    ['button Create account', p => p.getByRole('button', { name: 'Create account', exact: true }), 1, 1],
+  ],
   onboarding: [
     ['heading Set up WorkStep', p => p.getByRole('heading', { name: 'Set up WorkStep' }), 1, 1],
     ['textbox /name/i', p => p.getByRole('textbox', { name: /name/i }), 1, 1],
