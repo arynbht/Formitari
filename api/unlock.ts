@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createClient, type Client } from '@libsql/client'
-import { auth } from './_auth'
-import { noteWrong, programForCode, tooManyTries } from './_programs'
+import { auth } from './_auth.js'
+import { noteWrong, programForCode, tooManyTries } from './_programs.js'
 
 /**
  * Programs unlocked with a code, kept on the signed-in account for good. GET lists them; POST { code }

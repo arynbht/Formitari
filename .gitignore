@@ -12,3 +12,5 @@ tsconfig.tsbuildinfo
 .impeccable/config.local.json
 .impeccable/live/
 .shots/
+.vercel
+.env*.local

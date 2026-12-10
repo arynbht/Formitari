@@ -59,8 +59,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const configured = configuredOrigin(process.env.BETTER_AUTH_URL)
     if (configured === BAD || configured === null) throw new Error('not-configured')
     if ((req.method === 'PUT' || req.method === 'POST') && foreignOrigin(req, configured)) return send(res, 403, { error: 'Cross-origin request refused.' })
-    let auth: typeof import('./_auth').auth
-    try { auth = (await import('./_auth')).auth } catch { throw new Error('not-configured') }
+    let auth: typeof import('./_auth.js').auth
+    try { auth = (await import('./_auth.js')).auth } catch { throw new Error('not-configured') }
     const session = await auth.api.getSession({ headers: toHeaders(req) })
     if (!session?.user?.id) return send(res, 401, { error: 'Sign in to sync.' })
     const userId = session.user.id
