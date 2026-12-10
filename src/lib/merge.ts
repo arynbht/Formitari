@@ -16,11 +16,15 @@ export function mergeStates(a: AppState, b: AppState): AppState {
   const body = new Map<string, BodyEntry>()
   for (const e of [...(older.bodyLog ?? []), ...(newer.bodyLog ?? [])]) body.set(e.date, e)
   const bodyLog = [...body.values()].sort((x, y) => (x.date < y.date ? 1 : -1))
+  const move = new Map((older.moves ?? []).concat(newer.moves ?? []).map(m => [m.id, m]))
+  const moves = [...move.values()].sort((x, y) => (x.date < y.date ? 1 : -1))
+  const unlocks = [...new Set([...(older.unlocks ?? []), ...(newer.unlocks ?? [])])]
   const sameSplit = a.profile && b.profile && a.profile.daysPerWeek === b.profile.daysPerWeek
   return {
     ...older, ...newer,
     profile: newer.profile ?? older.profile,
     history, bodyLog,
+    ...(moves.length ? { moves } : {}), ...(unlocks.length ? { unlocks } : {}),
     weightPlan: newer.weightPlan !== undefined ? newer.weightPlan : older.weightPlan,
     cursor: sameSplit ? Math.max(a.cursor, b.cursor) : newer.cursor,
     current: null,

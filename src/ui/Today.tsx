@@ -13,6 +13,7 @@ import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { setupPhoto } from './media'
+import { Movement } from './Movement'
 import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 
@@ -85,6 +86,8 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
           </div>
         </div>
+
+        {profile.split === 'special' && <Movement state={state} />}
 
         {gen.feasibility.status === 'infeasible' && (
           <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>

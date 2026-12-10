@@ -6,6 +6,7 @@ import { slotAt, type DayDef, type SlotSpec } from './plan'
 import { prescribe } from './progression'
 import { completed, deficit, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
+import { programSessions } from './foundation'
 import { assignPairs, plannedSeconds } from './supersets'
 import { exerciseSeconds, maxExercises } from './time'
 import { daysBetween, hash, todayISO } from './units'
@@ -149,7 +150,7 @@ export function generateWorkout(input: GenInput): Generated {
     .sort((a, b) => order[a.role] - order[b.role] || a.spec.priority - b.spec.priority)
 
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
-  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle)
+  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(history).length } : undefined)
   const budget = minutes * 60 - extrasSeconds(extras)
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
 
@@ -184,7 +185,7 @@ export function generateWorkout(input: GenInput): Generated {
   const pairIds = assignPairs(live.map(i => Object.assign(i, { sets: sets.get(i)!, rest: i.rp.rest })) as never[], superOn) as Map<Item, number>
   const exercises: WorkoutExercise[] = live.map(i => {
     const n = sets.get(i)!
-    const rx = prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload })
+    const rx = prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
     return {
       exerciseId: i.ex.id, name: i.ex.name, role: i.role, planned: rx.planned,
       performed: rx.planned.map(s => ({ ...s, done: false })), restSec: i.rp.rest, basis: rx.basis, why: rx.why,
