@@ -128,17 +128,17 @@ const FOUNDATION_A: DayDef = { name: 'Foundation A', focus: ['Quads', 'Back', 'C
   S('squat', ['Quads'], ['squat'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-squat-to-bench', 'goblet-squat', 'kettlebell-goblet-squat', 'bodyweight-squat'] }),
   S('row', ['Back'], ['horizontal_pull'], 2, { required: true, stable: true, only: ['seated-cable-row', 'machine-row', 'chest-supported-dumbbell-row', 'dumbbell-row', 'door-frame-row'] }),
   S('chest', ['Chest'], ['horizontal_push'], 3, { required: true, stable: true, only: ['machine-chest-press', 'dumbbell-bench-press', 'incline-push-up'] }),
-  S('hamstring', ['Hamstrings', 'Glutes'], ['knee_flexion', 'hip_extension'], 4, { only: ['leg-curl', 'standing-leg-curl', 'glute-bridge'] }),
-  S('core', ['Core'], ['core_flexion', 'core_stability'], 5, { only: ['cable-seated-crunch', 'dead-bug'] }),
+  S('hamstring', ['Hamstrings', 'Glutes'], ['knee_flexion', 'hip_extension'], 4, { only: ['leg-curl', 'standing-leg-curl', 'dumbbell-lying-leg-curl', 'glute-bridge'] }),
+  S('core', ['Core'], ['core_flexion', 'core_stability'], 5, { only: ['cable-seated-crunch', 'dead-bug', 'dumbbell-side-bend'] }),
   S('side-delt', ['Side Delts'], ['lateral_raise'], 6, { only: ['machine-lateral-raise', 'seated-lateral-raise', 'dumbbell-lateral-raise', 'cable-lateral-raise'] }),
 ] }
 const FOUNDATION_B: DayDef = { name: 'Foundation B', focus: ['Hamstrings', 'Back', 'Shoulders', 'Quads', 'Chest', 'Core'], gentle: true, specs: [
   S('hinge', ['Hamstrings', 'Glutes'], ['hinge', 'hip_extension'], 1, { lead: true, required: true, stable: true, only: ['dumbbell-romanian-deadlift', 'smith-stiff-leg-deadlift', 'romanian-deadlift', 'glute-bridge'] }),
   S('pulldown', ['Back'], ['vertical_pull', 'horizontal_pull'], 2, { required: true, stable: true, only: ['lat-pulldown', 'neutral-grip-pulldown', 'assisted-pull-up', 'kettlebell-row', 'dumbbell-row', 'door-frame-row'] }),
   S('press', ['Shoulders'], ['vertical_push'], 3, { required: true, stable: true, only: ['machine-shoulder-press', 'dumbbell-shoulder-press', 'cable-shoulder-press', 'kettlebell-press'] }),
-  S('legs', ['Quads'], ['squat', 'lunge', 'knee_extension'], 4, { required: true, only: ['leg-press', 'step-up', 'leg-extension', 'bodyweight-squat'] }),
-  S('core', ['Core'], ['core_stability', 'core_flexion'], 5, { only: ['dead-bug', 'cable-seated-crunch'] }),
-  S('chest', ['Chest'], ['incline_push', 'chest_fly', 'horizontal_push'], 6, { only: ['incline-machine-press', 'pec-deck', 'cable-fly', 'incline-push-up'] }),
+  S('legs', ['Quads'], ['squat', 'lunge', 'knee_extension'], 4, { required: true, only: ['leg-press', 'step-up', 'leg-extension', 'bodyweight-squat', 'dumbbell-squat'] }),
+  S('core', ['Core'], ['core_stability', 'core_flexion'], 5, { only: ['dead-bug', 'cable-seated-crunch', 'dumbbell-side-bend'] }),
+  S('chest', ['Chest'], ['incline_push', 'chest_fly', 'horizontal_push'], 6, { only: ['incline-machine-press', 'pec-deck', 'cable-fly', 'incline-push-up', 'incline-dumbbell-press'] }),
 ] }
 
 const PUSH = { ...PUSH_A, name: 'Push' }, PULL = { ...PULL_A, name: 'Pull' }, LEGS = { ...LEGS_A, name: 'Legs' }
