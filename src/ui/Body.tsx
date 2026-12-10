@@ -1,23 +1,32 @@
 import { useMemo, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Minus, Plus, Trash2 } from 'lucide-react'
 import type { AppState, Profile, WeightPlan } from '../types'
 import { actions } from '../lib/store'
 import { ACTIVITY, checkIn, currentWeight, MAX_WEEKLY_PCT, MIN_WEEKLY_PCT, planNumbers } from '../lib/weightloss'
 import { displayWeight, fmtWeight, toKg, todayISO } from '../lib/units'
 import { NumField, Notice, Seg } from './kit'
 import { Chart } from './Progress'
+import './body.css'
 
 const RATES = [{ value: 0.25, label: '0.25%' }, { value: 0.5, label: '0.5%' }, { value: 0.75, label: '0.75%' }, { value: 1, label: '1%' }]
 
 function WeighIn({ profile, last }: { profile: Profile; last: number }) {
   const [v, setV] = useState<number | null>(null)
   const shown = v ?? displayWeight(last, profile.unit)
+  const step = profile.unit === 'lb' ? 0.2 : 0.1
+  const bump = (dir: 1 | -1) => setV(Math.min(500, Math.max(20, Math.round((shown + dir * step) * 10) / 10)))
   return (
-    <div className="row" style={{ alignItems: 'end' }}>
-      <label className="field grow">Today’s weight ({profile.unit})
-        <NumField label={`Weight in ${profile.unit}`} className="input" value={shown} step={profile.unit === 'lb' ? 0.2 : 0.1} min={20} max={500} onCommit={setV} />
-      </label>
-      <button className="btn primary" onClick={() => { actions.logBody(toKg(shown, profile.unit)); setV(null) }}>Log weigh-in</button>
+    <div className="body-weigh">
+      <span className="body-weigh-label">Today’s weight</span>
+      <div className="body-adj">
+        <button type="button" className="body-step" aria-label={`Minus ${step} ${profile.unit}`} onClick={() => bump(-1)}><Minus size={22} aria-hidden="true" /></button>
+        <div className="body-val">
+          <NumField label={`Weight in ${profile.unit}`} className="body-num" value={shown} step={step} min={20} max={500} onCommit={setV} />
+          <span className="body-unit" aria-hidden="true">{profile.unit}</span>
+        </div>
+        <button type="button" className="body-step" aria-label={`Plus ${step} ${profile.unit}`} onClick={() => bump(1)}><Plus size={22} aria-hidden="true" /></button>
+      </div>
+      <button className="btn primary body-log" onClick={() => { actions.logBody(toKg(shown, profile.unit)); setV(null) }}>Log weigh-in</button>
     </div>
   )
 }
@@ -33,25 +42,36 @@ function PlanForm({ profile, kg, onSaved }: { profile: Profile; kg: number; onSa
   const plan: WeightPlan = { sex, age, heightCm: lb ? height * 2.54 : height, activity, startKg: kg, targetKg: toKg(target, profile.unit), weeklyPct: rate, startDate: todayISO() }
   const nums = planNumbers(plan, kg, todayISO())
   return (
-    <div className="stack">
+    <div className="stack body-form">
       <p className="muted small">A starting plan from your size, activity and target. It adjusts as you log weigh-ins.</p>
-      <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Sex (used for the calorie formula)</span>
-        <Seg label="Sex" value={sex} options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }]} onChange={setSex} /></div>
-      <div className="row">
-        <label className="field grow">Age<NumField label="Age" className="input" value={age} min={10} max={100} onCommit={setAge} /></label>
-        <label className="field grow">Height ({lb ? 'inches' : 'cm'})<NumField label="Height" className="input" value={height} min={40} max={250} onCommit={setHeight} /></label>
+      <div className="body-group">
+        <h3>About you</h3>
+        <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Sex (used for the calorie formula)</span>
+          <Seg label="Sex" value={sex} options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }]} onChange={setSex} /></div>
+        <div className="row">
+          <label className="field grow">Age<NumField label="Age" className="input" value={age} min={10} max={100} onCommit={setAge} /></label>
+          <label className="field grow">Height ({lb ? 'inches' : 'cm'})<NumField label="Height" className="input" value={height} min={40} max={250} onCommit={setHeight} /></label>
+        </div>
+        <label className="field">Activity
+          <select value={activity} onChange={e => setActivity(e.target.value as WeightPlan['activity'])}>
+            {Object.entries(ACTIVITY).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
+          </select></label>
       </div>
-      <label className="field">Activity
-        <select value={activity} onChange={e => setActivity(e.target.value as WeightPlan['activity'])}>
-          {Object.entries(ACTIVITY).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
-        </select></label>
-      <label className="field">Target weight ({profile.unit})<NumField label="Target weight" className="input" value={target} min={20} max={500} onCommit={setTarget} /></label>
-      <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Pace (share of bodyweight per week)</span>
-        <Seg label="Pace" value={rate} options={RATES} onChange={setRate} />
-        <span className="muted xs">{MIN_WEEKLY_PCT}–{MAX_WEEKLY_PCT}% is the range this plan allows. Slower is easier to keep and protects muscle.</span></div>
-      {nums.errors.map(e => <Notice key={e} tone="bad"><span>{e}</span></Notice>)}
-      {nums.ok && <Notice tone="info"><span>Preview: about <b>{nums.calories} calories</b> a day, reaching {fmtWeight(plan.targetKg, profile.unit)} around {nums.targetDate}.</span></Notice>}
-      <button className="btn primary" disabled={!nums.ok} onClick={() => { actions.saveWeightPlan(plan); onSaved() }}>Start this plan</button>
+      <div className="body-group">
+        <h3>Target</h3>
+        <label className="field">Target weight ({profile.unit})<NumField label="Target weight" className="input" value={target} min={20} max={500} onCommit={setTarget} /></label>
+      </div>
+      <div className="body-group">
+        <h3>Pace</h3>
+        <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Share of bodyweight per week</span>
+          <Seg label="Pace" value={rate} options={RATES} onChange={setRate} />
+          <span className="muted xs">{MIN_WEEKLY_PCT}–{MAX_WEEKLY_PCT}% is the range this plan allows. Slower is easier to keep and protects muscle.</span></div>
+      </div>
+      <div className="body-dock">
+        {nums.errors.map(e => <Notice key={e} tone="bad"><span>{e}</span></Notice>)}
+        {nums.ok && <Notice tone="info"><span>Preview: about <b>{nums.calories} calories</b> a day, reaching {fmtWeight(plan.targetKg, profile.unit)} around {nums.targetDate}.</span></Notice>}
+      </div>
+      <button className="btn primary body-start" disabled={!nums.ok} onClick={() => { actions.saveWeightPlan(plan); onSaved() }}>Start this plan</button>
     </div>
   )
 }
@@ -70,15 +90,15 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
     <div className="stack-lg">
       <div className="page-head"><h1>Body</h1><p className="muted">Weigh-ins and your weight-loss plan.</p></div>
 
-      <section className="panel pad stack" aria-label="Weigh-ins">
+      <section className="panel pad stack body-card" aria-label="Weigh-ins">
         <WeighIn key={log[0]?.date + String(log[0]?.kg)} profile={profile} last={kg} />
         {series.length >= 2
           ? <Chart points={series} unit={profile.unit} label="Body weight" />
           : <p className="muted small">Log a few weigh-ins and a trend line appears here. Weigh yourself at a similar time most mornings; the trend matters more than any single day.</p>}
         {log.length > 0 && (
-          <ul className="list">
+          <ul className="list body-list">
             {log.slice(0, 7).map(e => (
-              <li key={e.date} className="row between" style={{ padding: 'var(--s2) 0' }}>
+              <li key={e.date} className="row between body-row">
                 <span><b>{fmtWeight(e.kg, profile.unit)}</b> <span className="muted small">{e.date}</span></span>
                 <button className="icon-btn" aria-label={`Delete weigh-in ${e.date}`} onClick={() => actions.removeBody(e.date)}><Trash2 size={18} /></button>
               </li>
@@ -87,7 +107,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
         )}
       </section>
 
-      <section className="panel pad stack" aria-label="Weight-loss plan">
+      <section className="panel pad stack body-card" aria-label="Weight-loss plan">
         <h2>Weight-loss plan</h2>
         {!plan || editing ? (
           <PlanForm profile={profile} kg={kg} onSaved={() => setEditing(false)} />
@@ -96,7 +116,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
             {nums.errors.map(e => <Notice key={e} tone="bad"><span>{e}</span></Notice>)}
             {nums.ok && (
               <>
-                <dl className="facts">
+                <dl className="facts body-facts">
                   <div><dt>Eat about</dt><dd>{nums.calories.toLocaleString()} <small>kcal / day</small></dd></div>
                   <div><dt>Protein</dt><dd>{nums.proteinG} <small>g / day</small></dd></div>
                   <div><dt>Steps</dt><dd>{nums.steps.toLocaleString()} <small>/ day</small></dd></div>

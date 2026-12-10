@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Link2, Play, TriangleAlert } from 'lucide-react'
-import type { AppState, Basis, Profile, Setup } from '../types'
+import { ChevronDown, Dumbbell, Flame, Link2, Play, TriangleAlert } from 'lucide-react'
+import type { AppState, Basis, Muscle, Profile, Setup } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout } from '../lib/generator'
-import { describePlates } from '../lib/plates'
 import { bestSet, beats } from '../lib/pr'
 import { freshnessOffer } from '../lib/recovery'
 import { describeRamp, rampSets } from '../lib/warmup'
@@ -12,7 +11,10 @@ import { slotAt } from '../lib/plan'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
-import { EmptyState, minutesLabel, Notice, ScreenHeader, Section, Seg } from './kit'
+import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
+import { setupPhoto } from './media'
+import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
+import { PlateStack, platesText } from './plate'
 
 // Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
 const BASIS_LABEL: Partial<Record<Basis, string>> = {
@@ -38,6 +40,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const setCount = gen.exercises.reduce((n, e) => n + e.planned.length, 0)
   const next = slotAt(profile, state.cursor + 1)
   const offer = useMemo(() => freshnessOffer(profile, state.cursor, state.history), [profile, state.cursor, state.history])
+  const load = useMemo(() => muscleLoad(gen.exercises.flatMap(e => {
+    const ex = BY_ID[e.exerciseId]; return ex ? [{ muscle: ex.muscle, secondary: ex.secondary, sets: e.planned.length }] : []
+  })), [gen])
+  const worked = (Object.entries(load) as [Muscle, number][]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([m]) => m)
 
   if (state.current) {
     const c = state.current
@@ -50,132 +56,142 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   }
 
   return (
-    <div className="stack-lg">
-      <div className="today-top">
-        <div className="today-caption">
-          <span>{dateLabel}</span>
-          {streak > 0 && <span className="today-streak">{streak} wk streak</span>}
+    <div className="td">
+      <header className="td-hero">
+        <img className="td-hero-img" src={setupPhoto} alt="" />
+        <div className="td-hero-in">
+          <p className="td-caption">
+            <span>{dateLabel}</span>
+            {streak > 0 && <span className="td-streak"><Flame size={14} aria-hidden="true" />{streak} wk streak</span>}
+          </p>
+          <h1>{gen.day.name}</h1>
+          <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · {next.name} is next</p>
+          {gen.exercises.length > 0 && (
+            <p className="td-meta">
+              <span><b className="num">{Math.round(gen.seconds / 60)}</b> min</span>
+              <span><b className="num">{gen.exercises.length}</b> exercises</span>
+              <span><b className="num">{setCount}</b> sets</span>
+            </p>
+          )}
         </div>
-        <ScreenHeader
-          title={gen.day.name}
-          sub={<>
-            <span>{gen.day.focus.slice(0, 4).join(', ')}</span>
-            <span>Day {slotNo} of {profile.daysPerWeek}. {next.name} is next.</span>
-          </>}
-        />
-        {gen.exercises.length > 0 && <p className="today-summary">
-          <span><b className="num">{gen.exercises.length}</b> exercises</span>
-          <span><b className="num">{setCount}</b> sets</span>
-          <span>about <b className="num">{Math.round(gen.seconds / 60)}</b> min</span>
-        </p>}
-      </div>
+      </header>
 
-      <div className="today-controls">
-        <div className="today-ctl"><span className="today-ctl-label">Time</span>
-          <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
+      <div className="stack-lg td-body">
+        <div className="td-controls">
+          <div className="td-ctl"><span className="td-ctl-label">Time</span>
+            <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
+          </div>
+          <div className="td-ctl"><span className="td-ctl-label">Gear</span>
+            <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
+          </div>
         </div>
-        <div className="today-ctl"><span className="today-ctl-label">Gear</span>
-          <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
-        </div>
-      </div>
 
-      {gen.feasibility.status === 'infeasible' && (
-        <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>
-          {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
-      )}
-      {gen.feasibility.status === 'limited' && (
-        <Notice tone="warn"><b className="row" style={{ gap: 6 }}><TriangleAlert size={16} /> Limited session</b><span>{gen.feasibility.reason}</span>
-          {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
-      )}
-      {offer && (
-        <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
-          <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
-          <span><button className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
-      )}
-      {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
+        {gen.feasibility.status === 'infeasible' && (
+          <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>
+            {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
+        )}
+        {gen.feasibility.status === 'limited' && (
+          <Notice tone="warn"><b className="row" style={{ gap: 6 }}><TriangleAlert size={16} /> Limited session</b><span>{gen.feasibility.reason}</span>
+            {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
+        )}
+        {offer && (
+          <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
+            <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
+            <span><button className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
+        )}
+        {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
 
-      {gen.exercises.length > 0 ? (
-        <Section title="Exercises">
-        <section className="panel" aria-label="Today's exercises">
-          <ul className="list">
-            {gen.exercises.map((e, i) => {
-              const ex = BY_ID[e.exerciseId]; const first = e.planned[0]
-              const isOpen = open === e.exerciseId
-              const basis = BASIS_LABEL[e.basis]
-              const load = first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'
-              const ramp = isOpen && (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
-              const plates = isOpen && ex.equipment === 'Barbell' && first.weight > 0 ? describePlates(first.weight, profile.unit) : ''
-              const b = isOpen ? bestSet(state.history, e.exerciseId) : undefined
-              const note = isOpen ? lastNote(state.history, e.exerciseId) : ''
-              const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
-              return (
-                <li key={e.exerciseId}>
-                  <button className="ex-row today-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
-                    <span className="ex-idx num">{i + 1}</span>
-                    <span className="today-row-main">
-                      <span className="ex-name today-name">{e.name}</span>
-                      {(e.pair || basis) && (
-                        <span className="today-basis">
-                          {e.pair && <span className="pair-tag today-pair"><Link2 size={14} aria-hidden="true" /> Superset</span>}
-                          {basis && <span>{basis}</span>}
+        {gen.exercises.length > 0 ? (
+          <Section title="Exercises" action={gen.trimmed ? <span className="td-fit">Fitted to {minutes} min</span> : undefined}>
+            <section className="panel td-list" aria-label="Today's exercises">
+              <ul className="list">
+                {gen.exercises.map(e => {
+                  const ex = BY_ID[e.exerciseId]; const first = e.planned[0]
+                  const isOpen = open === e.exerciseId
+                  const basis = BASIS_LABEL[e.basis]
+                  const loadTxt = first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'
+                  const ramp = isOpen && (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
+                  const barbell = isOpen && ex.equipment === 'Barbell' && first.weight > 0
+                  const b = isOpen ? bestSet(state.history, e.exerciseId) : undefined
+                  const note = isOpen ? lastNote(state.history, e.exerciseId) : ''
+                  const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
+                  return (
+                    <li key={e.exerciseId}>
+                      <button className="ex-row td-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
+                        <MuscleThumb muscle={ex.muscle} secondary={ex.secondary} />
+                        <span className="td-row-main">
+                          <span className="ex-name td-name">{e.name}</span>
+                          <span className="td-row-meta">
+                            <span className="num">{e.planned.length} × {first.reps}{ex.hold ? ' s' : ''}</span>
+                            <span className="td-dot" aria-hidden="true">·</span>
+                            <span className="num td-load">{loadTxt}</span>
+                          </span>
+                          {(e.pair || basis) && (
+                            <span className="td-tags">
+                              {basis && <span className="td-basis">{basis}</span>}
+                              {e.pair && <span className="td-pair"><Link2 size={13} aria-hidden="true" /> Superset</span>}
+                            </span>
+                          )}
                         </span>
+                        <ChevronDown className="td-chev" size={20} aria-hidden="true" />
+                      </button>
+                      {isOpen && (
+                        <div className="m-open"><div><dl className="td-detail">
+                          <div><dt>Why this number</dt><dd>{e.why}</dd></div>
+                          <div><dt>How</dt><dd>{ex.cue}</dd></div>
+                          {ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(ramp, profile)}, then your working sets.</dd></div>}
+                          {barbell && <div><dt>Plates</dt><dd className="td-plates"><PlateStack totalKg={first.weight} unit={profile.unit} /><span>{platesText(first.weight, profile.unit)}</span></dd></div>}
+                          {b && first.weight > 0 && <div><dt>{beats(b, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(b.weight, profile.unit)} × {b.reps}</dd></div>}
+                          {note && <div><dt>Your note</dt><dd>{note}</dd></div>}
+                          <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
+                        </dl></div></div>
                       )}
-                    </span>
-                    <span className="today-load">
-                      <span className="today-load-text">
-                        <span className="today-load-num num">{load}</span>
-                        <span className="today-sets num">{e.planned.length} × {first.reps}{ex.hold ? ' s' : ''}</span>
-                      </span>
-                      <ChevronDown className="today-chev" size={18} aria-hidden="true" />
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <dl className="today-detail">
-                      <div><dt>Why this number</dt><dd>{e.why}</dd></div>
-                      <div><dt>How</dt><dd>{ex.cue}</dd></div>
-                      {ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(ramp, profile)}, then your working sets.</dd></div>}
-                      {plates && <div><dt>Plates</dt><dd>{plates}</dd></div>}
-                      {b && first.weight > 0 && <div><dt>{beats(b, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(b.weight, profile.unit)} × {b.reps}</dd></div>}
-                      {note && <div><dt>Your note</dt><dd>{note}</dd></div>}
-                      <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
-                    </dl>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-        </Section>
-      ) : null}
-      {gen.exercises.length > 0 && gen.extras.length > 0 && (
-        <Section title="After the lifting">
-        <section className="panel" aria-label="Finisher and cool-down">
-          <ul className="list">{gen.extras.map(x => (
-            <li key={x.id} className="today-extra">
-              <span className="today-extra-text"><span className="today-name">{x.name}</span><span className="today-extra-cue">{x.cue}</span></span>
-              <span className="today-extra-time num">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span>
-            </li>))}</ul>
-        </section>
-        </Section>
-      )}
-      {gen.exercises.length === 0 && (
-        <EmptyState
-          icon={<Dumbbell size={24} />}
-          title="Nothing to build yet"
-          action={<>
-            {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>}
-            {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>}
-          </>}
-        >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
-      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          </Section>
+        ) : null}
+        {gen.exercises.length > 0 && (
+          <section className="panel td-muscles" aria-label="Muscles worked today">
+            <MuscleMap load={load} />
+            <div className="td-muscles-text">
+              <h2>Muscles today</h2>
+              <ul className="td-mlist">{worked.slice(0, 6).map(m => <li key={m}><i style={{ opacity: 0.3 + 0.7 * (load[m] ?? 0) }} />{m}</li>)}</ul>
+            </div>
+          </section>
+        )}
 
-      <div className="today-end">
-        {gen.exercises.length > 0 && gen.trimmed && <p className="muted small">Fitted to {minutes} min</p>}
-        <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
+        {gen.exercises.length > 0 && gen.extras.length > 0 && (
+          <Section title="After the lifting">
+            <section className="panel" aria-label="Finisher and cool-down">
+              <ul className="list">{gen.extras.map(x => (
+                <li key={x.id} className="td-extra">
+                  <span className="td-extra-text"><span className="td-name">{x.name}</span><span className="td-extra-cue">{x.cue}</span></span>
+                  <span className="td-extra-time num">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span>
+                </li>))}</ul>
+            </section>
+          </Section>
+        )}
+        {gen.exercises.length === 0 && (
+          <EmptyState
+            icon={<Dumbbell size={24} />}
+            title="Nothing to build yet"
+            action={<>
+              {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>}
+              {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>}
+            </>}
+          >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
+        )}
+
+        <div className="td-end">
+          <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
+        </div>
       </div>
 
-      <div className={`today-dock${gen.exercises.length ? '' : ' today-dock-idle'}`}>
-        <button className="btn primary block today-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
+      <div className={`td-dock${gen.exercises.length ? '' : ' td-dock-idle'}`}>
+        <button className="btn primary block td-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
           <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
         </button>
       </div>

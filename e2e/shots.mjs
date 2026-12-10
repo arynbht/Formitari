@@ -48,6 +48,8 @@ const ready = async (page, s) => {
   else if (s === 'today') await h(/Upper|Lower|Push|Pull|Legs/)
   else if (s === 'plan') await h('Plan', true)
   else await h(s === 'progress' ? 'Progress' : s === 'settings' ? 'Settings' : /Body|Weight/i)
+  // Settings sections open in place; open the ones whose controls are checked below.
+  if (s === 'settings') for (const n of [/^Reminders/, /^Cloud sync/, /^Your data/]) await page.getByRole('button', { name: n }).click()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
 }
