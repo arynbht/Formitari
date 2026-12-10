@@ -291,3 +291,54 @@ describe('Beginners and level 3 (T-0043)', () => {
     expect(seen.Intermediate.size).toBeGreaterThan(0)
   })
 })
+
+describe('a loaded kit keeps loaded picks (T-0043)', () => {
+  const FULL_GYM: Partial<Profile> = {
+    equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'Bodyweight'],
+    support: ['Bench', 'Rack', 'Pull-up bar', 'Dip bars', 'Box'],
+  }
+  /** This card's bodyweight rows outside Core: they must never displace a loaded option. */
+  const NEW_BW = new Set(ROWS_BW.map(r => r[0]).filter(id => BY_ID[id].muscle !== 'Core'))
+  const day = (i: number) => new Date(Date.UTC(2026, 0, 5) + i * 2 * 86_400_000).toISOString().slice(0, 10)
+
+  /** Rolls one profile forward `sessions` workouts, finishing each one, and hands every generated workout to `visit`. */
+  const roll = (profile: Profile, minutes: number, sessions: number, visit: (g: ReturnType<typeof generateWorkout>) => void) => {
+    const history: WorkoutRecord[] = []
+    for (let seq = 0; seq < sessions; seq++) {
+      const today = day(seq)
+      const g = generateWorkout({ profile, history, seq, minutes, today })
+      visit(g)
+      history.unshift({
+        id: `s${seq}`, date: today, slotSeq: seq, name: g.day.name, status: 'completed', setup: 'home', minutes, deload: g.deload,
+        exercises: g.exercises.map(e => ({ ...e, performed: e.planned.map(s => ({ ...s, done: true })) })), startedAt: 0,
+      })
+    }
+  }
+
+  it('A7: a full gym never gets one of the new non-core bodyweight rows, whatever the experience, goal, length or split', () => {
+    expect(NEW_BW.size).toBeGreaterThanOrEqual(30)
+    const found = new Set<string>()
+    let sessions = 0
+    for (const experience of ['Beginner', 'Intermediate', 'Advanced'] as Experience[])
+      for (const goal of ['Build Muscle', 'Get Stronger'] as const) for (const minutes of [45, 60, 75]) for (const c of CONFIGS) {
+        const profile: Profile = { ...base, ...FULL_GYM, ...c, experience, goal, startedOn: '2026-01-05' }
+        roll(profile, minutes, 18, g => {
+          sessions++
+          for (const e of g.exercises) if (NEW_BW.has(e.exerciseId)) found.add(`${e.exerciseId} (${g.day.name}, ${experience}, ${goal}, ${minutes} min)`)
+        })
+      }
+    expect(sessions).toBeGreaterThan(2500)
+    expect([...found]).toEqual([])
+  })
+
+  it('A7: asking for more of one brings it back with a full gym', () => {
+    for (const id of ['wall-sit', 'isometric-towel-curl', 'sliding-leg-curl', 'pull-up-negative', 'under-table-row']) {
+      let seen = 0
+      for (const c of CONFIGS.filter(c => c.split !== 'special')) {
+        const profile: Profile = { ...base, ...FULL_GYM, ...c, prefs: { [id]: 'more' } }
+        roll(profile, 60, 12, g => { seen += g.exercises.filter(e => e.exerciseId === id).length })
+      }
+      expect(seen, id).toBeGreaterThan(0)
+    }
+  })
+})
