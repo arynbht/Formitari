@@ -1,29 +1,68 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Ban, Check, CircleDot, Minus, Search, ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { AppState, Muscle, Profile, SplitStyle } from '../types'
 import { EXERCISES } from '../data/exercises'
 import { canPerform, capabilities } from '../lib/kit'
-import { SPLIT_LABEL, SPLITS, slotsFor } from '../lib/plan'
+import { useAccount } from '../lib/auth'
+import { LOCKED, SPLIT_LABEL, SPLITS, slotsFor } from '../lib/plan'
 import { DOW, trainingDays, weekStrip } from '../lib/schedule'
 import { actions } from '../lib/store'
 import { todayISO } from '../lib/units'
-import { Chip, ScreenHeader } from './kit'
+import { redeemCode } from '../lib/unlocks'
+import { Chip, Notice, ScreenHeader } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import './plan.css'
 
 const MUSCLES: Muscle[] = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core']
-const STYLES: SplitStyle[] = ['auto', 'full-body', 'upper-lower', 'ppl']
+const STYLES: SplitStyle[] = ['auto', 'full-body', 'upper-lower', 'ppl', 'special']
 
 /** Short day labels; every split name gets its own so no two cells in a week read alike. */
 const ABBR: Record<string, string> = {
   'Push': 'Ps', 'Pull': 'Pl', 'Legs': 'Lg', 'Upper': 'Up', 'Lower': 'Lo',
   'Push A': 'PsA', 'Pull A': 'PlA', 'Legs A': 'LgA', 'Push B': 'PsB', 'Pull B': 'PlB', 'Legs B': 'LgB',
-  'Upper A': 'UA', 'Upper B': 'UB', 'Lower A': 'LA', 'Lower B': 'LB', 'Full Body A': 'FA', 'Full Body B': 'FB',
+  'Upper A': 'UA', 'Upper B': 'UB', 'Lower A': 'LA', 'Lower B': 'LB', 'Full Body A': 'FA', 'Full Body B': 'FB', 'Foundation A': 'FdA', 'Foundation B': 'FdB',
 }
 const initials = (name: string) => ABBR[name] ?? name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
 const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, rest: null } as const
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 const PREVIEW = 6
+const ABOUT: Partial<Record<SplitStyle, string>> = {
+  special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, then easy cardio after every session. Walks on rest days count too; aim for about 150 minutes of movement a week. If you have a health condition, check with your doctor before you start.',
+}
+
+/** Enter a code once; the program it unlocks stays on the account. */
+function ProgramCode() {
+  const { user } = useAccount()
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault()
+    if (busy || !code.trim()) return
+    setBusy(true); setMsg(null)
+    const r = await redeemCode(code)
+    setBusy(false)
+    if (!r.ok) return setMsg({ tone: 'bad', text: r.error })
+    setCode('')
+    const style = (Object.keys(LOCKED) as SplitStyle[]).find(s => LOCKED[s] === r.unlocked)
+    if (style) actions.patchProfile({ split: style })
+    setMsg({ tone: 'ok', text: `${style ? SPLIT_LABEL[style] : 'Program'} is unlocked and selected. It stays with your account on every device you sign in on.` })
+  }
+  return (
+    <details className="plan-days plan-code">
+      <summary className="plan-summary">Have a program code?</summary>
+      <div className="stack-sm">
+        {user
+          ? <form className="plan-code-form" onSubmit={submit}>
+            <input className="input" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label="Program code" placeholder="Program code" value={code} onChange={e => setCode(e.target.value)} />
+            <button className="btn" type="submit" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Unlock'}</button>
+          </form>
+          : <p className="muted small">Sign in first (Settings, then Account). After that you only enter the code once: it stays with your account.</p>}
+        {msg && <Notice tone={msg.tone}><span>{msg.text}</span></Notice>}
+      </div>
+    </details>
+  )
+}
 
 export function Plan({ state, profile }: { state: AppState; profile: Profile }) {
   const today = todayISO()
@@ -41,6 +80,8 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
   const selected = week.find(c => c.date === today) ?? week[0]
   const filtered = !!q || muscle !== 'All'
   const shown = all || filtered ? list : list.slice(0, PREVIEW)
+  const unlocked = new Set(state.unlocks ?? [])
+  const styles = STYLES.filter(s => !LOCKED[s] || unlocked.has(LOCKED[s]!) || s === split)
   const autoNames = [...new Set(SPLITS[profile.daysPerWeek].map(d => d.name.replace(/ [AB]$/, '')))].join(' / ')
 
   return (
@@ -50,9 +91,9 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
       <section className="panel plan-card" aria-label="Your split">
         <h2 className="plan-h">Your split</h2>
         <div className="plan-styles" role="group" aria-label="Split">
-          {STYLES.map(s => <Chip key={s} on={split === s} onClick={() => { if (s !== split) actions.patchProfile({ split: s }) }}>{SPLIT_LABEL[s]}</Chip>)}
+          {styles.map(s => <Chip key={s} on={split === s} onClick={() => { if (s !== split) actions.patchProfile({ split: s }) }}>{SPLIT_LABEL[s]}</Chip>)}
         </div>
-        <p className="muted xs">{split === 'auto' ? `Auto uses ${autoNames} for ${profile.daysPerWeek} days a week.` : 'Your days rotate through this split whatever the days per week.'} Changing it starts the split at day 1.</p>
+        <p className="muted xs">{split === 'auto' ? `Auto uses ${autoNames} for ${profile.daysPerWeek} days a week.` : ABOUT[split] ?? 'Your days rotate through this split whatever the days per week.'} Changing it starts the split at day 1.</p>
         <ol className="plan-rot">
           {slots.map((s, i) => (
             <li key={s.name + i} data-next={i === nextIdx}>
@@ -62,6 +103,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
             </li>
           ))}
         </ol>
+        <ProgramCode />
       </section>
 
       <section className="panel plan-card" aria-label="This week">

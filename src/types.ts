@@ -41,7 +41,7 @@ export type Unit = 'kg' | 'lb'
 export type Setup = 'home' | 'hotel' | 'bodyweight'
 
 /** Which split rotates. 'auto' (or missing) picks by days per week. */
-export type SplitStyle = 'auto' | 'full-body' | 'upper-lower' | 'ppl'
+export type SplitStyle = 'auto' | 'full-body' | 'upper-lower' | 'ppl' | 'special'
 
 export interface Profile {
   name: string
@@ -132,4 +132,5 @@ export interface AppState {
   bodyLog?: BodyEntry[]         // newest first
   weightPlan?: WeightPlan | null
   updatedAt?: number            // last local change, used by cloud sync (last write wins)
+  unlocks?: string[]            // programs unlocked with a code on an account (kept on this device once seen)
 }
