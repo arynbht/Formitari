@@ -3,7 +3,6 @@ import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createClient } from '@libsql/client'
 
@@ -12,7 +11,7 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 const results = []
 const ok = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
-const SYNC_KEY = 'e2e-sync-key-' + Math.random().toString(36).slice(2) + '-workstep'
+const EMAIL = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`, PASSWORD = 'e2e-password-workstep'
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true })
 const errors = []
@@ -31,6 +30,16 @@ async function axe(page, label) {
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })
 const page = await newPage(ctx)
 await page.goto(BASE)
+
+// ---- Sign-up (T-0039: the app opens on sign-in; setup follows a new account)
+await page.getByRole('heading', { name: 'Know what to lift today' }).waitFor()
+await axe(page, 'landing')
+await page.getByRole('button', { name: 'Create account' }).click()
+await page.getByLabel('Account email').fill(EMAIL)
+await page.getByLabel('Account password').fill(PASSWORD)
+await page.waitForTimeout(300) // the submit button fades in once enabled
+await axe(page, 'sign-up')
+await page.locator('form').getByRole('button', { name: 'Create account' }).click()
 
 // ---- Onboarding
 await page.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
@@ -148,30 +157,24 @@ await page.locator('input[type=file][accept*=csv]').setInputFiles(csv)
 await page.getByText(/Imported 3 sets/).waitFor()
 ok('csv import reports imported and unmatched rows', (await page.getByText(/Zzz Unknown/).count()) > 0)
 
-await page.getByRole('button', { name: /^Cloud sync/ }).click()
-await page.getByLabel(/Sync key/).fill(SYNC_KEY)
-await page.getByRole('button', { name: 'Connect' }).click()
+await page.getByRole('button', { name: /^Account/ }).click()
+await page.getByRole('button', { name: 'Sync now' }).click() // the CSV import above may still be inside the push debounce
 await page.getByText(/^Synced/).waitFor({ timeout: 15000 })
-ok('cloud sync connects and pushes', true)
+ok('account sync pushes', true)
 
-// ---- Second device pulls everything
+// ---- Second device signs in and pulls everything, with no setup
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
 const p2 = await newPage(ctx2)
 await p2.goto(BASE)
-await p2.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
-// new device is empty: seed a profile locally by completing onboarding fast, then connect to pull
-await p2.getByRole('button', { name: 'Continue' }).click(); await p2.getByRole('button', { name: 'Continue' }).click(); await p2.getByRole('button', { name: 'Continue' }).click()
-await p2.getByRole('button', { name: 'Build my plan' }).click()
-await p2.getByRole('button', { name: 'Progress' }).last().click()
-await p2.getByRole('button', { name: 'Settings' }).last().click()
-await p2.getByRole('button', { name: /^Cloud sync/ }).click()
-await p2.getByLabel(/Sync key/).fill(SYNC_KEY)
-await p2.getByRole('button', { name: 'Connect' }).click()
-await p2.getByText(/^Synced/).waitFor({ timeout: 15000 })
+await p2.getByRole('button', { name: 'Sign in', exact: true }).click()
+await p2.getByLabel('Account email').fill(EMAIL)
+await p2.getByLabel('Account password').fill(PASSWORD)
+await p2.locator('form').getByRole('button', { name: 'Sign in' }).click()
 await p2.getByRole('button', { name: 'Progress' }).last().click()
 await p2.getByText('History').waitFor()
 const hist2 = await p2.locator('section[aria-label="History"] li').count()
 ok('second device receives history from the first (merged, nothing lost)', hist2 >= 3, `${hist2} entries`)
+ok('second device skipped setup', (await p2.getByRole('heading', { name: 'Set up WorkStep' }).count()) === 0)
 await ctx2.close()
 
 // ---- Layout at narrow and landscape sizes
@@ -189,15 +192,15 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
 }
 ok('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
 await browser.close()
-// Remove the test row this run created in the sync database (only this run's own key).
-export async function cleanup(key) {
+// Remove the account this run created (its session and account_state rows cascade). Only this run's own email.
+export async function cleanup(email) {
   const f = new URL('../.env.local', import.meta.url)
-  if (!existsSync(f)) return
-  const env = Object.fromEntries(readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
+  const env = !existsSync(f) ? process.env : Object.fromEntries(readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
   const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN })
-  await db.execute({ sql: 'DELETE FROM workstep_state WHERE user_id = ?', args: [createHash('sha256').update(key).digest('hex')] })
+  await db.execute('PRAGMA foreign_keys = ON')
+  await db.execute({ sql: 'DELETE FROM "user" WHERE email = ?', args: [email] })
 }
-await cleanup(SYNC_KEY).catch(e => console.log('cleanup skipped:', e.message))
+await cleanup(EMAIL).catch(e => console.log('cleanup skipped:', e.message))
 const failed = results.filter(r => !r.pass)
 console.log(`\n${results.length - failed.length}/${results.length} passed`)
 process.exit(failed.length ? 1 : 0)
