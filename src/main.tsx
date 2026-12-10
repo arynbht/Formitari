@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
 import './ui/styles.css'
+import App from './App'
+import './ui/motion.css'
 import { actions } from './lib/store'
 import { startSync } from './lib/sync'
 
