@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { authClient, expiryOf, storedExpiry, unreachable } from './auth'
 import { usePull, type Pull } from './sync'
 
@@ -53,7 +53,12 @@ export function useEntry(hasProfile: boolean) {
     const t = setTimeout(() => { tick(n => n + 1); void refetch() }, Math.min(Math.max(0, expiresAt - Date.now()) + 1000, 2 ** 31 - 1))
     return () => clearTimeout(t)
   }, [expiresAt, refetch])
-  const session: SessionCheck = user ? 'ok' : s.isPending ? (slow ? 'unreachable' : 'pending') : unreachable(s.error) ? 'unreachable' : 'none'
+  let session: SessionCheck = user ? 'ok' : s.isPending ? (slow ? 'unreachable' : 'pending') : unreachable(s.error) ? 'unreachable' : 'none'
+  // Better Auth marks every refetch without session data as pending (each focus, or coming back online). Once the
+  // first check has settled, keep its answer until the refetch ends, so an offline workout never flashes to loading.
+  const settled = useRef<SessionCheck>('pending')
+  if (session === 'pending' && settled.current !== 'pending') session = settled.current
+  else settled.current = session
   const screen = entryScreen({ session, expiresAt, storedExpiry: storedExpiry(), pull: pull.id === user?.id ? pull.phase : 'pending', hasProfile, now: Date.now() })
-  return { screen, offline: session === 'unreachable', pullFailed: !!user && pull.id === user.id && pull.phase === 'failed' }
+  return { screen, offline: session === 'unreachable' || unreachable(s.error), pullFailed: !!user && pull.id === user.id && pull.phase === 'failed' }
 }

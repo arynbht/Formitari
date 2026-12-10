@@ -102,6 +102,39 @@ describe('sign-in and the data on the device', () => {
     expect(mem.get('workstep-owner')).toBe('N')
   })
 
+  it('sends a settings-only edit the server missed, instead of only keeping it on the device (A4)', async () => {
+    const edited = stateOf('Me', ['s1'], 2000); edited.profile!.daysPerWeek = 5
+    mem.set('workstep-v1', JSON.stringify(edited)); mem.set('workstep-owner', 'U')
+    const { puts } = await boot(stateOf('Me', ['s1'], 1000))
+    signIn('U')
+    await vi.waitFor(() => expect(puts.length).toBe(1))
+    expect(puts[0].profile?.daysPerWeek).toBe(5)
+  })
+
+  it('does not write back when the device holds nothing the account lacks', async () => {
+    mem.set('workstep-v1', JSON.stringify(stateOf('Me', ['s1'], 500))); mem.set('workstep-owner', 'U')
+    const { store, puts } = await boot(stateOf('Me', ['s1'], 1000))
+    signIn('U')
+    await vi.waitFor(() => expect(store.getState().updatedAt).toBe(1000))
+    await new Promise(r => setTimeout(r, 50))
+    expect(puts.length).toBe(0)
+  })
+
+  it('syncs again when the device comes back online (an edit made offline is not left waiting)', async () => {
+    const target = new EventTarget()
+    vi.stubGlobal('window', target)
+    mem.set('workstep-owner', 'U')
+    const { store, puts } = await boot(stateOf('Me', ['s1'], 1000))
+    signIn('U')
+    await vi.waitFor(() => expect(store.getState().profile?.name).toBe('Me'))
+    const edited: AppState = { ...store.getState(), profile: { ...store.getState().profile!, daysPerWeek: 6 }, updatedAt: 3000 }
+    store.applyRemote(edited) // an offline edit whose push failed: on the device, newer than the server
+    target.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(puts.some(p => p.profile?.daysPerWeek === 6)).toBe(true))
+    vi.unstubAllGlobals()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) })
+  })
+
   it('remembers the session end, keeps it when the server is unreachable, and forgets it on sign-out (A9)', async () => {
     await boot(null)
     signIn('U', new Date(NOW + 5000))

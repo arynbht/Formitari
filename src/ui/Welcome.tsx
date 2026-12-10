@@ -8,8 +8,11 @@ import { setupPhoto } from './media'
 import './onboarding.css'
 import './welcome.css'
 
+/** What is on this phone: nothing, data no account has claimed yet, or data that belongs to an account. */
+export type LocalData = 'none' | 'unowned' | 'owned'
+
 /** The first screen when signed out: a landing page, then its own page for signing in or creating an account. */
-export function Welcome({ offline, hasProfile }: { offline: boolean; hasProfile: boolean }) {
+export function Welcome({ offline, local }: { offline: boolean; local: LocalData }) {
   const [page, setPage] = useState<Mode | null>(null)
   const note = offline && <Notice tone="warn"><span>You’re offline. Connect to the internet to sign in.</span></Notice>
 
@@ -39,9 +42,11 @@ export function Welcome({ offline, hasProfile }: { offline: boolean; hasProfile:
         <button className="btn quiet welcome-back" onClick={() => setPage(null)}><ChevronLeft size={20} aria-hidden="true" /> Back</button>
         <div className="stack-sm ob-title">
           <h1>{up ? 'Create account' : 'Sign in'}</h1>
-          <p>{up
-            ? hasProfile ? 'The workouts already on this phone move into your new account.' : 'Then answer four short questions to set up your plan.'
-            : 'Your plan and history load onto this phone.'}</p>
+          <p>{!up ? 'Your plan and history load onto this phone.'
+            // A new account is never the owner of owned data, so sign-up clears it (sync.ts); only unowned data moves.
+            : local === 'unowned' ? 'The workouts already on this phone move into your new account.'
+            : local === 'owned' ? 'This phone has another account’s workouts. Creating an account clears them from this phone. Anything that account already synced stays with it.'
+            : 'Then answer four short questions to set up your plan.'}</p>
         </div>
       </div>
       <div className="stack">
