@@ -13,7 +13,7 @@ import { Chip, Notice, ScreenHeader } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import './plan.css'
 
-const MUSCLES: Muscle[] = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core']
+const MUSCLES: Muscle[] = ['Chest', 'Back', 'Traps', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves', 'Core']
 const STYLES: SplitStyle[] = ['auto', 'full-body', 'upper-lower', 'ppl', 'special']
 
 /** Short day labels; every split name gets its own so no two cells in a week read alike. */
