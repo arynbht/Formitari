@@ -1,4 +1,4 @@
-import type { Muscle, Pattern, Profile } from '../types'
+import type { Muscle, Pattern, Profile, SplitStyle } from '../types'
 
 export type Role = 'lead' | 'compound' | 'isolation' | 'core'
 
@@ -126,8 +126,17 @@ export const SPLITS: Record<number, DayDef[]> = {
   6: [PUSH_A, PULL_A, LEGS_A, PUSH_B, PULL_B, LEGS_B],
 }
 
-export const slotsFor = (p: Pick<Profile, 'daysPerWeek'>): DayDef[] => SPLITS[p.daysPerWeek]
-export const slotAt = (p: Pick<Profile, 'daysPerWeek'>, seq: number): DayDef => {
+/** Chosen splits rotate on their own; the days per week only set how fast the rotation moves. */
+const STYLED: Record<Exclude<SplitStyle, 'auto'>, DayDef[]> = {
+  'full-body': [FULL_A, FULL_B],
+  'upper-lower': [UPPER_A, LOWER_A, UPPER_B, LOWER_B],
+  ppl: [PUSH_A, PULL_A, LEGS_A, PUSH_B, PULL_B, LEGS_B],
+}
+export const SPLIT_LABEL: Record<SplitStyle, string> = { auto: 'Auto', 'full-body': 'Full body', 'upper-lower': 'Upper / Lower', ppl: 'Push / Pull / Legs' }
+
+type SplitPick = Pick<Profile, 'daysPerWeek'> & Partial<Pick<Profile, 'split'>>
+export const slotsFor = (p: SplitPick): DayDef[] => (!p.split || p.split === 'auto' ? SPLITS[p.daysPerWeek] : STYLED[p.split])
+export const slotAt = (p: SplitPick, seq: number): DayDef => {
   const s = slotsFor(p); return s[((seq % s.length) + s.length) % s.length]
 }
 
