@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { CalendarPlus, ChevronDown, Download, FileUp, Upload } from 'lucide-react'
 import type { Profile } from '../types'
-import { useAccount } from '../lib/auth'
+import { authClient, useAccount } from '../lib/auth'
 import { trainingCalendar } from '../lib/ics'
 import { importCsv } from '../lib/importCsv'
 import { actions } from '../lib/store'
@@ -39,6 +39,7 @@ export function Settings({ profile }: { profile: Profile }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const sync = useSyncStatus()
   const { user } = useAccount()
+  const syncLine = sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'
   const fold = (id: string) => ({ id, open: !!open[id], onToggle: () => setOpen(o => ({ ...o, [id]: !o[id] })) })
 
   const exportData = () => {
@@ -96,15 +97,23 @@ export function Settings({ profile }: { profile: Profile }) {
           <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
         </Fold>
         <Fold {...fold('account')} title="Account" summary={user ? user.email : 'Optional'}>
-          <p className="muted small">WorkStep works fully without one.</p>
+          <p className="muted small">WorkStep works fully without one. Signed in, your workouts sync to the account on every device.</p>
           <Account />
+          {user && (
+            <div className="stack-sm" id="account-sync">
+              <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}><span role="status">{syncLine}</span></Notice>
+              {sync.phase === 'error' && sync.message === 'Sign in again to keep syncing.'
+                ? <button className="btn primary" onClick={async () => { try { await authClient.signOut() } catch { /* session already gone */ } }}>Sign in again</button>
+                : <button className="btn" onClick={() => syncNow()} disabled={sync.phase === 'syncing'}>Sync now</button>}
+            </div>
+          )}
         </Fold>
-        <Fold {...fold('sync')} title="Cloud sync" summary={syncSummary}>
+        {!user && <Fold {...fold('sync')} title="Cloud sync" summary={syncSummary}>
           <p className="muted small">Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p>
           {hasSyncKey() ? (
             <div className="stack-sm">
               <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}>
-                <span>{sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'}</span>
+                <span>{syncLine}</span>
               </Notice>
               <div className="row"><button className="btn grow" onClick={() => syncNow()}>Sync now</button><button className="btn quiet grow" onClick={() => disconnect()}>Disconnect</button></div>
             </div>
@@ -117,7 +126,7 @@ export function Settings({ profile }: { profile: Profile }) {
               <span className="muted xs">On a new device, enter the same key to pull your data down. The newest copy wins.</span>
             </div>
           )}
-        </Fold>
+        </Fold>}
         <Fold {...fold('data')} title="Your data" summary="Backup, restore, import">
           <p className="muted small">Everything lives on this device unless you turn on sync. CSV import reads set-per-row exports (date, exercise, weight, reps) from apps like Strong or Hevy.</p>
           {msg && <Notice tone={msg.tone}><span>{msg.text}</span></Notice>}
