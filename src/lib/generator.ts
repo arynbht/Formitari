@@ -74,7 +74,7 @@ function score(ex: Exercise, spec: SlotSpec, ctx: {
   }
   if (ctx.usedPatterns.has(ex.pattern) && !spec.repeatPattern) s -= 16
   if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
-  if (p.experience === 'Beginner' && (ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'nordic-curl' || ex.id === 'deadlift')) s -= 28
+  if (p.experience === 'Beginner' && (ex.level === 3 || ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'deadlift')) s -= 28
   if (spec.lead) s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
   if (ctx.siblingFams.has(famKey(ex))) s -= SIBLING_FAMILY
   if (!spec.stable) s += deficit(ex.muscle, ctx.vol, p.experience) * 8

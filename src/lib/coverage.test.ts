@@ -5,6 +5,9 @@ import { ROWS_DB } from '../data/exercises-db'
 import { canPerform, capabilities } from './kit'
 import { generateWorkout } from './generator'
 import { SPLITS, slotsFor, type DayDef } from './plan'
+import { GENTLE_DAYS } from './plan'
+import type { Pattern, Setup, WorkoutRecord } from '../types'
+import { ROWS_BW } from '../data/exercises-bw'
 
 const base: Profile = {
   name: 'T', goal: 'Build Muscle', experience: 'Intermediate', daysPerWeek: 4, sessionMinutes: 60, unit: 'kg', bodyweightKg: 80,
@@ -107,5 +110,184 @@ describe('dumbbell catalog rows (T-0042)', () => {
         expect(members.some(e => e.equipment !== 'Dumbbell'), `${id}: family ${extra!.family}`).toBe(true)
       }
     }
+  })
+})
+
+// ---- T-0043: bodyweight library ----
+
+/** K1 = nothing (the Bodyweight setup); K2 = a pull-up bar only. */
+const BW_KITS: [string, Support[]][] = [['nothing (K1)', []], ['a pull-up bar (K2)', ['Pull-up bar']]]
+const bwOptions = (spec: DayDef['specs'][number], support: Support[]) => {
+  const caps = capabilities({ ...base, equipment: [], support })
+  return EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) &&
+    (!spec.only || spec.only.includes(e.id)) && canPerform(e, caps))
+}
+const verticalPullOnly = (spec: DayDef['specs'][number]) => spec.patterns.every(p => p === 'vertical_pull')
+const CONFIGS: Pick<Profile, 'daysPerWeek' | 'split'>[] = [
+  ...([2, 3, 4, 5, 6] as const).map(daysPerWeek => ({ daysPerWeek, split: 'auto' as const })),
+  ...STYLES.map(split => ({ daysPerWeek: 4 as const, split })),
+]
+/** `n` finished sessions of one day, so the generator reaches later blocks (main lifts change every 4 sessions). */
+const doneSessions = (name: string, n: number): WorkoutRecord[] => Array.from({ length: n }, (_, i) => ({
+  id: `h${i}`, date: '2026-01-10', slotSeq: i, name, status: 'completed' as const, setup: 'home' as const, minutes: 60,
+  deload: false, exercises: [], startedAt: 0,
+}))
+
+describe('bodyweight coverage (T-0043)', () => {
+  it('A1: with a pull-up bar every required slot has an option; with nothing, every one but the vertical pull', () => {
+    const missing: string[] = []
+    // Foundation days pick from hand-written lists in plan.ts; their press is an open question in the card
+    const days = allDays().filter(d => !GENTLE_DAYS.has(d.name))
+    expect(days.length).toBeGreaterThanOrEqual(12)
+    for (const [kit, support] of BW_KITS) for (const day of days) for (const spec of day.specs.filter(s => s.required)) {
+      const opts = bwOptions(spec, support)
+      if (!opts.length) missing.push(`${day.name} / ${spec.key} with ${kit}`)
+      else if (spec.lead && !opts.some(e => e.compound)) missing.push(`${day.name} / ${spec.key} lead with ${kit}: no compound`)
+      // the one allowed gap: no bodyweight move without gear is an honest vertical pull
+      if (!support.length && verticalPullOnly(spec)) expect(opts, `${day.name} / ${spec.key}`).toEqual([])
+    }
+    const allowed = (m: string) => m.includes('with nothing (K1)') && m.includes('/ vertical-pull ')
+    expect(missing.filter(m => !allowed(m))).toEqual([])
+  })
+  it.todo('A1: Foundation B press with no gear or a bar only (waiting on the owner, see the card Questions)')
+
+  it('A2: with nothing, a day missing its vertical pull is Limited, names a pull-up bar and still has a pull', () => {
+    const pulls = new Set<Pattern>(['horizontal_pull', 'vertical_pull'])
+    let checked = 0
+    for (const c of CONFIGS.filter(c => c.split !== 'special')) {
+      const profile: Profile = { ...base, ...c }
+      for (let seq = 0; seq < slotsFor(profile).length; seq++) {
+        const day = slotsFor(profile)[seq]
+        if (!day.specs.some(s => s.required && verticalPullOnly(s))) continue
+        checked++
+        const g = generateWorkout({ profile, history: [], seq, setup: 'bodyweight', today: TODAY })
+        expect(g.feasibility.status, day.name).toBe('limited')
+        expect(g.feasibility.reason, day.name).toBe('Missing a vertical pull.')
+        expect(g.feasibility.alternatives, day.name).toContain('Add pull-up bar')
+        expect(g.exercises.some(e => pulls.has(BY_ID[e.exerciseId].pattern)), day.name).toBe(true)
+        // with a bar the same day fills its vertical pull
+        const k2 = generateWorkout({ profile: { ...profile, equipment: [], support: ['Pull-up bar'] }, history: [], seq, today: TODAY })
+        expect(k2.feasibility.reason, `${day.name} with a bar`).not.toContain('vertical pull')
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(5)
+  })
+})
+
+describe('bodyweight catalog rows (T-0043)', () => {
+  /** The moves the card names, by id. */
+  const NAMED: Record<string, string> = {
+    'wall push-up': 'wall-push-up', 'knee push-up': 'knee-push-up', 'decline push-up': 'decline-push-up',
+    'archer push-up': 'archer-push-up', 'pseudo-planche push-up': 'pseudo-planche-push-up',
+    'elevated pike push-up': 'elevated-pike-push-up', 'wall handstand push-up negative': 'wall-handstand-push-up-negative',
+    'scapular pull-up': 'scapular-pull-up', 'pull-up negative': 'pull-up-negative', 'chin-up negative': 'chin-up-negative',
+    'under-table row': 'under-table-row', 'isometric towel curl': 'isometric-towel-curl',
+    'box dip': 'box-dip', 'feet-elevated bench dip': 'feet-elevated-bench-dip',
+    'split squat': 'split-squat', 'Bulgarian split squat': 'bodyweight-bulgarian-split-squat', 'shrimp squat': 'shrimp-squat',
+    'skater squat': 'skater-squat', 'box pistol': 'box-pistol-squat', pistol: 'pistol-squat',
+    'bodyweight good morning': 'bodyweight-good-morning', 'single-leg RDL': 'bodyweight-single-leg-rdl',
+    'sliding leg curl': 'sliding-leg-curl', 'hamstring walkout': 'hamstring-walkout', 'single-leg hip thrust': 'single-leg-hip-thrust',
+    'frog pump': 'frog-pump', 'prone back extension': 'prone-back-extension', 'single-leg calf raise': 'single-leg-deficit-calf-raise',
+    'side plank': 'side-plank', 'hollow hold': 'hollow-hold', 'bird dog': 'bird-dog', 'lying leg raise': 'lying-leg-raise',
+    'reverse crunch': 'reverse-crunch', 'V-up': 'v-up', 'bicycle crunch': 'bicycle-crunch', 'L-sit (dip bars)': 'l-sit',
+  }
+
+  it('A3: at least 35 new bodyweight rows, covering every named move', () => {
+    expect(ROWS_BW.filter(r => r[4] === 'W').length).toBeGreaterThanOrEqual(35)
+    const fresh = new Set(ROWS_BW.map(r => r[0]))
+    for (const [move, id] of Object.entries(NAMED)) {
+      expect(BY_ID[id], move).toBeDefined()
+      expect(fresh.has(id), `${move} is a new row`).toBe(true)
+      expect(BY_ID[id].equipment, move).toBe('Bodyweight')
+    }
+    // a towel, a table or a wall counts as no gear
+    for (const id of ['wall-push-up', 'under-table-row', 'isometric-towel-curl', 'sliding-leg-curl', 'wall-handstand-push-up-negative'])
+      expect(BY_ID[id].needs, id).toEqual([])
+    expect(BY_ID['l-sit'].needs).toEqual(['dip bars'])
+  })
+  it.todo('A3: wall sit, sissy squat and reverse Nordic (waiting on the owner, see the card Questions)')
+
+  /** Each ladder: name, family, pattern, and its steps from easiest to hardest. */
+  const LADDERS: [string, string, Pattern, string[]][] = [
+    ['push-up', 'pushup', 'horizontal_push', ['wall-push-up', 'knee-push-up', 'incline-push-up', 'push-up', 'decline-push-up', 'archer-push-up', 'pseudo-planche-push-up']],
+    ['pike/handstand', 'pike', 'vertical_push', ['pike-push-up', 'elevated-pike-push-up', 'wall-handstand-push-up-negative', 'wall-handstand-push-up']],
+    ['pull-up', 'pullup', 'vertical_pull', ['scapular-pull-up', 'chin-up-negative', 'pull-up-negative', 'pull-up']],
+    ['single-leg squat', 'sl-squat', 'lunge', ['skater-squat', 'box-pistol-squat', 'shrimp-squat', 'pistol-squat']],
+    ['hamstring curl', 'nordic', 'knee_flexion', ['hamstring-walkout', 'sliding-leg-curl', 'single-leg-sliding-leg-curl', 'nordic-curl']],
+    ['hip hinge', 'bw-hinge', 'hinge', ['bodyweight-good-morning', 'kickstand-rdl', 'bodyweight-single-leg-rdl']],
+  ]
+
+  it('A4: six ladders, each a family of 3 or more bodyweight steps in strictly rising famRatio', () => {
+    for (const [name, family, pattern, steps] of LADDERS) {
+      expect(steps.length, name).toBeGreaterThanOrEqual(3)
+      for (const id of steps) expect(BY_ID[id], `${name}: ${id}`).toMatchObject({ family, pattern, equipment: 'Bodyweight' })
+      const ratios = steps.map(id => BY_ID[id].famRatio)
+      for (let i = 1; i < ratios.length; i++) expect(ratios[i], `${name}: ${steps[i]} after ${steps[i - 1]}`).toBeGreaterThan(ratios[i - 1])
+      // the family itself, ordered by famRatio, is the ladder: bodyweight only, at least 3 distinct steps
+      const members = EXERCISES.filter(e => e.family === family && e.pattern === pattern)
+      expect(members.every(e => e.equipment === 'Bodyweight'), name).toBe(true)
+      expect(new Set(members.map(e => e.famRatio)).size, name).toBeGreaterThanOrEqual(3)
+    }
+    for (const id of ['archer-push-up', 'pseudo-planche-push-up', 'wall-handstand-push-up-negative', 'wall-handstand-push-up', 'pistol-squat', 'nordic-curl'])
+      expect(BY_ID[id].level, id).toBe(3)
+    for (const r of ROWS_BW) expect(r[10]?.level, r[0]).toBeDefined()
+  })
+})
+
+describe('Beginners and level 3 (T-0043)', () => {
+  const GYM: Partial<Profile> = { equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell'], support: ['Bench', 'Rack', 'Pull-up bar', 'Dip bars', 'Box'] }
+  const KITS_A5: [string, Setup, Partial<Profile>][] = [
+    ['nothing', 'bodyweight', {}],
+    ['a pull-up bar', 'home', { equipment: [], support: ['Pull-up bar'] }],
+    ['bodyweight supports', 'home', { equipment: [], support: ['Pull-up bar', 'Dip bars', 'Box', 'Bench'] }],
+    ['hotel', 'hotel', {}],
+    ['full gym', 'home', GYM],
+  ]
+  const sweep = (experience: Experience, kit: Partial<Profile>, setup: Setup, visit: (g: ReturnType<typeof generateWorkout>) => void) => {
+    for (const c of CONFIGS) {
+      const profile: Profile = { ...base, ...kit, ...c, experience }
+      const days = slotsFor(profile)
+      for (let seq = 0; seq < days.length; seq++) for (const sessions of [0, 4, 8, 12])
+        visit(generateWorkout({ profile, history: doneSessions(days[seq].name, sessions), seq, setup, today: TODAY }))
+    }
+  }
+
+  it('A5: a Beginner never leads with a level 3 exercise, on any kit', () => {
+    const bad: string[] = []
+    for (const [kit, setup, gear] of KITS_A5) sweep('Beginner', gear, setup, g => {
+      for (const e of g.exercises.filter(x => x.role === 'lead'))
+        if (BY_ID[e.exerciseId].level === 3) bad.push(`${g.day.name} with ${kit}: ${e.exerciseId}`)
+    })
+    expect(bad).toEqual([])
+  })
+
+  it('A5: the level 3 penalty decides a close call: with only niche push-ups left, an Intermediate may lead with an archer, a Beginner never', () => {
+    const exclusions = ['push-up', 'knee-push-up', 'incline-push-up', 'decline-push-up']
+    const leads = { Beginner: new Set<string>(), Intermediate: new Set<string>() }
+    for (const experience of ['Beginner', 'Intermediate'] as const) sweep(experience, { exclusions }, 'bodyweight', g => {
+      for (const e of g.exercises.filter(x => x.role === 'lead')) leads[experience].add(e.exerciseId)
+    })
+    expect([...leads.Beginner].filter(id => BY_ID[id].level === 3)).toEqual([])
+    expect([...leads.Intermediate].some(id => BY_ID[id].level === 3)).toBe(true)
+  })
+
+  it('A5: the beginner penalty still applies to Nordic curls with no gear', () => {
+    const exclusions = ['hamstring-walkout', 'sliding-leg-curl']
+    const seen = { Beginner: 0, Intermediate: 0 }
+    for (const experience of ['Beginner', 'Intermediate'] as const) sweep(experience, { exclusions }, 'bodyweight', g => {
+      seen[experience] += g.exercises.filter(e => e.exerciseId === 'nordic-curl').length
+    })
+    expect(seen.Beginner).toBe(0)
+    expect(seen.Intermediate).toBeGreaterThan(0)
+  })
+
+  it('A5: the beginner penalty still keeps pull-ups, dips, Nordic curls and deadlifts out when a gym offers another option', () => {
+    const penalised = (id: string) => ['pullup', 'dip'].includes(BY_ID[id].family) || id === 'nordic-curl' || id === 'deadlift'
+    const seen = { Beginner: new Set<string>(), Intermediate: new Set<string>() }
+    for (const experience of ['Beginner', 'Intermediate'] as const) sweep(experience, GYM, 'home', g => {
+      for (const e of g.exercises) if (penalised(e.exerciseId)) seen[experience].add(e.exerciseId)
+    })
+    expect([...seen.Beginner]).toEqual([])
+    expect(seen.Intermediate.size).toBeGreaterThan(0)
   })
 })
