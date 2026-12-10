@@ -1,38 +1,36 @@
-/* Body screen. Classes are body- namespaced; styles.css loads after this file. */
-.body-card .body-weigh { display: grid; gap: var(--s3); }
+/* Body screen. */
+.body-card .body-weigh { display: grid; gap: var(--s3); container-type: inline-size; }
 .body-card .body-weigh-label { color: var(--muted); font-size: var(--t-sm); font-weight: 600; }
 .body-card .body-adj { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: var(--s2); }
-.body-card .body-step { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
-.body-card .body-step:active { transform: scale(0.94); }
-.body-card .body-val { display: flex; align-items: baseline; justify-content: center; gap: var(--s1); min-width: 0; }
-.body-card .body-val input.body-num { width: 5.5ch; flex: 0 1 auto; min-width: 0; min-height: 56px; text-align: right; background: transparent; border-color: transparent; padding: 0; font-size: 2rem; font-weight: 680; line-height: 1.05; letter-spacing: -0.02em; }
-.body-card .body-val input.body-num:focus-visible { background: var(--surface); border-color: var(--accent); }
-.body-card .body-unit { flex: none; color: var(--ink); font-size: var(--t-sm); font-weight: 560; min-width: 2.4ch; }
-.body-card .btn.body-log { width: 100%; min-height: 56px; }
+.body-card .body-step { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-ctl); border: 0; background: var(--field); color: var(--ink); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.body-card .body-step:active { transform: scale(0.92); }
+.body-card .body-val { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; }
+.body-card .body-val input.body-num { width: 5.5ch; flex: 0 1 auto; min-width: 0; min-height: 60px; text-align: right; background: transparent; border-color: transparent; padding: 0; font-size: 2.75rem; font-weight: 740; line-height: 1; letter-spacing: -0.035em; }
+.body-card .body-val input.body-num:focus-visible { background: var(--field); }
+.body-card .body-unit { flex: none; color: var(--muted); font-size: var(--t-sm); font-weight: 600; min-width: 2.4ch; }
+.body-card .btn.body-log { width: 100%; min-height: 56px; border-radius: var(--r-ctl); }
 
 .body-card .body-row { min-height: 48px; padding: 2px 0; }
 .body-card .body-list .icon-btn { width: 44px; height: 44px; }
 
-.body-form .body-group { display: grid; gap: var(--s3); padding: var(--s4); background: var(--sunk); border-radius: var(--r-card); }
-.body-form .body-group h3 { font-size: var(--t-md); font-weight: 650; }
-.body-form .body-group .seg { background: var(--surface); min-height: 56px; }
-.body-form .body-group .seg button { min-height: 48px; }
-.body-form .body-group select { min-height: 48px; background: var(--surface); }
-.body-form .body-group input.input { background: var(--surface); }
-.body-form .body-dock { position: sticky; bottom: calc(64px + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: var(--s2); padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-2); }
-.body-form .btn.body-start { min-height: 56px; }
+.body-form .body-group { display: grid; gap: var(--s3); padding: var(--s4); background: var(--raised); border-radius: var(--r-card); }
+.body-form .body-group h3 { font-size: var(--t-md); font-weight: 660; }
+.body-form .body-group .seg { background: var(--bg); }
+.body-form .body-group select, .body-form .body-group input.input { background: var(--bg); }
+.body-form .body-dock { position: sticky; bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: var(--s2); }
+.body-form .body-dock .notice { box-shadow: var(--elev-2); }
+.body-form .btn.body-start { min-height: 56px; border-radius: var(--r-ctl); }
 @media (min-width: 900px) { .body-form .body-dock { bottom: var(--s3); } }
 
 .body-card .body-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.body-card .body-facts > div { background: var(--sunk); border: 0; border-radius: var(--r-card); padding: var(--s3) var(--s4); }
-.body-card .body-facts dd { font-size: var(--t-3xl); line-height: 1.1; font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.body-card .body-facts > div { background: var(--raised); border-radius: var(--r-card); padding: var(--s3) var(--s4); }
+.body-card .body-facts dd { font-size: var(--t-3xl); line-height: 1.1; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .body-card .body-facts small { display: block; }
 
 @media (prefers-reduced-motion: reduce) { .body-card .body-step { transition: none; } }
 
-/* Fix round: keep the focused field clear of the sticky dock; stack the weigh-in at large text */
-.body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(64px + var(--s3) + env(safe-area-inset-bottom) + 8rem); }
+/* Keep the focused field clear of the sticky dock; stack the weigh-in at large text */
+.body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom) + 8rem); }
 @media (min-width: 900px) { .body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--s3) + 6rem); } }
 .body-form .body-dock:has(.notice.bad) { position: static; }
-.body-card .body-weigh { container-type: inline-size; }
 @container (max-width: 12rem) { .body-card .body-adj { grid-template-columns: 1fr 1fr; } .body-card .body-val { grid-column: 1 / -1; grid-row: 1; } .body-card .body-step { justify-self: center; } }

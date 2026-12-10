@@ -27,3 +27,5 @@
 
 .prog-row-text { min-width: 0; }
 .prog-tags { display: inline-flex; flex-wrap: wrap; gap: var(--s1); justify-content: flex-end; }
+.prog-map { padding: var(--s2) var(--s6); }
+.prog-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent-text); font-size: var(--t-sm); font-weight: 620; cursor: pointer; } .prog-more svg { transition: transform var(--dur-ui) var(--ease-out); } .prog-more[aria-expanded='true'] svg { transform: rotate(180deg); }

@@ -30,7 +30,7 @@ export default function App() {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main"><div className="brand">WorkStep</div>{nav}</nav>
-      <main className="main">
+      <main className="main" key={inSession ? 'session' : tab}>
         {tab === 'today' && (inSession && state.current
           ? <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
           : <Today state={state} profile={profile} />)}

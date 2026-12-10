@@ -3,6 +3,7 @@ import type { Profile } from '../types'
 import { actions } from '../lib/store'
 import { Choices, defaultProfile, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
 import './onboarding.css'
+import { onboardPhoto } from './media'
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -24,17 +25,20 @@ export function Onboarding() {
     timer.current = window.setTimeout(() => actions.saveProfile(profile), 400)
   }
   return (
-    <main className="onboard ob-page">
-      <div className="stack-sm">
-        <div className="row between">
-          <span className="ob-mark">WorkStep</span>
-          <span className="muted small ob-count">{step + 1} of {titles.length}</span>
+    <main className={`onboard ob-page${step === 0 ? ' ob-first' : ''}`}>
+      <div className={step === 0 ? 'ob-hero' : 'stack-sm'}>
+        {step === 0 && <img className="ob-hero-img" src={onboardPhoto} alt="" />}
+        <div className="stack-sm">
+          <div className="row between">
+            <span className="ob-mark">WorkStep</span>
+            <span className="small ob-count">{step + 1} of {titles.length}</span>
+          </div>
+          <div className="ob-steps" aria-hidden="true">{titles.map((_, i) => <i key={i} data-on={i <= step} />)}</div>
         </div>
-        <div className="ob-steps" aria-hidden="true">{titles.map((_, i) => <i key={i} data-on={i <= step} />)}</div>
-      </div>
-      <div className="stack-sm">
-        <h1>{step === 0 ? 'Set up WorkStep' : titles[step]}</h1>
-        {step === 0 && <p className="muted">Four short questions, then you get today’s workout with a starting weight for every lift.</p>}
+        <div className="stack-sm ob-title">
+          <h1>{step === 0 ? 'Set up WorkStep' : titles[step]}</h1>
+          {step === 0 && <p>Four short questions, then you get today’s workout with a starting weight for every lift.</p>}
+        </div>
       </div>
 
       {step === 0 && (
