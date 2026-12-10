@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Profile, WorkoutExercise } from '../types'
-import { BY_ID } from '../data/exercises'
+import { BY_ID, EXERCISES } from '../data/exercises'
 import { freeWeightOptions, isMachineLike, withLoad } from './freeweight'
 
 const gym: Profile = {
@@ -104,5 +104,40 @@ describe('free-weight alternatives', () => {
     const empty = { ...we('leg-press', 0), planned: [], performed: [] }
     const r = opts(freeWeightOptions(empty, [empty], gym, 'home'))[0]
     expect(r.load).toBeGreaterThan(0)
+  })
+})
+
+describe('conversion is never heavier than the machine or cable', () => {
+  const LB = 0.45359237
+  const lbGym: Profile = { ...gym, unit: 'lb' }
+  it('cable lateral raise 40 lb is not 55 lb per hand', () => {
+    const cable = we('cable-lateral-raise', 40 * LB)
+    for (const dumbbells of [[], [4.5, 6.8, 9, 11.3, 13.6, 18.1]]) {
+      const o = opts(freeWeightOptions(cable, [cable], { ...lbGym, dumbbells }, 'home')).find(x => x.exercise.id === 'dumbbell-lateral-raise')
+      expect(o).toBeDefined()
+      expect(o!.load / LB).toBeLessThanOrEqual(40)   // sensible ceiling: the cable load itself; actual is 35 lb on a rack
+      expect(o!.load).toBeGreaterThan(0)
+    }
+    const rack = opts(freeWeightOptions(cable, [cable], { ...lbGym, dumbbells: [] }, 'home')).find(x => x.exercise.id === 'dumbbell-lateral-raise')!
+    expect(Math.round(rack.load / LB)).toBe(35)
+  })
+  it('sweep: every machine and cable exercise, two loads, kg and lb, rack and fixed set', () => {
+    const machines = EXERCISES.filter(isMachineLike)
+    expect(machines.length).toBeGreaterThan(20)
+    let checked = 0
+    for (const m of machines) for (const kg of [20, 60]) for (const unit of ['kg', 'lb'] as const) for (const dumbbells of [[], [10, 15, 18, 22, 25]]) {
+      const cur = we(m.id, kg)
+      const r = freeWeightOptions(cur, [cur], { ...gym, unit, dumbbells }, 'home')
+      for (const o of opts(r)) {
+        checked++
+        if (o.exercise.equipment === 'Bodyweight') { expect(o.load).toBe(0); continue }
+        expect(Number.isFinite(o.load)).toBe(true)
+        expect(o.load).toBeGreaterThan(0)
+        // never above the source, except where the smallest available weight is itself heavier (flagged floored)
+        const smallest = dumbbells.length ? Math.min(...dumbbells) : 5
+        expect(o.load).toBeLessThanOrEqual(Math.max(kg, smallest))
+      }
+    }
+    expect(checked).toBeGreaterThan(50)
   })
 })
