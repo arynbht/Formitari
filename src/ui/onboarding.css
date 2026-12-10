@@ -14,7 +14,6 @@
 .ob-hero .ob-title > p { color: rgb(255 255 255 / 0.85); }
 .ob-hero .ob-count { color: rgb(255 255 255 / 0.85); }
 .ob-hero .ob-steps i { background: rgb(255 255 255 / 0.25); }
-@media (prefers-color-scheme: light) { .ob-hero::before { background: linear-gradient(180deg, rgb(8 9 11 / 0.55) 0%, rgb(8 9 11 / 0.15) 35%, rgb(8 9 11 / 0.8) 100%); } .ob-hero { margin-bottom: var(--s2); } }
 @media (min-width: 560px) { .ob-hero { margin: var(--s4) 0 0; border-radius: var(--r-hero); } }
 
 /* Segmented progress */
@@ -28,7 +27,7 @@
   margin: 0 calc(var(--s-screen) * -1); padding: var(--s3) var(--s-screen) calc(var(--s3) + env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
-.ob-dock .btn { min-height: 56px; border-radius: var(--r-pill); }
+.ob-dock .btn { min-height: 56px; border-radius: var(--r-ctl); }
 
 /* Choice tiles */
 .choice.ob-tile { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 64px; width: 100%; padding: var(--s3) var(--s4); color: var(--ink); font: inherit; }

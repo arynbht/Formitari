@@ -5,3 +5,4 @@
 .mm-body > * { fill: var(--body); }
 .mm-off { fill: var(--muscle); }
 .mm-on { fill: var(--accent); }
+.mm-thumb { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 12px; background: var(--raised); overflow: hidden; } .mm-thumb svg { width: 100%; height: 100%; display: block; padding: 4px; }

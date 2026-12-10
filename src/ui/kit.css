@@ -9,7 +9,7 @@
 .k-section-head h2 { font-size: var(--t-lg); }
 
 .k-empty { display: grid; gap: var(--s2); justify-items: start; padding: var(--s5); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-1); }
-.k-empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); margin-bottom: var(--s1); }
+.k-empty-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent-text); margin-bottom: var(--s1); }
 .k-empty p { color: var(--muted); max-width: 46ch; }
 .k-empty-action { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 
