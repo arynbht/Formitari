@@ -29,3 +29,9 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [product] The `!base.length` no-match branch in freeWeightOptions has no test now that the leg-extension case reaches no-match through the kit filter · seen on T-0042 · src/lib/freeweight.test.ts:37
 - 2026-12-10 [product] Dumbbell leg extension and lying leg curl start at 10 kg on the hotel rack (its smallest dumbbell), heavy for a beginner holding it between the feet · seen on T-0042 · src/data/exercises-db.ts:42
 - 2026-12-10 [tool] gh on AB_Rouge defaulted to the work account, which cannot see arynbht/WorkStep (switched to arynbht by the owner) · seen on T-0042 · gh pr create
+- 2026-12-10 [product] Conditioning and carry rows have ordinary primary muscles, so they show up in swap lists and the gear-limited top-up; circuits/emphasis may want to exclude them · seen on T-0041 · src/data/exercises3.ts
+- 2026-12-10 [product] Progress copy "Hard sets per muscle against your weekly target" doesn't say traps, forearms, adductors and abductors have no target · seen on T-0041 · src/ui/Progress.tsx
+- 2026-12-10 [product] The generator trims every exercise to 2 sets before it drops one, so extra ordinary slots cost the main lifts sets in short sessions (fill-ins avoid it) · seen on T-0041 · src/lib/generator.ts
+- 2026-12-10 [product] On bodyweight Pull days the traps fill-in has no option: prone Y raise shares the `ytw` family with the Y-T-W raise the rear-delt slot takes · seen on T-0041 · src/data/exercises3.ts
+- 2026-12-10 [product] Copenhagen plank has no `needs` but its cue needs a bench or chair; consider tagging it `bn` · seen on T-0041 · src/data/exercises3.ts:35
+- 2026-12-10 [tool] e2e/shots.mjs has no device-scale option and can't open the collapsed "Sets per muscle" list · seen on T-0041 · e2e/shots.mjs
