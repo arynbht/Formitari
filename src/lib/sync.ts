@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import type { AppState } from '../types'
-import { authClient } from './auth'
+import { authClient, expiryOf, forgetExpiry, localOwner, ownsLocal, rememberExpiry, setLocalOwner, unreachable } from './auth'
 import { mergeStates } from './merge'
-import { applyRemote, getState, subscribe } from './store'
+import { actions, applyRemote, getState, subscribe } from './store'
 
 const KEY = 'workstep-sync-key'
 export type SyncStatus = { phase: 'off' | 'syncing' | 'synced' | 'error'; message?: string; at?: number }
@@ -12,6 +12,13 @@ const listeners = new Set<() => void>()
 const setStatus = (s: SyncStatus) => { status = s; listeners.forEach(l => l()) }
 export const useSyncStatus = () => useSyncExternalStore(cb => { listeners.add(cb); return () => { listeners.delete(cb) } }, () => status)
 export const hasSyncKey = () => !!localStorage.getItem(KEY)
+
+/** The first pull after sign-in, for the account it ran for. Until it ends, a device with no profile can't tell setup from Today. */
+export type Pull = 'pending' | 'ok' | 'failed'
+let pull: { id: string | null; phase: Pull } = { id: null, phase: 'pending' }
+const pullListeners = new Set<() => void>()
+const setPull = (p: typeof pull) => { pull = p; pullListeners.forEach(l => l()) }
+export const usePull = () => useSyncExternalStore(cb => { pullListeners.add(cb); return () => { pullListeners.delete(cb) } }, () => pull)
 
 /** True while a Better Auth session is present. A signed-in account wins over a sync key. */
 let account = false
@@ -75,6 +82,13 @@ export async function connect(key: string): Promise<void> {
   await syncNow()
   if (status.phase === 'error') localStorage.removeItem(KEY)
 }
+/** Runs the account pull and records how it ended. Also the "Try again" on the loading screen. */
+export async function pullAccount(id: string) {
+  setPull({ id, phase: 'pending' })
+  await syncNow()
+  if (account && authClient.$store.atoms.session.get()?.data?.user?.id === id) setPull({ id, phase: status.phase === 'error' ? 'failed' : 'ok' })
+}
+
 export function disconnect() { localStorage.removeItem(KEY); clearTimeout(timer); setStatus({ phase: 'off' }) }
 
 /** Call once at startup: pulls the cloud copy, then pushes local changes shortly after each edit. */
@@ -92,13 +106,22 @@ export function startSync() {
   })
   // Follow the account: sign-in pulls and merges (or fills an empty row); sign-out falls back to the sync key, if any.
   let who: string | null = null, seen = false
-  authClient.$store.atoms.session.subscribe((v: { data?: { user?: { id?: string } } | null; isPending?: boolean }) => {
+  authClient.$store.atoms.session.subscribe((v: { data?: { user?: { id?: string }; session?: { expiresAt?: unknown } } | null; error?: unknown; isPending?: boolean }) => {
     if (v.isPending) return
     const id = v.data?.user?.id ?? null
+    const at = expiryOf(v.data?.session?.expiresAt)
+    if (id && at !== null) rememberExpiry(at)
+    else if (!id && !unreachable(v.error)) forgetExpiry() // signed out or expired; offline keeps the remembered end
     if (seen && id === who) return
     seen = true; who = id; account = !!id
     clearTimeout(timer)
-    if (active()) void syncNow(); else setStatus({ phase: 'off' })
+    if (id) {
+      // Another account's data never merges into this one: clear the device first (reset drops an open workout,
+      // then applyRemote drops reset's fresh timestamp so the account's copy wins the merge).
+      if (!ownsLocal(localOwner(), id)) { actions.reset(); applyRemote({ profile: null, history: [], current: null, cursor: 0 }) }
+      setLocalOwner(id)
+      void pullAccount(id)
+    } else if (active()) void syncNow(); else setStatus({ phase: 'off' })
   })
   // If the session check hangs, a stored key still syncs (key path, no cookies) after 3 seconds.
   setTimeout(() => { if (!seen && hasSyncKey()) void syncNow() }, 3000)
