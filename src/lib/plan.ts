@@ -169,6 +169,8 @@ const STYLED: Record<Exclude<SplitStyle, 'auto'>, DayDef[]> = {
   special: [FOUNDATION_A, FOUNDATION_B],
 }
 export const SPLIT_LABEL: Record<SplitStyle, string> = { auto: 'Auto', 'full-body': 'Full body', 'upper-lower': 'Upper / Lower', ppl: 'Push / Pull / Legs', special: 'Special Circumstance' }
+/** Day names of the Special Circumstance program (gentle days). */
+export const GENTLE_DAYS = new Set(STYLED.special.map(d => d.name))
 /** Splits that need a code on an account: split -> program id the server unlocks. */
 export const LOCKED: Partial<Record<SplitStyle, string>> = { special: 'special' }
 

@@ -112,6 +112,9 @@ export interface WorkoutRecord {
 
 export interface BodyEntry { date: string; kg: number; waistCm?: number }
 
+/** Cardio done outside the app's workouts (a walk, a ride), counted toward the weekly movement total. */
+export interface MoveEntry { id: string; date: string; minutes: number }
+
 export interface WeightPlan {
   sex: 'female' | 'male'
   age: number
@@ -132,5 +135,6 @@ export interface AppState {
   bodyLog?: BodyEntry[]         // newest first
   weightPlan?: WeightPlan | null
   updatedAt?: number            // last local change, used by cloud sync (last write wins)
+  moves?: MoveEntry[]           // newest first
   unlocks?: string[]            // programs unlocked with a code on an account (kept on this device once seen)
 }

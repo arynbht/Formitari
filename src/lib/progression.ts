@@ -5,6 +5,8 @@ import { doneSets, familyTransfer, lastSessionOf, medianGap, recentSessionsOf } 
 import { daysBetween, displayWeight } from './units'
 
 export interface PrescribeCtx {
+  /** a gentle (Special Circumstance) day: first-time estimates start lighter */
+  gentle?: boolean
   profile: Profile
   history: WorkoutRecord[]
   setup: Setup
@@ -47,7 +49,10 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
     if (fam) return mk(roundLoad(weightForReps(fam.e1rm, min + 2) * 0.95, ex, p), min + 2, 'transfer',
       `Estimated from your ${fam.from.name} (same movement family). Adjust on your first set.`)
     const reps = Math.min(max, min + 2)
-    const w = startingEstimate(ex, p, reps)
+    // Gentle programs start a quarter lighter: bodyweight overstates strength at a higher body weight,
+    // and a first session that feels doable matters more than one that is exact.
+    const est = startingEstimate(ex, p, reps)
+    const w = ctx.gentle && est > 0 ? roundLoad(est * 0.75, ex, p) : est
     if (w > 0) return mk(w, reps, 'estimate',
       `First time: a light starting estimate of ${fmt(w, p)} from your bodyweight and experience. Change it on set one.`)
     return mk(0, reps, 'first-time', ex.hold ? 'Hold for as long as you can with good form.' : 'First time: start with bodyweight and aim for the target reps.')
