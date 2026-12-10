@@ -40,3 +40,12 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [product] Ladder order is debatable in two places: knee push-up (0.5) sits below incline push-up (0.6), and skater squat (0.6) below box pistol (0.75) · seen on T-0043 · src/data/exercises-bw.ts
 - 2026-12-10 [product] With any loaded gear, the -60 makes new ladder rows lose to older harder bodyweight rows too: kettlebell-only Beginners get Nordic curls (54/648) instead of walkouts or sliding curls; T-0044 should let ladder steps through on light kits · seen on T-0043 · src/lib/generator.ts:80
 - 2026-12-10 [product] Scapular pull-up (level 1, the ladder entry) gets the Beginner pull-up-family penalty like the full pull-up · seen on T-0043 · src/lib/generator.ts:79
+- 2026-12-10 [product] demo.ts builds the demo session without warm-up, finisher or cool-down, so ?demo=session and shots.mjs never show them · seen on T-0045 · src/lib/demo.ts
+- 2026-12-10 [product] Cool-down and finisher are picked before time-trimming, so a stretch can target a muscle whose exercise was dropped · seen on T-0045 · src/lib/generator.ts
+- 2026-12-10 [product] Per-side cool-downs add ~30% cool-down time (~1% fewer lifting sets); 30-min gentle Foundation days already overrun and now by up to 176 s · seen on T-0045 · src/lib/extras.ts
+- 2026-12-10 [product] Warm-up drill sets repeat exactly in ~14% of consecutive same-day sessions (no variety rule for warm-ups) · seen on T-0045 · src/lib/mobility.ts
+- 2026-12-10 [product] Figure-four stretches list Abductors where the target is mainly glutes and hip rotators · seen on T-0045 · src/data/stretches.ts
+- 2026-12-10 [tool] Vite's command lock is per project and worktrees share node_modules, so a second dev server refuses to start; --bypass-lock works around it · seen on T-0045 · npx vite
+- 2026-12-10 [tool] After an edit Vite serves modules at a new ?t= URL, so a page-side import() loads a second store · seen on T-0045 · e2e scripts
+- 2026-12-10 [tool] e2e/run.mjs cannot run locally without TURSO_DATABASE_URL (no .env.local), so reviewers reproduce its steps from ?demo · seen on T-0045 · e2e/run.mjs
+- 2026-12-10 [tool] Reviewer agents left dev servers running (ports 5247, 5263); the session had to stop them · seen on T-0045 · reviewer agent
