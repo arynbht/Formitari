@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
+import { useAccount } from './lib/auth'
 import { useAppState } from './lib/store'
+import { refreshUnlocks } from './lib/unlocks'
 import { Body } from './ui/Body'
 import { Onboarding } from './ui/Onboarding'
 import { Plan } from './ui/Plan'
@@ -18,6 +20,9 @@ const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
 export default function App() {
   const state = useAppState()
   const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV ? (location.hash.slice(1) as Tab | '') : '') || 'today')
+  const { user } = useAccount()
+  // Any device that signs in picks up the programs unlocked on the account.
+  useEffect(() => { if (user?.id) refreshUnlocks() }, [user?.id])
   const profile = state.profile
   if (!profile) return <Onboarding />
 

@@ -65,6 +65,12 @@ export const actions = {
     set({ ...state, todayMinutes: { date: todayISO(), minutes, setup } })
   },
   skipDay() { set({ ...state, cursor: state.cursor + 1 }) },
+  /** Adds programs unlocked on the account; never removes any. */
+  addUnlocks(ids: string[]) {
+    const have = new Set(state.unlocks ?? [])
+    const fresh = ids.filter(id => !have.has(id))
+    if (fresh.length) set({ ...state, unlocks: [...have, ...fresh] })
+  },
 
   start(g: Generated, setup: Setup, minutes: number) {
     if (!state.profile || state.current) return
