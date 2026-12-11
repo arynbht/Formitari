@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import type { Profile } from '../types'
 import { actions } from '../lib/store'
-import { Choices, defaultProfile, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
+import { Choices, defaultProfile, EXPERIENCE, Gear, GOALS, Schedule, TightSpots, TrainingStyle, UnitAndBody } from './ProfileFields'
 import './onboarding.css'
 import { onboardPhoto } from './media'
 
@@ -14,8 +15,10 @@ export function Onboarding() {
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   const set = (patch: Partial<Profile>) => setP(prev => ({ ...prev, ...patch }))
-  const last = 3
   const titles = ['About you', 'Experience', 'Schedule', 'Where you train']
+  // Two optional steps follow, reached from the last one; the plan builds without them
+  const steps = [...titles, 'Training style', 'Tight spots']
+  const last = step === titles.length - 1 || step === steps.length - 1
   const build = () => {
     if (building) return
     const profile = { ...p, name: p.name.trim() || 'Athlete' }
@@ -31,13 +34,15 @@ export function Onboarding() {
         <div className="stack-sm">
           <div className="row between">
             <span className="ob-mark">WorkStep</span>
-            <span className="small ob-count">{step + 1} of {titles.length}</span>
+            <span className="small ob-count">{step < titles.length ? `${step + 1} of ${titles.length}` : 'Optional'}</span>
           </div>
           <div className="ob-steps" aria-hidden="true">{titles.map((_, i) => <i key={i} data-on={i <= step} />)}</div>
         </div>
         <div className="stack-sm ob-title">
-          <h1>{step === 0 ? 'Set up WorkStep' : titles[step]}</h1>
+          <h1>{step === 0 ? 'Set up WorkStep' : steps[step]}</h1>
           {step === 0 && <p>Four short questions, then you get today’s workout with a starting weight for every lift.</p>}
+          {step === 4 && <p>Which kind of equipment should come first when there’s a choice?</p>}
+          {step === 5 && <p>Areas that feel stiff, if any.</p>}
         </div>
       </div>
 
@@ -51,11 +56,21 @@ export function Onboarding() {
       )}
       {step === 1 && <Choices label="Experience" items={EXPERIENCE} value={p.experience} onPick={experience => set({ experience })} />}
       {step === 2 && <Schedule p={p} set={set} />}
-      {step === 3 && <Gear p={p} set={set} />}
+      {step === 3 && (
+        <div className="stack">
+          <Gear p={p} set={set} />
+          <button type="button" className="choice ob-tile" onClick={() => setStep(4)}>
+            <span className="ob-tile-text"><b>Training style and tight spots</b><span>Optional. Two more questions that shape your first workout.</span></span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {step === 4 && <TrainingStyle p={p} set={set} />}
+      {step === 5 && <TightSpots p={p} set={set} />}
 
       <div className="ob-dock">
         {step > 0 && <button className="btn grow" onClick={() => setStep(step - 1)} disabled={building}>Back</button>}
-        {step < last
+        {!last
           ? <button className="btn primary grow" onClick={() => setStep(step + 1)}>Continue</button>
           : (
             <button className="btn primary grow" onClick={build} aria-busy={building}>

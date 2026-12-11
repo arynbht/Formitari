@@ -30,6 +30,14 @@
 .td-ctl-label { color: var(--muted); font-size: var(--t-sm); font-weight: 600; }
 .td-ctl .seg { justify-self: stretch; display: flex; }
 .td-ctl .seg button { flex: 1 1 0; padding: 0 var(--s2); }
+/* Session: the day's first choice spans the width; Circuit joins Lift and Stretch later. */
+.td-controls > .seg { display: flex; width: 100%; margin-bottom: var(--s1); }
+.td-controls > .seg button { flex: 1 1 0; }
+/* Four gear options sit two by two until a row has room for all of them */
+.td-gear .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 600px) { .td-gear .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.td-ctl-note { grid-column: 2; font-size: var(--t-sm); color: var(--muted); }
+.td-areas { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
 .td-fit { font-size: var(--t-sm); color: var(--muted); }
 .td-list { overflow: hidden; }
@@ -72,4 +80,16 @@
   .ex-row.td-row { grid-template-columns: 48px minmax(0, 1fr) 20px; }
   .td-row .thumb { width: 48px; height: 48px; }
   .td-detail { padding-left: var(--s4); }
+}
+
+/* Warm-up row: laid out like an exercise row; opening it lists the drills with their times */
+.td-row.td-warm { display: grid; grid-template-columns: 56px minmax(0, 1fr) 20px; gap: var(--s3); align-items: center; width: 100%; min-height: 80px; padding: var(--s3) var(--s4); text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; transition: background-color var(--dur-press) ease; }
+.td-warm-ic { display: grid; place-items: center; color: var(--accent-text); }
+.td-warm-list { display: grid; gap: var(--s2); margin: 0; padding: 0 var(--s4) var(--s4) calc(56px + var(--s3) + var(--s4)); list-style: none; font-size: var(--t-md); line-height: 1.4; }
+.td-warm-list > li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); min-width: 0; }
+.td-warm-list .num { flex: none; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .td-row.td-warm:hover { background: color-mix(in srgb, var(--raised) 70%, transparent); } }
+@media (max-width: 359px) {
+  .td-row.td-warm { grid-template-columns: 48px minmax(0, 1fr) 20px; }
+  .td-warm-list { padding-left: var(--s4); }
 }
