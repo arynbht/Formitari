@@ -1,6 +1,7 @@
 import type { Basis, Exercise, PlannedSet, Profile, Setup, WorkoutRecord } from '../types'
 import type { RoleParams } from './goals'
 import { atLeastMin, increment, nextLoad, prevLoad, roundLoad } from './kit'
+import type { LadderMove } from './ladder'
 import { doneSets, familyTransfer, lastSessionOf, medianGap, recentSessionsOf } from './stats'
 import { daysBetween, displayWeight } from './units'
 
@@ -132,6 +133,32 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
     why = `Planned deload week: about 10% lighter at ${fmt(w, p)} so you come back stronger.`
   }
   return mk(weight, reps, basis, why)
+}
+
+const bodyweightSets = (sets: number, reps: number): PlannedSet[] => Array.from({ length: sets }, () => ({ weight: 0, reps }))
+
+/** The first session on a new ladder step (T-0044): bodyweight, every set at the bottom of the new step's range. */
+export function prescribeStep(ex: Exercise, sets: number, rp: RoleParams, move: LadderMove): Prescription {
+  const u = unitWord(move.from)
+  const [a, b] = move.sessions
+  const hit = a.sets === b.sets && a.reps === b.reps ? `${b.sets} × ${b.reps}${u} twice` : `${a.sets} × ${a.reps}${u}, then ${b.sets} × ${b.reps}${u}`
+  const why = move.dir === 'up'
+    ? `You hit ${hit}. Next step: ${ex.name}.`
+    : `Two sessions with every set under ${move.min}${move.from.hold ? 's' : ' reps'}. Back a step: ${ex.name}.`
+  return { planned: bodyweightSets(sets, rp.range[0]), basis: move.dir === 'up' ? 'ladder-up' : 'ladder-down', why }
+}
+
+/**
+ * Below the top of a ladder, a session at the top of the range holds the reps at bodyweight instead of adding load (T-0044).
+ * `day` names the day whose next session moves the user up; without it (the next session starts a new block, so the slot
+ * may change) the line makes no promise.
+ */
+export function prescribeHold(ex: Exercise, sets: number, rp: RoleParams, next: Exercise, day: string | null): Prescription {
+  const max = rp.range[1], u = ex.hold ? 's' : ''
+  const why = day
+    ? `Every set hit ${max}${u}. Hit ${max}${u} again on your next ${day} day and you move up to ${next.name}.`
+    : `Every set hit ${max}${u}. Stay at bodyweight and hit ${max}${u} again.`
+  return { planned: bodyweightSets(sets, max), basis: 'hold', why }
 }
 
 function bestSetE1RM(we: { performed: { weight: number; reps: number; done: boolean }[] }, ex: Exercise): number {
