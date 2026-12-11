@@ -3,7 +3,8 @@ import { BY_ID, EXERCISES } from '../data/exercises'
 import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
 import { paramsFor, roleOf, type RoleParams } from './goals'
 import { distinctRotation, isFillIn, slotAt, type DayDef, type SlotSpec } from './plan'
-import { prescribe } from './progression'
+import { prescribe, prescribeStep } from './progression'
+import { ladderStep, stepAllowed, stepFrom, type LadderMove } from './ladder'
 import { completed, deficit, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
 import { programSessions } from './foundation'
@@ -200,6 +201,18 @@ export function generateWorkout(input: GenInput): Generated {
     if (!added) break
   }
 
+  // Bodyweight ladders (T-0044): a pick on a ladder moves to the user's step on it, or one step up or down, and says why.
+  // This runs after scoring, so a step the gym penalty (-60) would hide still continues the user's bodyweight work.
+  // Gentle days keep their curated lists.
+  const moves = new Map<string, LadderMove>()
+  const onLadder = (ex: Exercise): Exercise => {
+    if (day.gentle) return ex
+    const step = ladderStep(ex, { profile: prof, caps, history, today, deload })
+    if (step.move) moves.set(step.ex.id, step.move)
+    return step.ex
+  }
+  for (const pk of picks) pk.ex = onLadder(pk.ex)
+
   // Build items, in run order: lead, compounds, isolation, core.
   const order = { lead: 0, compound: 1, isolation: 2, core: 3 } as const
   const items: Item[] = picks.map(({ spec, ex }) => {
@@ -250,7 +263,8 @@ export function generateWorkout(input: GenInput): Generated {
   const pairIds = assignPairs(live.map(i => Object.assign(i, { sets: sets.get(i)!, rest: i.rp.rest })) as never[], superOn) as Map<Item, number>
   const exercises: WorkoutExercise[] = live.map(i => {
     const n = sets.get(i)!
-    const rx = prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
+    const move = moves.get(i.ex.id)
+    const rx = move ? prescribeStep(i.ex, n, i.rp, move) : prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
     return {
       exerciseId: i.ex.id, name: i.ex.name, role: i.role, planned: rx.planned,
       performed: rx.planned.map(s => ({ ...s, done: false })), restSec: i.rp.rest, basis: rx.basis, why: rx.why,
@@ -279,8 +293,9 @@ export function generateWorkout(input: GenInput): Generated {
     for (const spec of [...fills].sort((a, b) => a.priority - b.priority)) {
       if (exercises.length >= cap) break
       const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && eligible(e, spec))
-      const ex = best(pool, spec)
-      if (!ex) continue
+      const top = best(pool, spec)
+      if (!top) continue
+      const ex = onLadder(top)
       const role = roleOf(ex, false)
       const rp = paramsFor(profile.goal, profile.experience, ex, role, minutes)
       const n = Math.min(3, deload ? Math.max(2, rp.sets - 1) : rp.sets)
@@ -288,7 +303,8 @@ export function generateWorkout(input: GenInput): Generated {
       if (used + cost > budget) continue
       claim(spec, ex)
       used += cost; seconds += cost
-      const rx = prescribe(ex, n, rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
+      const move = moves.get(ex.id)
+      const rx = move ? prescribeStep(ex, n, rp, move) : prescribe(ex, n, rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
       const fill: WorkoutExercise = {
         exerciseId: ex.id, name: ex.name, role, planned: rx.planned,
         performed: rx.planned.map(s => ({ ...s, done: false })), restSec: rp.rest, basis: rx.basis, why: rx.why,
@@ -327,10 +343,14 @@ export function rankedReplacements(current: WorkoutExercise, dayExercises: Worko
   if (!ex) return []
   const inDay = new Set(dayExercises.map(e => e.exerciseId))
   const fams = new Set(dayExercises.filter(e => e.exerciseId !== ex.id).map(e => BY_ID[e.exerciseId]).filter(Boolean).map(famKey))
-  return EXERCISES
+  const ranked = EXERCISES
     .filter(e => e.muscle === ex.muscle && e.id !== ex.id && !inDay.has(e.id) && canPerform(e, caps) && !p.exclusions.includes(e.id) && !fams.has(famKey(e)))
     .map(e => ({ e, s: (e.pattern === ex.pattern ? 4 : 0) + e.secondary.filter(m => ex.secondary.includes(m)).length + (e.equipment === ex.equipment ? 1 : 0) + (e.tier === 'staple' ? 1 : 0) }))
-    .sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.e)
+    .sort((a, b) => b.s - a.s).map(x => x.e)
+  // After a ladder step (T-0044), the step the user came from heads the list: going back is one tap.
+  const back = current.basis === 'ladder-up' || current.basis === 'ladder-down'
+    ? stepFrom(ex, current.basis === 'ladder-up' ? -1 : 1, e => stepAllowed(p, caps)(e) && !inDay.has(e.id)) : null
+  return (back ? [back, ...ranked.filter(e => e.id !== back.id)] : ranked).slice(0, 5)
 }
 
 export { exerciseSeconds }

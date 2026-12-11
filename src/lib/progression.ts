@@ -1,6 +1,7 @@
 import type { Basis, Exercise, PlannedSet, Profile, Setup, WorkoutRecord } from '../types'
 import type { RoleParams } from './goals'
-import { atLeastMin, increment, nextLoad, prevLoad, roundLoad } from './kit'
+import { atLeastMin, capabilities, increment, nextLoad, prevLoad, roundLoad } from './kit'
+import { stepAllowed, stepFrom, type LadderMove } from './ladder'
 import { doneSets, familyTransfer, lastSessionOf, medianGap, recentSessionsOf } from './stats'
 import { daysBetween, displayWeight } from './units'
 
@@ -104,7 +105,10 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
       why = `You reached the top of the range (${max}s). Make it harder: slow tempo or add load before the next jump.`
     } else {
       const nl = ex.equipment === 'Bodyweight' ? lowW + 2.5 : nextLoad(lowW, ex, p)
-      if (nl === null) { reps = max; basis = 'hold'; why = `You're at your heaviest owned load. Hold ${fmt(lowW, p)} × ${max} and push for quality.` }
+      // Below the top of a bodyweight ladder the next step comes before added load (T-0044), unless the user marked this step `more`.
+      const next = ex.equipment === 'Bodyweight' && lowW <= 0 && !ctx.gentle && p.prefs[ex.id] !== 'more' ? stepFrom(ex, 1, stepAllowed(p, capabilities(p))) : null
+      if (next) { reps = max; basis = 'hold'; why = `Every set hit ${max}. Do it again and you move up to ${next.name} next time.` }
+      else if (nl === null) { reps = max; basis = 'hold'; why = `You're at your heaviest owned load. Hold ${fmt(lowW, p)} × ${max} and push for quality.` }
       else if (ex.equipment === 'Bodyweight') { weight = nl; reps = min; basis = 'added-load'; why = `Every set hit ${max}. Add ${fmt(nl, p)} (belt, vest or a dumbbell) and restart at ${min}.` }
       else { weight = nl; reps = min; basis = 'load-increase'; why = `Every set hit ${max} at ${fmt(lowW, p)}. Up to ${fmt(nl, p)} and back to ${min} reps.` }
     }
@@ -132,6 +136,15 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
     why = `Planned deload week: about 10% lighter at ${fmt(w, p)} so you come back stronger.`
   }
   return mk(weight, reps, basis, why)
+}
+
+/** The first session on a new ladder step (T-0044): bodyweight, every set at the bottom of the new step's range. */
+export function prescribeStep(ex: Exercise, sets: number, rp: RoleParams, move: LadderMove): Prescription {
+  const reps = rp.range[0]
+  const why = move.dir === 'up'
+    ? `You hit ${move.sets} × ${move.reps}${unitWord(move.from)} twice. Next step: ${ex.name}.`
+    : `Two sessions with every set under ${move.reps}${move.from.hold ? 's' : ' reps'}. Back a step: ${ex.name}.`
+  return { planned: Array.from({ length: sets }, () => ({ weight: 0, reps })), basis: move.dir === 'up' ? 'ladder-up' : 'ladder-down', why }
 }
 
 function bestSetE1RM(we: { performed: { weight: number; reps: number; done: boolean }[] }, ex: Exercise): number {
