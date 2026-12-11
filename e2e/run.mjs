@@ -54,6 +54,8 @@ await page.getByRole('button', { name: '45 min' }).click()
 await page.getByRole('button', { name: 'Continue' }).click()
 await page.getByRole('button', { name: 'Full gym' }).click()
 await page.getByRole('button', { name: 'Build my plan' }).click()
+// Stretch days open Today on Stretch; the lift checks below need Lift, whatever the weekday.
+await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click()
 await page.getByRole('heading', { name: 'Upper A' }).waitFor()
 ok('onboarding completes and shows the first day', true)
 await axe(page, 'today')

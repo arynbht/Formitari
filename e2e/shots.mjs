@@ -46,7 +46,11 @@ const ready = async (page, s) => {
   if (s === 'auth') await h('Know what to lift today')
   else if (s === 'onboarding') await h('Set up WorkStep')
   else if (s === 'session') await page.getByRole('progressbar').first().waitFor({ timeout: 15000 })
-  else if (s === 'today') await h(/Upper|Lower|Push|Pull|Legs/)
+  else if (s === 'today') {
+    // Stretch days open Today on Stretch; the checks below are for the lift preview, whatever the weekday.
+    await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click({ timeout: 15000 })
+    await h(/Upper|Lower|Push|Pull|Legs/)
+  }
   else if (s === 'plan') await h('Plan', true)
   else await h(s === 'progress' ? 'Progress' : s === 'settings' ? 'Settings' : /Body|Weight/i)
   // Settings sections open in place; open the ones whose controls are checked below.
