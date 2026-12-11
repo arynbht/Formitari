@@ -5,6 +5,7 @@ import { useEntry } from './lib/entry'
 import { useAppState } from './lib/store'
 import { refreshUnlocks } from './lib/unlocks'
 import { Body } from './ui/Body'
+import { Circuit } from './ui/Circuit'
 import { Onboarding } from './ui/Onboarding'
 import { Plan } from './ui/Plan'
 import { Progress } from './ui/Progress'
@@ -19,6 +20,8 @@ const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
   { id: 'today', label: 'Today', Icon: Dumbbell }, { id: 'plan', label: 'Plan', Icon: CalendarDays },
   { id: 'progress', label: 'Progress', Icon: LineChart }, { id: 'body', label: 'Body', Icon: Scale }, { id: 'settings', label: 'Settings', Icon: Cog },
 ]
+/** The Today tab's name while a session is open. */
+const CURRENT_LABEL = { lift: 'Workout', mobility: 'Stretch', circuit: 'Circuit' } as const
 /** Dev only: `?demo` and `?noauth` skip the sign-in gate, so the screenshot harness runs without an account. */
 const NO_GATE = import.meta.env.DEV && typeof location !== 'undefined' && /[?&](demo|noauth)\b/.test(location.search)
 
@@ -39,7 +42,7 @@ export default function App() {
   const inSession = !!state.current && tab === 'today'
   const nav = TABS.map(t => (
     <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-      <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? (state.current.kind === 'mobility' ? 'Stretch' : 'Workout') : t.label}</span>
+      <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? CURRENT_LABEL[state.current.kind ?? 'lift'] : t.label}</span>
     </button>
   ))
   return (
@@ -49,7 +52,9 @@ export default function App() {
         {tab === 'today' && (inSession && state.current
           ? state.current.kind === 'mobility'
             ? <Stretch state={state} onDone={saved => setTab(saved ? 'progress' : 'today')} />
-            : <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
+            : state.current.kind === 'circuit'
+              ? <Circuit state={state} onDone={saved => setTab(saved ? 'progress' : 'today')} />
+              : <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
           : <Today state={state} profile={profile} />)}
         {tab === 'plan' && <Plan state={state} profile={profile} />}
         {tab === 'progress' && <Progress state={state} profile={profile} />}

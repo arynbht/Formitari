@@ -151,7 +151,10 @@ await axe(page, 'settings')
 await page.getByRole('button', { name: /^Reminders/ }).click()
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download calendar reminders/ }).click()])
 const ics = readFileSync(await dl.path(), 'utf8')
-ok('calendar download has 4 weekly events', (ics.match(/BEGIN:VEVENT/g) || []).length === 4)
+// Setup suggests 2 stretch days for a 4-day plan; they get their own weekly events next to the 4 lifting ones.
+const stretchEvents = (ics.match(/UID:workstep-stretch-/g) || []).length
+ok('calendar download has 4 weekly lifting events', (ics.match(/BEGIN:VEVENT/g) || []).length - stretchEvents === 4)
+ok('calendar download has the 2 suggested stretch days', stretchEvents === 2)
 const dir = mkdtempSync(join(tmpdir(), 'ws-e2e-')); const csv = join(dir, 'h.csv')
 writeFileSync(csv, 'Date,Exercise Name,Weight (kg),Reps\n2025-12-01,Back Squat,100,5\n2025-12-01,Back Squat,100,5\n2025-12-03,Barbell Bench Press,80,6\n2025-12-03,Zzz Unknown,10,10\n')
 await page.getByRole('button', { name: /^Your data/ }).click()

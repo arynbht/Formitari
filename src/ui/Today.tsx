@@ -7,6 +7,7 @@ import { bestSet, beats } from '../lib/pr'
 import { freshnessOffer } from '../lib/recovery'
 import { describeRamp, rampSets } from '../lib/warmup'
 import { capabilities, effectiveProfile } from '../lib/kit'
+import { CIRCUIT_MINUTES, generateCircuit } from '../lib/circuit'
 import { AREAS, extraTime, generateMobility, maxLevel, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
 import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
@@ -15,6 +16,7 @@ import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { Chip, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
+import { CircuitStations } from './Circuit'
 import { setupPhoto } from './media'
 import { Movement } from './Movement'
 import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
@@ -29,7 +31,9 @@ const SETUPS: { value: Setup; label: string }[] = [
   { value: 'home', label: 'My gear' }, { value: 'dumbbells', label: 'Dumbbells only' }, { value: 'hotel', label: 'Hotel' }, { value: 'bodyweight', label: 'Bodyweight' },
 ]
 // Each kind of session the day can be; a stretch session is a 'mobility' record.
-const SESSIONS: { value: NonNullable<WorkoutRecord['kind']>; label: string }[] = [{ value: 'lift', label: 'Lift' }, { value: 'mobility', label: 'Stretch' }]
+const SESSIONS: { value: NonNullable<WorkoutRecord['kind']>; label: string }[] = [
+  { value: 'lift', label: 'Lift' }, { value: 'mobility', label: 'Stretch' }, { value: 'circuit', label: 'Circuit' },
+]
 
 export function Today({ state, profile }: { state: AppState; profile: Profile }) {
   const today = todayISO()
@@ -39,12 +43,15 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const stretchDay = isStretchDay(profile, today) && !state.history.some(h => h.date === today && h.status === 'completed')
   const kind = ov?.kind ?? (stretchDay ? 'mobility' : 'lift')
   const stretch = kind === 'mobility'
+  const circuit = kind === 'circuit'
+  const lift = !stretch && !circuit
   const hasDumbbells = profile.equipment.includes('Dumbbell')
   // A dumbbells-only day picked before the dumbbells left the saved gear falls back to that gear.
   const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
   const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
   const [areas, setAreas] = useState<Area[]>([])
+  const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
 
   const gen = useMemo(
     () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
@@ -80,6 +87,11 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     })
   }, [stretch, stretchMinutes, areas, state.history, today, profile, setup])
   const warmMoves = stretches.filter(x => x.kind === 'warmup').length
+  // A circuit uses today's gear; it reads lift history for its loads and never writes to it.
+  const circuitPlan = useMemo(
+    () => (circuit ? generateCircuit({ profile, setup, minutes: circuitMinutes, history: state.history, today }) : null),
+    [circuit, profile, setup, circuitMinutes, state.history, today],
+  )
   const toggleArea = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
 
   if (state.current) {
@@ -101,8 +113,8 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             <span>{dateLabel}</span>
             {streak > 0 && <span className="td-streak"><Flame size={14} aria-hidden="true" />{streak} wk streak</span>}
           </p>
-          <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : gen.day.name}</h1>
-          {stretch
+          <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : circuit ? 'Circuit' : gen.day.name}</h1>
+          {!lift
             ? <p className="td-sub">Your plan stays on {gen.day.name}</p>
             : <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · {next.name} is next</p>}
           {stretch && (
@@ -111,7 +123,14 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               <span><b className="num">{stretches.length - warmMoves - 1}</b> stretches</span>
             </p>
           )}
-          {!stretch && gen.exercises.length > 0 && (
+          {circuitPlan && circuitPlan.stations.length > 0 && (
+            <p className="td-meta">
+              <span><b className="num">{Math.round(circuitPlan.seconds / 60)}</b> min</span>
+              <span><b className="num">{circuitPlan.stations.length}</b> stations</span>
+              <span><b className="num">{circuitPlan.rounds}</b> rounds</span>
+            </p>
+          )}
+          {lift && gen.exercises.length > 0 && (
             <p className="td-meta">
               <span><b className="num">{Math.round(gen.seconds / 60)}</b> min</span>
               <span><b className="num">{gen.exercises.length}</b> exercises</span>
@@ -136,7 +155,9 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             </div>
           </>) : (<>
             <div className="td-ctl"><span className="td-ctl-label">Time</span>
-              <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup, kind)} />
+              {circuit
+                ? <Seg label="Circuit length" value={circuitMinutes} options={CIRCUIT_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setCircuitMinutes} />
+                : <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup, kind)} />}
             </div>
             <div className="td-ctl td-gear"><span className="td-ctl-label">Gear</span>
               <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
@@ -157,6 +178,8 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                 </li>))}</ul>
             </section>
           </Section>
+        ) : circuitPlan ? (
+          <CircuitStations circuit={circuitPlan} unit={profile.unit} />
         ) : (<>
           {gen.feasibility.status === 'infeasible' && (
             <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>
@@ -286,10 +309,14 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         </div>
       </div>
 
-      <div className={`td-dock${stretch || gen.exercises.length ? '' : ' td-dock-idle'}`}>
+      <div className={`td-dock${!lift || gen.exercises.length ? '' : ' td-dock-idle'}`}>
         {stretch ? (
           <button className="btn primary block td-start" onClick={() => actions.startStretch(stretches, stretchMinutes, setup)}>
             <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {minutesLabel(stretchTotal(stretches))}
+          </button>
+        ) : circuitPlan ? (
+          <button className="btn primary block td-start" disabled={!circuitPlan.stations.length} onClick={() => actions.startCircuit(circuitPlan, circuitMinutes, setup)}>
+            <Play size={18} fill="currentColor" aria-hidden="true" /> Start circuit · {minutesLabel(circuitPlan.seconds)}
           </button>
         ) : (
           <button className="btn primary block td-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>

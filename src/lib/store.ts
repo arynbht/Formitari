@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import type { AppState, BodyEntry, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import type { AppState, BodyEntry, CircuitPlan, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
+import { circuitItems } from './circuit'
 import type { Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
 import { GENTLE_DAYS } from './plan'
@@ -41,6 +42,15 @@ export function useAppState(): AppState {
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10)
+
+/** Stretch sessions and circuits: timed items in extras, no exercises, and the plan's cursor never moves for them. */
+const isTimed = (r: WorkoutRecord) => r.kind === 'mobility' || r.kind === 'circuit'
+function finishTimed(kind: 'mobility' | 'circuit') {
+  const cur = state.current; if (cur?.kind !== kind) return false
+  const saved = !!cur.extras?.some(x => x.done)
+  set({ ...state, current: null, history: saved ? [{ ...cur, status: 'completed', endedAt: Date.now() }, ...state.history] : state.history })
+  return saved
+}
 
 export const actions = {
   saveProfile(p: Profile) {
@@ -151,12 +161,20 @@ export const actions = {
     set({ ...state, current: rec })
   },
   /** Saves a stretch session if anything in it was done. The plan's cursor stays where it is. */
-  finishStretch() {
-    const cur = state.current; if (cur?.kind !== 'mobility') return false
-    const saved = !!cur.extras?.some(x => x.done)
-    set({ ...state, current: null, history: saved ? [{ ...cur, status: 'completed', endedAt: Date.now() }, ...state.history] : state.history })
-    return saved
+  finishStretch() { return finishTimed('mobility') },
+  /** A circuit runs as the current record: no exercises, one 'station' extra per station per round, the plan in `circuit`. */
+  startCircuit(plan: CircuitPlan, minutes: number, setup: Setup) {
+    if (!state.profile || state.current || !plan.stations.length) return
+    const { stations, rounds, work, rest, roundRest } = plan
+    const rec: WorkoutRecord = {
+      id: uid(), kind: 'circuit', date: todayISO(), slotSeq: state.cursor, name: 'Circuit', status: 'active', setup, minutes, deload: false,
+      exercises: [], extras: circuitItems(plan), circuit: { stations: stations.map(s => ({ ...s })), rounds, work, rest, roundRest },
+      startedAt: Date.now(), lastActiveAt: Date.now(),
+    }
+    set({ ...state, current: rec })
   },
+  /** Saves a circuit if any station was worked to the end. Like a stretch session, it never moves the plan's cursor. */
+  finishCircuit() { return finishTimed('circuit') },
   cancel() { set({ ...state, current: null }) },
   toggleExtra(i: number) { actions.patchCurrent(r => { if (r.extras?.[i]) r.extras[i].done = !r.extras[i].done }) },
   jumpTo(n: number) { set({ ...state, cursor: state.cursor + n }) },
@@ -166,8 +184,8 @@ export const actions = {
     const last = c.lastActiveAt ?? c.startedAt
     const crossedMidnight = c.date !== todayISO(new Date(now))
     if (now - last < 6 * 3_600_000 && !crossedMidnight) return
-    // A stretch session keeps its stretches in extras: it's worth saving once one was held to the end.
-    const any = c.kind === 'mobility' ? !!c.extras?.some(x => x.done) : c.exercises.some(e => doneSets(e).length > 0)
+    // A stretch session or a circuit keeps its work in extras: it's worth saving once one item was done to the end.
+    const any = isTimed(c) ? !!c.extras?.some(x => x.done) : c.exercises.some(e => doneSets(e).length > 0)
     set({ ...state, current: null, history: any ? [{ ...c, status: 'completed', endedAt: last }, ...state.history] : state.history })
   },
   logBody(kg: number, date = todayISO(), waistCm?: number) {

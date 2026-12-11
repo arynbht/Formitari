@@ -9,6 +9,7 @@ export interface WeekCell {
   name?: string
   stretch?: boolean      // a stretch day in the plan
   stretched?: boolean    // a stretch session was saved that day
+  circuit?: boolean      // a circuit was saved that day
 }
 
 export const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -49,23 +50,23 @@ export function movedStretchDays(p: Profile, weekdays: number[]): Pick<Profile, 
 /**
  * One scheduler: the slot cursor decides what comes next; weekdays only decide when.
  * The week strip, Today screen and reminders all read this (spec F3).
- * Only lifting sessions fill a day; a stretch session marks the day as stretched and never moves the lifts.
+ * Only lifting sessions fill a day; a stretch session or a circuit marks the day and never moves the lifts.
  */
 export function weekStrip(p: Profile, s: Pick<AppState, 'history' | 'cursor'>, today: string): WeekCell[] {
   const monday = addDays(today, -dow(today))
   const training = new Set(trainingDays(p))
   const stretch = new Set(stretchDays(p))
-  const lifted = new Map<string, string>(), stretched = new Set<string>()
+  const lifted = new Map<string, string>(), stretched = new Set<string>(), circuits = new Set<string>()
   for (const h of s.history) {
     if (h.status !== 'completed') continue
-    if (h.kind === 'mobility') stretched.add(h.date); else lifted.set(h.date, h.name)
+    if (h.kind === 'mobility') stretched.add(h.date); else if (h.kind === 'circuit') circuits.add(h.date); else lifted.set(h.date, h.name)
   }
   let ahead = 0
   const cells: WeekCell[] = []
   for (let i = 0; i < 7; i++) {
     const date = addDays(monday, i)
     const isTraining = training.has(i)
-    const marks = { ...(stretch.has(i) && { stretch: true }), ...(stretched.has(date) && { stretched: true }) }
+    const marks = { ...(stretch.has(i) && { stretch: true }), ...(stretched.has(date) && { stretched: true }), ...(circuits.has(date) && { circuit: true }) }
     const finished = lifted.get(date)
     if (finished) { cells.push({ date, dow: i, state: 'done', name: finished, ...marks }); continue }
     if (date < today) { cells.push({ date, dow: i, state: isTraining ? 'missed' : 'rest', ...marks }); continue }
