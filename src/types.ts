@@ -119,6 +119,7 @@ export interface Stretch {
 
 export interface WorkoutRecord {
   id: string
+  kind?: 'lift' | 'mobility' | 'circuit'   // missing means 'lift'; a 'mobility' session keeps its stretches in extras
   date: string
   slotSeq: number
   name: string

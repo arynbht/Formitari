@@ -83,8 +83,9 @@ export function medianGap(dates: string[]): number | null {
   return gaps[Math.floor(gaps.length / 2)]
 }
 
+/** Training weeks in a row. Stretch sessions don't count toward a week. */
 export function weekStreak(history: WorkoutRecord[], daysPerWeek: number, today = todayISO()): number {
-  const done = completed(history)
+  const done = completed(history).filter(r => r.kind !== 'mobility')
   const monday = (iso: string) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayISO(d) }
   let weekStart = monday(today), streak = 0
   for (let i = 0; i < 52; i++) {

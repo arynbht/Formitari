@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { AppState, BodyEntry, Exercise, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import type { AppState, BodyEntry, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import type { Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
@@ -140,6 +140,22 @@ export const actions = {
     if (!anyDone) { set({ ...state, current: null }); return }
     set({ ...state, current: null, history: [rec, ...state.history], cursor: state.cursor + 1 })
   },
+  /** A stretch session runs as the current record, with its stretches in extras and no exercises. */
+  startStretch(extras: Extra[], minutes: number, setup: Setup) {
+    if (!state.profile || state.current) return
+    const rec: WorkoutRecord = {
+      id: uid(), kind: 'mobility', date: todayISO(), slotSeq: state.cursor, name: 'Stretch', status: 'active', setup, minutes, deload: false,
+      exercises: [], extras: extras.map(x => ({ ...x })), startedAt: Date.now(), lastActiveAt: Date.now(),
+    }
+    set({ ...state, current: rec })
+  },
+  /** Saves a stretch session if anything in it was done. The plan's cursor stays where it is. */
+  finishStretch() {
+    const cur = state.current; if (cur?.kind !== 'mobility') return false
+    const saved = !!cur.extras?.some(x => x.done)
+    set({ ...state, current: null, history: saved ? [{ ...cur, status: 'completed', endedAt: Date.now() }, ...state.history] : state.history })
+    return saved
+  },
   cancel() { set({ ...state, current: null }) },
   toggleExtra(i: number) { actions.patchCurrent(r => { if (r.extras?.[i]) r.extras[i].done = !r.extras[i].done }) },
   jumpTo(n: number) { set({ ...state, cursor: state.cursor + n }) },
@@ -149,7 +165,8 @@ export const actions = {
     const last = c.lastActiveAt ?? c.startedAt
     const crossedMidnight = c.date !== todayISO(new Date(now))
     if (now - last < 6 * 3_600_000 && !crossedMidnight) return
-    const any = c.exercises.some(e => doneSets(e).length > 0)
+    // A stretch session keeps its stretches in extras: it's worth saving once one was held to the end.
+    const any = c.kind === 'mobility' ? !!c.extras?.some(x => x.done) : c.exercises.some(e => doneSets(e).length > 0)
     set({ ...state, current: null, history: any ? [{ ...c, status: 'completed', endedAt: last }, ...state.history] : state.history })
   },
   logBody(kg: number, date = todayISO(), waistCm?: number) {
