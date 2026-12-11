@@ -43,6 +43,9 @@ export type Experience = 'Beginner' | 'Intermediate' | 'Advanced'
 export type Unit = 'kg' | 'lb'
 export type Setup = 'home' | 'dumbbells' | 'hotel' | 'bodyweight'
 
+/** A today-only emphasis for the lifting session: extra work for these muscles (see lib/emphasis.ts). */
+export type Emphasis = 'none' | 'arms' | 'shoulders' | 'chest' | 'back' | 'glutes' | 'legs' | 'core' | 'grip'
+
 /** Which split rotates. 'auto' (or missing) picks by days per week. */
 export type SplitStyle = 'auto' | 'full-body' | 'upper-lower' | 'ppl' | 'special'
 
@@ -181,7 +184,7 @@ export interface AppState {
   history: WorkoutRecord[]      // newest first
   current: WorkoutRecord | null
   cursor: number                // slot sequence number: slot = cursor % slots.length
-  todayMinutes?: { date: string; minutes: number; setup: Setup; kind?: WorkoutRecord['kind'] }   // today-only choices; kind missing means 'lift'
+  todayMinutes?: { date: string; minutes: number; setup: Setup; kind?: WorkoutRecord['kind']; emphasis?: Emphasis }   // today-only choices; kind missing means 'lift', emphasis missing means 'none'
   bodyLog?: BodyEntry[]         // newest first
   weightPlan?: WeightPlan | null
   updatedAt?: number            // last local change, used by cloud sync (last write wins)

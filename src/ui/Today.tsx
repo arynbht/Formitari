@@ -7,6 +7,7 @@ import { bestSet, beats } from '../lib/pr'
 import { freshnessOffer } from '../lib/recovery'
 import { describeRamp, rampSets } from '../lib/warmup'
 import { capabilities, effectiveProfile } from '../lib/kit'
+import { emphasisFor } from '../lib/emphasis'
 import { CIRCUIT_MINUTES, generateCircuit } from '../lib/circuit'
 import { AREAS, extraTime, generateMobility, maxLevel, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
 import { actions } from '../lib/store'
@@ -16,6 +17,7 @@ import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { Chip, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
+import { EmphasisPick } from './EmphasisPick'
 import { CircuitStations } from './Circuit'
 import { setupPhoto } from './media'
 import { Movement } from './Movement'
@@ -48,21 +50,22 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const hasDumbbells = profile.equipment.includes('Dumbbell')
   // A dumbbells-only day picked before the dumbbells left the saved gear falls back to that gear.
   const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
+  const emphasis = emphasisFor(state.todayMinutes, today)
   const [open, setOpen] = useState<string | null>(null)
   const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
   const [areas, setAreas] = useState<Area[]>([])
   const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
 
   const gen = useMemo(
-    () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
-    [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan],
+    () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan, emphasis }),
+    [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan, emphasis],
   )
   // Offered when today is short of gear and the saved dumbbells (with the saved supports) build a fuller session.
   const dumbbellsHelp = useMemo(() => {
     if (!hasDumbbells || setup === 'dumbbells' || gen.feasibility.status === 'ok') return false
-    const alt = generateWorkout({ profile, history: state.history, seq: state.cursor, setup: 'dumbbells', minutes, today, weightPlan: state.weightPlan })
+    const alt = generateWorkout({ profile, history: state.history, seq: state.cursor, setup: 'dumbbells', minutes, today, weightPlan: state.weightPlan, emphasis })
     return alt.feasibility.status === 'ok' || alt.exercises.length > gen.exercises.length
-  }, [hasDumbbells, setup, gen, profile, state.history, state.cursor, minutes, today, state.weightPlan])
+  }, [hasDumbbells, setup, gen, profile, state.history, state.cursor, minutes, today, state.weightPlan, emphasis])
   // Warm-up drills lead the exercise list; the finisher and cool-down stay under "After the lifting".
   const warm = gen.extras.filter(x => x.kind === 'warmup')
   const after = gen.extras.filter(x => x.kind !== 'warmup')
@@ -163,6 +166,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
               {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
             </div>
+            {!circuit && !gen.day.gentle && <EmphasisPick value={emphasis} note={gen.emphasisNote} onChange={e => actions.setToday(minutes, setup, kind, e)} />}
           </>)}
         </div>
 
