@@ -1,5 +1,6 @@
 import type { AppState, BodyEntry, Extra, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
+import { circuitDoneSeconds } from './circuit'
 import { GENTLE_DAYS } from './plan'
 import { completed, doneSets } from './stats'
 import { addDays, daysBetween, dow } from './units'
@@ -38,14 +39,16 @@ export const movementTarget = (done: number) => Math.min(250, 150 + 25 * Math.fl
 /** Monday of the week holding `today`. */
 export const weekStart = (today: string) => addDays(today, -dow(today))
 
-/** Movement minutes this week: walks and rides logged by hand, finishers ticked off in workouts, and stretch sessions. */
+/** Movement minutes this week: walks and rides logged by hand, finishers ticked off in workouts, stretch sessions and circuits. */
 export function weekMovement(state: Pick<AppState, 'history' | 'moves'>, today: string) {
   const from = weekStart(today)
   const logged = (state.moves ?? []).filter(m => m.date >= from && m.date <= today).reduce((t, m) => t + m.minutes, 0)
-  // A lift workout counts its finisher; a stretch session counts every stretch held to the end.
+  // A lift workout counts its finisher; a stretch session counts every stretch held to the end; a circuit counts every
+  // station worked to the end, with the rest after it.
   const counts = (r: WorkoutRecord, x: Extra) => x.done && (r.kind === 'mobility' || x.kind === 'finisher')
-  const workouts = completed(state.history).filter(r => r.date >= from && r.date <= today)
-    .reduce((t, r) => t + (r.extras ?? []).filter(x => counts(r, x)).reduce((s, x) => s + x.seconds, 0), 0)
+  const seconds = (r: WorkoutRecord) => (r.kind === 'circuit' ? circuitDoneSeconds(r)
+    : (r.extras ?? []).filter(x => counts(r, x)).reduce((s, x) => s + x.seconds, 0))
+  const workouts = completed(state.history).filter(r => r.date >= from && r.date <= today).reduce((t, r) => t + seconds(r), 0)
   return { minutes: logged + Math.round(workouts / 60), logged, workouts: Math.round(workouts / 60) }
 }
 
