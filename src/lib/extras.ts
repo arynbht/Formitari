@@ -11,7 +11,7 @@ import { coolDown, maxLevel, warmUp } from './mobility'
 export function buildExtras(p: Profile, trained: Muscle[], minutes: number, plan?: WeightPlan | null, gentle?: { done: number },
   ctx: { caps?: ReadonlySet<Capability>; previous?: Extra[]; focus?: Muscle[] } = {}): Extra[] {
   const out: Extra[] = []
-  const mob = { level: maxLevel(p, !!gentle), gentle: !!gentle, caps: ctx.caps ?? capabilities(p), previous: ctx.previous ?? [] }
+  const mob = { level: maxLevel(p, !!gentle), gentle: !!gentle, caps: ctx.caps ?? capabilities(p), previous: ctx.previous ?? [], tight: p.tightSpots }
   if (minutes >= 30) out.push(...coolDown(trained, minutes >= 60 ? 4 : 3, mob))
   if (gentle && minutes >= 30) {
     // Low-impact cardio after every session, whatever the goal: it carries as much of the benefit as the lifting.
