@@ -52,11 +52,12 @@ export function stepFrom(ex: Exercise, dir: 1 | -1, ok: StepFilter): Exercise | 
 interface Done { ex: Exercise; we: WorkoutExercise; record: WorkoutRecord }
 
 /** The most recent completed sessions of one day with work on any rung of `rungs`, newest first. */
-function ladderSessions(history: WorkoutRecord[], dayName: string, rungs: Exercise[], n: number): Done[] {
+/** The latest sessions on these rungs, newest first: one day's (`dayName`), or every day's (null). */
+function ladderSessions(history: WorkoutRecord[], dayName: string | null, rungs: Exercise[], n: number): Done[] {
   const ids = new Set(rungs.map(e => e.id))
   const out: Done[] = []
   for (const record of history) {
-    if (record.status !== 'completed' || record.name !== dayName) continue
+    if (record.status !== 'completed' || (dayName !== null && record.name !== dayName)) continue
     // after a swap both rungs can be in one session: the later one is the step the user ended on
     const we = [...record.exercises].reverse().find(e => ids.has(e.exerciseId) && !e.skipped && doneSets(e).length > 0)
     if (we) { out.push({ ex: BY_ID[we.exerciseId], we, record }); if (out.length >= n) break }
@@ -136,7 +137,9 @@ export function ladderStep(pick: Exercise, ctx: LadderCtx): LadderPlan | null {
   const range = ctx.range(cur)
   const a = markOf(last, range), b = prev?.ex.id === cur.id ? markOf(prev, range) : null
   const up = p.prefs[cur.id] !== 'more' ? free(stepFrom(cur, 1, ok)) : null
-  const heldBack = ctx.deload || last.record.feedback === 'too-much' || daysBetween(last.record.date, ctx.today) > STALE_DAYS
+  // "too much" on this ladder on any day holds the step back, not only on this day
+  const [latest] = ladderSessions(ctx.history, null, rungs, 1)
+  const heldBack = ctx.deload || last.record.feedback === 'too-much' || latest?.record.feedback === 'too-much' || daysBetween(last.record.date, ctx.today) > STALE_DAYS
   if (a === 'top' && b === 'top' && up && !heldBack) return { ex: up, move: { dir: 'up', from: cur, sessions: [summary(prev), summary(last)], min: range[0] } }
   if (a === 'under' && b === 'under') {
     const down = free(stepFrom(cur, -1, ok))
