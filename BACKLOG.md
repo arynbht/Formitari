@@ -49,3 +49,13 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [tool] After an edit Vite serves modules at a new ?t= URL, so a page-side import() loads a second store · seen on T-0045 · e2e scripts
 - 2026-12-10 [tool] e2e/run.mjs cannot run locally without TURSO_DATABASE_URL (no .env.local), so reviewers reproduce its steps from ?demo · seen on T-0045 · e2e/run.mjs
 - 2026-12-10 [tool] Reviewer agents left dev servers running (ports 5247, 5263); the session had to stop them · seen on T-0045 · reviewer agent
+- 2026-12-10 [product] Stretch sessions should weight tight spots double (T-0050 assumption): pass `tight` into generateMobility once T-0046 is in · seen on T-0050 · src/lib/mobility.ts
+- 2026-12-10 [product] Special Circumstance mostly ignores training style (curated only lists): dumbbells 58-61%, bodyweight 11-28% · seen on T-0050 · src/lib/plan.ts
+- 2026-12-10 [product] Beginner + bodyweight favor on 6-day PPL lands at 43-48% bodyweight (beginner pull-up/dip penalty) · seen on T-0050 · src/lib/generator.ts
+- 2026-12-10 [product] Get Stronger + favor dumbbells gives dumbbell leads (goblet squat, never a barbell squat); by design, but the owner may want Get Stronger to keep barbell leads · seen on T-0050 · src/lib/generator.ts:95
+- 2026-12-10 [product] Favoring free weights/bodyweight can cost one exercise in 30-min sessions (compounds outlast isolation in the trim); feasibility unaffected · seen on T-0050 · src/lib/generator.ts
+- 2026-12-10 [product] With 3-4 tight spots the cool-down can be all tight-spot stretches and none for the muscles trained · seen on T-0050 · src/lib/mobility.ts
+- 2026-12-10 [product] `.chip` has no :disabled style (inline opacity used; hover and pointer cursor still apply); the 4-spot limit message is not in a live region · seen on T-0050 · src/ui/ProfileFields.tsx:137
+- 2026-12-10 [product] "Lower back"/"Upper back" chips make a non-exact `Back` button locator ambiguous on the Tight spots step; future e2e should use exact: true · seen on T-0050 · src/ui/ProfileFields.tsx:29
+- 2026-12-10 [tool] e2e/shots.mjs can't reach onboarding's optional steps or closed Settings folds · seen on T-0050 · e2e/shots.mjs
+- 2026-12-10 [tool] Worktrees without .env.local get 500s from /api/auth (BETTER_AUTH_SECRET) · seen on T-0050 · api/auth
