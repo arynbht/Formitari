@@ -149,19 +149,26 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
             <ul className="panel list">
               {done.slice(0, showAllHistory ? 30 : 5).map(h => {
                 const sets = h.exercises.reduce((n, e) => n + doneSets(e).length, 0)
-                // A stretch session lists the stretches held instead of sets.
+                // A stretch session lists the stretches held instead of sets; a circuit, the stations worked.
                 const held = h.kind === 'mobility' ? (h.extras ?? []).filter(x => x.done) : null
+                const worked = h.kind === 'circuit' ? (h.extras ?? []).filter(x => x.done) : null
+                const count = held ? `${held.length} ${held.length === 1 ? 'stretch' : 'stretches'}` : worked ? `${worked.length} of ${(h.extras ?? []).length} stations` : `${sets} sets`
                 const isOpen = open === h.id
                 const fb = h.feedback && h.feedback !== 'about-right' ? (h.feedback === 'too-much' ? 'Too much' : 'Too little') : null
                 return (
                   <li key={h.id}>
                     <button className="ex-row prog-row" onClick={() => setOpen(isOpen ? null : h.id)} aria-expanded={isOpen}>
-                      <span className="prog-row-text"><span className="ex-name">{h.name}</span><span className="ex-meta" style={{ display: 'block' }}>{shortDate(h.date, today)} · {held ? `${held.length} ${held.length === 1 ? 'stretch' : 'stretches'}` : `${sets} sets`}{h.endedAt ? ` · ${Math.max(1, Math.round((h.endedAt - h.startedAt) / 60000))} min` : ''}</span></span>
+                      <span className="prog-row-text"><span className="ex-name">{h.name}</span><span className="ex-meta" style={{ display: 'block' }}>{shortDate(h.date, today)} · {count}{h.endedAt ? ` · ${Math.max(1, Math.round((h.endedAt - h.startedAt) / 60000))} min` : ''}</span></span>
                       {(hasPr(h) || fb) && <span className="prog-tags">{hasPr(h) && <span className="tag ok">PR</span>}{fb && <span className="tag warn">{fb}</span>}</span>}
                     </button>
                     {isOpen && (
                       <div className="m-open"><div><div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3)' }}>
                         {held?.map(x => <span key={x.id}><strong>{x.name}</strong> · {extraTime(x)}</span>)}
+                        {worked && h.circuit?.stations.map((st, k, all) => {
+                          // the extras run round by round, so station k is every item at k, k + n, k + 2n, ...
+                          const rounds = (h.extras ?? []).filter((x, j) => x.done && j % all.length === k).length
+                          return rounds > 0 && <span key={st.exerciseId}><strong>{st.name}</strong> · {rounds} of {h.circuit!.rounds} rounds{st.weight > 0 ? ` at ${fmtWeight(st.weight, profile.unit)}` : ''}</span>
+                        })}
                         {h.exercises.filter(e => doneSets(e).length).map(e => (
                           <span key={e.exerciseId}><strong>{e.name}</strong> · {doneSets(e).map(s => `${s.weight > 0 ? displayWeight(s.weight, profile.unit) + '×' : ''}${s.reps}`).join(', ')}</span>
                         ))}
