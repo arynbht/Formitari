@@ -165,7 +165,8 @@ export const actions = {
     const last = c.lastActiveAt ?? c.startedAt
     const crossedMidnight = c.date !== todayISO(new Date(now))
     if (now - last < 6 * 3_600_000 && !crossedMidnight) return
-    const any = c.exercises.some(e => doneSets(e).length > 0)
+    // A stretch session keeps its stretches in extras: it's worth saving once one was held to the end.
+    const any = c.kind === 'mobility' ? !!c.extras?.some(x => x.done) : c.exercises.some(e => doneSets(e).length > 0)
     set({ ...state, current: null, history: any ? [{ ...c, status: 'completed', endedAt: last }, ...state.history] : state.history })
   },
   logBody(kg: number, date = todayISO(), waistCm?: number) {
