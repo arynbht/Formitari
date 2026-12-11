@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Flame, Link2, Play, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Dumbbell, Flame, Link2, PersonStanding, Play, TriangleAlert } from 'lucide-react'
 import type { AppState, Basis, Muscle, Profile, Setup } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout } from '../lib/generator'
 import { bestSet, beats } from '../lib/pr'
 import { freshnessOffer } from '../lib/recovery'
 import { describeRamp, rampSets } from '../lib/warmup'
+import { extraTime } from '../lib/mobility'
 import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
 import { lastNote, weekStreak } from '../lib/stats'
@@ -14,6 +15,7 @@ import './today.css'
 import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { setupPhoto } from './media'
 import { Movement } from './Movement'
+import { StretchPicker } from './Stretch'
 import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 
@@ -30,11 +32,16 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const minutes = ov?.minutes ?? profile.sessionMinutes
   const setup: Setup = ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
+  const [stretching, setStretching] = useState(false)
 
   const gen = useMemo(
     () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
     [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan],
   )
+  // Warm-up drills lead the exercise list; the finisher and cool-down stay under "After the lifting".
+  const warm = gen.extras.filter(x => x.kind === 'warmup')
+  const after = gen.extras.filter(x => x.kind !== 'warmup')
+  const warmOpen = open === 'warm-up'
   const dateLabel = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })
   const slotNo = (state.cursor % (profile.daysPerWeek)) + 1
   const streak = weekStreak(state.history, profile.daysPerWeek, today)
@@ -108,6 +115,27 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           <Section title="Exercises" action={gen.trimmed ? <span className="td-fit">Fitted to {minutes} min</span> : undefined}>
             <section className="panel td-list" aria-label="Today's exercises">
               <ul className="list">
+                {warm.length > 0 && (
+                  <li>
+                    <button className="td-row td-warm" onClick={() => setOpen(warmOpen ? null : 'warm-up')} aria-expanded={warmOpen}>
+                      <span className="thumb td-warm-ic" aria-hidden="true"><PersonStanding size={26} /></span>
+                      <span className="td-row-main">
+                        <span className="td-name">Warm-up</span>
+                        <span className="td-row-meta">
+                          <span className="num">{warm.length} drills</span>
+                          <span className="td-dot" aria-hidden="true">·</span>
+                          <span className="num">about {Math.max(1, Math.round(warm.reduce((t, x) => t + x.seconds, 0) / 60))} min</span>
+                        </span>
+                      </span>
+                      <ChevronDown className="td-chev" size={20} aria-hidden="true" />
+                    </button>
+                    {warmOpen && (
+                      <div className="m-open"><div><ul className="td-warm-list">
+                        {warm.map(x => <li key={x.id}><span>{x.name}</span><span className="num">{extraTime(x)}</span></li>)}
+                      </ul></div></div>
+                    )}
+                  </li>
+                )}
                 {gen.exercises.map(e => {
                   const ex = BY_ID[e.exerciseId]; const first = e.planned[0]
                   const isOpen = open === e.exerciseId
@@ -166,13 +194,13 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           </section>
         )}
 
-        {gen.exercises.length > 0 && gen.extras.length > 0 && (
+        {gen.exercises.length > 0 && after.length > 0 && (
           <Section title="After the lifting">
             <section className="panel" aria-label="Finisher and cool-down">
-              <ul className="list">{gen.extras.map(x => (
+              <ul className="list">{after.map(x => (
                 <li key={x.id} className="td-extra">
                   <span className="td-extra-text"><span className="td-name">{x.name}</span><span className="td-extra-cue">{x.cue}</span></span>
-                  <span className="td-extra-time num">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span>
+                  <span className="td-extra-time num">{extraTime(x)}</span>
                 </li>))}</ul>
             </section>
           </Section>
@@ -189,8 +217,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         )}
 
         <div className="td-end">
+          <button className="btn str-entry" onClick={() => setStretching(true)}><PersonStanding size={20} aria-hidden="true" /> Stretch instead</button>
           <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
         </div>
+        <StretchPicker open={stretching} onClose={() => setStretching(false)} state={state} profile={profile} setup={setup} />
       </div>
 
       <div className={`td-dock${gen.exercises.length ? '' : ' td-dock-idle'}`}>
