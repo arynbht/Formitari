@@ -4,15 +4,15 @@ import './progress.css'
 import { EmptyState } from './kit'
 import { MuscleMap } from './MuscleMap'
 import { BY_ID } from '../data/exercises'
-import type { AppState, Profile } from '../types'
-import { doneSets, e1rmSeries, WEEKLY_TARGET, weekStreak, weeklyVolume } from '../lib/stats'
+import type { AppState, Muscle, Profile } from '../types'
+import { doneSets, e1rmSeries, WEEKLY_TARGET, weeklyTarget, weekStreak, weeklyVolume } from '../lib/stats'
 import { muscleStrength } from '../lib/strength'
 import { weeklyReview } from '../lib/review'
 import { bestSet, beats } from '../lib/pr'
 import { displayWeight, fmtWeight, todayISO } from '../lib/units'
 import { BeyondScale } from './BeyondScale'
 
-const MUSCLE_ORDER = ['Chest', 'Back', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core']
+const MUSCLE_ORDER: Muscle[] = ['Chest', 'Back', 'Traps', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves', 'Core']
 
 const dayNumber = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000 }
 const shortDate = (iso: string, today: string) => {
@@ -99,16 +99,17 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
 
           <section className="panel pad stack-sm" aria-label="Weekly volume">
             <div><h2>Last 7 days</h2><p className="muted small">Hard sets per muscle against your weekly target. Secondary muscles count half.</p></div>
-            <div className="prog-map"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (m === 'Core' ? 6 : target))]))} /></div>
+            <div className="prog-map"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (weeklyTarget(m, profile.experience) || target))]))} /></div>
             <button type="button" className="prog-more" aria-expanded={showVol} onClick={() => setShowVol(v => !v)}>{showVol ? 'Hide sets per muscle' : 'Sets per muscle'}<ChevronDown size={16} aria-hidden="true" /></button>
             {showVol && <div className="m-open"><div>
               {MUSCLE_ORDER.map(m => {
-                const t = m === 'Core' ? 6 : target; const v = Math.round((vol[m] ?? 0) * 2) / 2
+                // Muscles with no target (traps, forearms, inner and outer hip) show their sets without a mark.
+                const t = weeklyTarget(m, profile.experience), scale = t || target; const v = Math.round((vol[m] ?? 0) * 2) / 2
                 return (
-                  <div className={`vol prog-vol${v >= t ? ' met' : ''}`} key={m}>
+                  <div className={`vol prog-vol${t && v >= t ? ' met' : ''}`} key={m}>
                     <span className="prog-muscle">{m}</span>
-                    <div className="bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (v / (t * 1.4)) * 100)}%` }} /><span className="mark" style={{ left: `${(t / (t * 1.4)) * 100}%` }} /></div>
-                    <span className="num prog-val">{v} / {t}</span>
+                    <div className="bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (v / (scale * 1.4)) * 100)}%` }} />{t > 0 && <span className="mark" style={{ left: `${(t / (t * 1.4)) * 100}%` }} />}</div>
+                    <span className="num prog-val">{t ? `${v} / ${t}` : v}</span>
                   </div>
                 )
               })}
