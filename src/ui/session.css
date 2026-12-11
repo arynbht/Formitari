@@ -152,3 +152,19 @@ dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: n
 .ss-card .ss-open[aria-expanded='true'] svg { transform: rotate(180deg); }
 .ss-card.ss-card-next .ss-ex-head { padding-bottom: var(--s2); }
 .ss-card.ss-card-next .ss-ex-title h3 { font-size: var(--t-md); }
+
+/* Warm-up: a checklist above the first lift. Once ticked off, skipped or the lifting starts, it folds to one quiet row. */
+.ss-warm .ss-warm-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s3) var(--s2) var(--s4); }
+.ss-warm .ss-warm-title { display: grid; gap: 2px; min-width: 0; }
+.ss-warm .ss-warm-title h2 { font-size: var(--t-md); font-weight: 660; }
+.ss-warm .ss-warm-meta { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.ss-warm .ss-warm-btn { flex: none; gap: var(--s1); min-height: 48px; padding: 0 var(--s4); border-radius: var(--r-ctl); background: var(--raised); color: var(--ink); box-shadow: none; font-size: var(--t-sm); }
+.ss-warm .ss-warm-chev-up { transform: rotate(180deg); }
+.ss-warm { scroll-margin-top: 140px; }
+.ss-warm .ss-warm-row { display: flex; align-items: flex-start; gap: var(--s3); min-height: 56px; padding: var(--s3) var(--s4); cursor: pointer; }
+.ss-warm .ss-warm-row input { flex: none; width: 24px; height: 24px; min-height: 0; margin-top: -1px; }
+/* The time leads the cue line in both lists: "15s each side. Hold a wall…" */
+.ss-page .ss-x-time { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ss-warm .ss-warm-cue { display: block; }
+.ss-warm #ss-warm-list { padding-bottom: var(--s2); }
+.ss-warm[data-folded='true'] { background: transparent; }

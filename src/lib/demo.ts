@@ -1,13 +1,14 @@
 import type { AppState, WorkoutRecord } from '../types'
 import { defaultProfile } from '../ui/ProfileFields'
 import { generateWorkout } from './generator'
+import { suggestStretchDays } from './schedule'
 import { addDays, todayISO } from './units'
 
 /** Dev-only: a few weeks of plausible history built by the real generator + progression. */
 export function demoState(withSession = false): AppState {
   const today = todayISO()
   const profile = { ...defaultProfile(), name: 'Demo', experience: 'Intermediate' as const, daysPerWeek: 4 as const, sessionMinutes: 60, unit: 'lb' as const,
-    bodyweightKg: 80, weekdays: [0, 1, 3, 4], startedOn: addDays(today, -21) }
+    bodyweightKg: 80, weekdays: [0, 1, 3, 4], stretchDays: suggestStretchDays([0, 1, 3, 4]), startedOn: addDays(today, -21) }
   const history: WorkoutRecord[] = []
   const dates = [-19, -18, -16, -15, -12, -11, -9, -8, -5, -4, -2].map(n => addDays(today, n))
   dates.forEach((date, i) => {
