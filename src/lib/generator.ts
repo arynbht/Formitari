@@ -61,11 +61,22 @@ const SIBLING_FAMILY = 12
 interface Avoid { ids: ReadonlySet<string>; fams: ReadonlySet<string> }
 const NO_AVOID: Avoid = { ids: new Set(), fams: new Set() }
 
+/** Bonus for the equipment the user favors: more than the staple-to-variant tier gap. */
+const FAVOR_BONUS = 20
+/** Whether an exercise uses the favored equipment. For bodyweight, T-0043's isolation drills (towel curls, walkouts,
+ *  wall sits: rows with a `level`) don't count, so loaded work keeps the slots bodyweight does poorly (lateral raises, leg curls, curls). */
+const isFavored = (ex: Exercise, favor: Profile['favor']): boolean =>
+  favor === 'dumbbells' ? ex.equipment === 'Dumbbell'
+    : favor === 'free-weights' ? ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell' || ex.equipment === 'Kettlebell'
+      : favor === 'bodyweight' ? ex.equipment === 'Bodyweight' && (ex.compound || ex.muscle === 'Core' || ex.level === undefined)
+        : false
+
 function score(ex: Exercise, spec: SlotSpec, ctx: {
   p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number
   vol: Record<string, number>; loaded: boolean; dayName: string; siblingFams: ReadonlySet<string>
 }): number {
   const { p } = ctx
+  const favored = isFavored(ex, p.favor)
   let s = TIER_SCORE[ex.tier]
   if (p.prefs[ex.id] === 'more') s += 40
   if (p.prefs[ex.id] === 'less') s -= 40
@@ -76,11 +87,17 @@ function score(ex: Exercise, spec: SlotSpec, ctx: {
     if (idx >= 0) s -= [22, 14, 8][idx] ?? 0
   }
   if (ctx.usedPatterns.has(ex.pattern) && !spec.repeatPattern) s -= 16
-  if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
+  // A favored bodyweight move is asked for, so the loaded-kit penalties below leave it alone
+  if (ex.equipment === 'Bodyweight' && ctx.loaded && !favored && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
   // T-0043's bodyweight library (rows with a `level`; the Nordic curl predates it) never displaces loaded work unless asked for
-  if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.level !== undefined && ex.id !== 'nordic-curl' && ex.muscle !== 'Core' && p.prefs[ex.id] !== 'more') s -= 60
+  if (ex.equipment === 'Bodyweight' && ctx.loaded && !favored && ex.level !== undefined && ex.id !== 'nordic-curl' && ex.muscle !== 'Core' && p.prefs[ex.id] !== 'more') s -= 60
   if (p.experience === 'Beginner' && (ex.level === 3 || ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'deadlift')) s -= 28
-  if (spec.lead) s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
+  if (favored) s += FAVOR_BONUS
+  // Favoring dumbbells or bodyweight hands the barbell's lead edge to that equipment; the barbell drops to the dumbbell's
+  if (spec.lead) {
+    if ((p.favor === 'dumbbells' || p.favor === 'bodyweight') && (favored || ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell')) s += favored ? LEAD_BONUS.Barbell : LEAD_BONUS.Dumbbell
+    else s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
+  }
   if (ctx.siblingFams.has(famKey(ex))) s -= SIBLING_FAMILY
   if (!spec.stable) s += deficit(ex.muscle, ctx.vol, p.experience) * 8
   return s
