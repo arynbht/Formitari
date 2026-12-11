@@ -9,13 +9,14 @@ import { describeRamp, rampSets } from '../lib/warmup'
 import { extraTime } from '../lib/mobility'
 import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
+import { isStretchDay } from '../lib/schedule'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { setupPhoto } from './media'
 import { Movement } from './Movement'
-import { StretchPicker } from './Stretch'
+import { StretchDay, StretchPicker } from './Stretch'
 import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 
@@ -33,6 +34,9 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const setup: Setup = ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
   const [stretching, setStretching] = useState(false)
+  const [lift, setLift] = useState(false)
+  // A stretch day leads with its stretch until something is saved today or the lifter picks the lift.
+  const stretchDay = !lift && isStretchDay(profile, today) && !state.history.some(h => h.date === today && h.status === 'completed')
 
   const gen = useMemo(
     () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
@@ -85,6 +89,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       </header>
 
       <div className="stack-lg td-body">
+        {stretchDay && <StretchDay state={state} profile={profile} setup={setup} picked={ov?.minutes} onLift={() => setLift(true)} />}
         <div className="td-controls">
           <div className="td-ctl"><span className="td-ctl-label">Time</span>
             <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
@@ -224,7 +229,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       </div>
 
       <div className={`td-dock${gen.exercises.length ? '' : ' td-dock-idle'}`}>
-        <button className="btn primary block td-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
+        <button className={`btn${stretchDay ? '' : ' primary'} block td-start`} disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
           <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
         </button>
       </div>

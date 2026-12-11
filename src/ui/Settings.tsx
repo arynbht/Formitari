@@ -4,6 +4,7 @@ import type { Profile } from '../types'
 import { authClient, useAccount } from '../lib/auth'
 import { trainingCalendar } from '../lib/ics'
 import { importCsv } from '../lib/importCsv'
+import { stretchDays } from '../lib/schedule'
 import { actions } from '../lib/store'
 import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
 import { fmtWeight } from '../lib/units'
@@ -68,6 +69,7 @@ export function Settings({ profile }: { profile: Profile }) {
     : profile.equipment.length === 0 ? 'Bodyweight only' : profile.equipment.join(', ')
   const favor = profile.favor && profile.favor !== 'any' ? FAVOR.find(f => f.v === profile.favor)?.label : undefined
   const tightSummary = (profile.tightSpots ?? []).map(r => TIGHT_SPOTS.find(t => t.v === r)?.label ?? r).join(', ') || 'None'
+  const stretchCount = stretchDays(profile).length
   const syncSummary = !hasSyncKey() ? 'Off' : sync.phase === 'error' ? 'Needs attention' : sync.phase === 'synced' ? 'On, up to date' : 'On'
 
   return (
@@ -85,7 +87,7 @@ export function Settings({ profile }: { profile: Profile }) {
             <span className="ss-track" aria-hidden="true" />
           </label>
         </Fold>
-        <Fold {...fold('schedule')} title="Schedule" summary={`${profile.daysPerWeek} days · ${profile.sessionMinutes} min`}>
+        <Fold {...fold('schedule')} title="Schedule" summary={`${profile.daysPerWeek} days · ${profile.sessionMinutes} min${stretchCount ? ` · ${stretchCount} stretch` : ''}`}>
           <p className="muted small">Changing days per week starts the split at day 1. Everything else keeps your place.</p>
           <Schedule p={profile} set={set} />
         </Fold>
@@ -95,8 +97,8 @@ export function Settings({ profile }: { profile: Profile }) {
       </div>
 
       <div className="st-list">
-        <Fold {...fold('reminders')} title="Reminders" summary="Training days in your calendar">
-          <p className="muted small">A calendar file that repeats weekly and alerts you 15 minutes before. Works offline, no account needed.</p>
+        <Fold {...fold('reminders')} title="Reminders" summary={stretchCount ? 'Training and stretch days in your calendar' : 'Training days in your calendar'}>
+          <p className="muted small">A calendar file that repeats weekly and alerts you 15 minutes before{stretchCount ? ', with your stretch days as their own shorter events' : ''}. Works offline, no account needed.</p>
           <label className="field">Usual start time<input type="text" className="input" inputMode="numeric" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time (24-hour, HH:MM)" /></label>
           <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
         </Fold>

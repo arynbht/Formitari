@@ -1,11 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Ban, Check, CircleDot, Minus, Search, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Ban, Check, CircleDot, Minus, PersonStanding, Search, ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { AppState, Muscle, Profile, SplitStyle } from '../types'
 import { EXERCISES } from '../data/exercises'
 import { canPerform, capabilities } from '../lib/kit'
 import { useAccount } from '../lib/auth'
 import { LOCKED, SPLIT_LABEL, SPLITS, slotsFor } from '../lib/plan'
-import { DOW, trainingDays, weekStrip } from '../lib/schedule'
+import { DOW, trainingDays, weekStrip, type WeekCell } from '../lib/schedule'
 import { actions } from '../lib/store'
 import { todayISO } from '../lib/units'
 import { redeemCode } from '../lib/unlocks'
@@ -26,6 +26,12 @@ const initials = (name: string) => ABBR[name] ?? name.split(/\s+/).map(w => w[0]
 const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, rest: null } as const
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 const PREVIEW = 6
+/** How a day reads, in its label and the line under the week. A stretch session adds to a day without filling it. */
+const stretchWord = (c: WeekCell) => (c.stretched ? (c.name ? ', plus a stretch' : ', stretched') : '')
+const dayLabel = (c: WeekCell) => c.name
+  ? `${c.name}, ${STATE_WORD[c.state]}${stretchWord(c)}`
+  : c.stretch ? `stretch day${c.stretched ? ', done' : ''}`
+  : `${c.state === 'rest' ? 'rest day' : STATE_WORD[c.state]}${stretchWord(c)}`
 const ABOUT: Partial<Record<SplitStyle, string>> = {
   special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, and cardio after every session that starts easy and adds short bike intervals after about four weeks. Today tracks your weekly movement toward 150 minutes, rising to 250 as you go. If you have a health condition, check with your doctor before you start.',
 }
@@ -112,15 +118,20 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
           {week.map(c => {
             const Glyph = GLYPH[c.state]
             return (
-              <div key={c.date} className="plan-day" data-state={c.state} role="img" aria-label={`${DOW[c.dow]}: ${c.name ?? 'rest'} (${c.state})`}>
+              <div key={c.date} className="plan-day" data-state={c.state} data-stretch={c.stretch && !c.name ? (c.stretched ? 'done' : 'planned') : undefined}
+                role="img" aria-label={`${DOW[c.dow]}: ${dayLabel(c)}`}>
                 <span className="plan-dow">{DOW[c.dow]}</span>
-                <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : ''}</span>
-                <span className="plan-glyph" aria-hidden="true">{Glyph ? <Glyph size={14} /> : <span className="plan-dot" />}</span>
+                <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : c.stretch ? <PersonStanding size={16} /> : ''}</span>
+                <span className="plan-glyph" aria-hidden="true">
+                  {Glyph ? <Glyph size={14} /> : c.stretched ? <Check className="plan-ok" size={14} /> : <span className="plan-dot" />}
+                  {c.stretched && Glyph && <PersonStanding className="plan-also" size={12} />}
+                </span>
               </div>
             )
           })}
         </div>
-        {selected && <p className="plan-selected">{selected.name ? `${DOW[selected.dow]}: ${selected.name}, ${STATE_WORD[selected.state]}` : `${DOW[selected.dow]}: ${selected.state === 'rest' ? 'rest day' : STATE_WORD[selected.state]}`}</p>}
+        {selected && <p className="plan-selected">{DOW[selected.dow]}: {dayLabel(selected)}</p>}
+        {week.some(c => c.stretch) && <p className="plan-key muted xs"><PersonStanding size={14} aria-hidden="true" /> Stretch day. Pick them in Settings, under Schedule.</p>}
         <details className="plan-days">
           <summary className="plan-summary">Choose training weekdays</summary>
           <div className="plan-days-pick">
