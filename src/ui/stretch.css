@@ -1,15 +1,4 @@
-/* Stretch: the picker sheet, and the runner (sticky head, the countdown ring, the dock). */
-
-/* ---- Picker ---- */
-.str-pick { display: grid; gap: var(--s5); padding: 0 var(--s4); }
-.str-pick-group { display: grid; gap: var(--s2); }
-.str-pick-group h3 { font-size: var(--t-md); }
-.str-pick .seg { display: flex; width: 100%; }
-.str-pick .seg button { flex: 1 1 0; padding: 0; }
-.str-areas { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s1); }
-.str-pick-sum { color: var(--muted); }
-.str-go { min-height: 56px; font-size: 1.0625rem; }
-.str-entry { min-width: min(100%, 240px); }
+/* Stretch: the runner (sticky head, the countdown ring, the dock). Today picks the length and areas. */
 
 /* ---- Runner ---- */
 .str { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

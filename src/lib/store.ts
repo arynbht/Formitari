@@ -62,8 +62,9 @@ export const actions = {
     const ex = state.profile.exclusions
     set({ ...state, profile: { ...state.profile, exclusions: ex.includes(id) ? ex.filter(x => x !== id) : [...ex, id] } })
   },
-  setToday(minutes: number, setup: Setup) {
-    set({ ...state, todayMinutes: { date: todayISO(), minutes, setup } })
+  /** Today-only choices; the saved profile never changes. */
+  setToday(minutes: number, setup: Setup, kind?: WorkoutRecord['kind']) {
+    set({ ...state, todayMinutes: { date: todayISO(), minutes, setup, kind } })
   },
   skipDay() { set({ ...state, cursor: state.cursor + 1 }) },
   /** Adds programs unlocked on the account; never removes any. */
