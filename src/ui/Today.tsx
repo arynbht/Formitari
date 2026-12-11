@@ -15,6 +15,7 @@ import './today.css'
 import { EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { setupPhoto } from './media'
 import { Movement } from './Movement'
+import { StretchPicker } from './Stretch'
 import { MuscleMap, muscleLoad, MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 
@@ -31,6 +32,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const minutes = ov?.minutes ?? profile.sessionMinutes
   const setup: Setup = ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
+  const [stretching, setStretching] = useState(false)
 
   const gen = useMemo(
     () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
@@ -215,8 +217,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         )}
 
         <div className="td-end">
+          <button className="btn str-entry" onClick={() => setStretching(true)}><PersonStanding size={20} aria-hidden="true" /> Stretch instead</button>
           <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
         </div>
+        <StretchPicker open={stretching} onClose={() => setStretching(false)} state={state} profile={profile} setup={setup} />
       </div>
 
       <div className={`td-dock${gen.exercises.length ? '' : ' td-dock-idle'}`}>
