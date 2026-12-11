@@ -25,6 +25,13 @@
 .plan-day[data-state='today'] .plan-glyph { color: var(--accent); }
 .plan-dot { width: 4px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .plan-selected { font-size: var(--t-sm); font-weight: 600; }
+.plan-glyph:has(.plan-also) { grid-auto-flow: column; gap: 2px; }
+.plan-also { color: var(--muted); }
+/* Stretch days: an outline instead of a fill, so they read apart from lifting days and plain rest days */
+.plan-day[data-stretch] { background: transparent; box-shadow: none; outline: 1px dashed var(--line-strong); outline-offset: -1px; }
+.plan-day[data-stretch] .plan-abbr { display: grid; place-items: center; color: var(--ink); }
+.plan-glyph .plan-ok { color: var(--ok); }
+.plan-key { display: flex; align-items: center; gap: var(--s2); }
 .plan-days .plan-summary { list-style: none; min-height: 44px; display: flex; align-items: center; color: var(--accent-text); font-size: var(--t-sm); font-weight: 620; }
 .plan-days .plan-summary::-webkit-details-marker { display: none; }
 .plan-days-pick { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s2); }
