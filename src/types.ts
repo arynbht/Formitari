@@ -94,7 +94,7 @@ export interface WorkoutExercise {
 export interface Extra {
   id: string
   name: string
-  kind: 'finisher' | 'mobility' | 'warmup'
+  kind: 'finisher' | 'mobility' | 'warmup' | 'station'   // a 'station' is one round of one circuit station
   seconds: number
   cue: string
   done: boolean
@@ -118,9 +118,32 @@ export interface Stretch {
   gentle?: boolean            // only used on gentle days
 }
 
+/** The groups a circuit covers: one station each, and a sixth of lower body or conditioning. */
+export type StationGroup = 'lower' | 'push' | 'pull' | 'core' | 'conditioning'
+
+/** One circuit station: an exercise worked for a set time each round, at a light load (0 means bodyweight). */
+export interface CircuitStation {
+  exerciseId: string
+  name: string
+  group: StationGroup
+  weight: number
+  cue: string
+}
+
+/** A circuit's stations and timing, in seconds. Rest follows each station; roundRest replaces it at the end of a round. */
+export interface CircuitPlan {
+  stations: CircuitStation[]
+  rounds: number
+  work: number
+  rest: number
+  roundRest: number
+}
+
 export interface WorkoutRecord {
   id: string
-  kind?: 'lift' | 'mobility' | 'circuit'   // missing means 'lift'; a 'mobility' session keeps its stretches in extras
+  /** missing means 'lift'. A 'mobility' session keeps its stretches in extras; a 'circuit' keeps one 'station' extra per
+   *  station per round, round by round, and its plan in `circuit`. Neither has exercises, so neither feeds progression. */
+  kind?: 'lift' | 'mobility' | 'circuit'
   date: string
   slotSeq: number
   name: string
@@ -130,6 +153,7 @@ export interface WorkoutRecord {
   deload: boolean
   exercises: WorkoutExercise[]
   extras?: Extra[]
+  circuit?: CircuitPlan
   lastActiveAt?: number
   startedAt: number
   endedAt?: number

@@ -26,11 +26,12 @@ const initials = (name: string) => ABBR[name] ?? name.split(/\s+/).map(w => w[0]
 const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, rest: null } as const
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 const PREVIEW = 6
-/** How a day reads, in its label and the line under the week. A stretch session adds to a day without filling it. */
-const stretchWord = (c: WeekCell) => (c.stretched ? (c.name ? ', plus a stretch' : ', stretched') : '')
+/** How a day reads, in its label and the line under the week. A stretch session or a circuit adds to a day without filling it. */
+const circuitWord = (c: WeekCell) => (c.circuit ? (c.name || c.stretched ? ', plus a circuit' : ', circuit done') : '')
+const stretchWord = (c: WeekCell) => (c.stretched ? (c.name ? ', plus a stretch' : ', stretched') : '') + circuitWord(c)
 const dayLabel = (c: WeekCell) => c.name
   ? `${c.name}, ${STATE_WORD[c.state]}${stretchWord(c)}`
-  : c.stretch ? `stretch day${c.stretched ? ', done' : ''}`
+  : c.stretch ? `stretch day${c.stretched ? ', done' : ''}${circuitWord(c)}`
   : `${c.state === 'rest' ? 'rest day' : STATE_WORD[c.state]}${stretchWord(c)}`
 const ABOUT: Partial<Record<SplitStyle, string>> = {
   special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, and cardio after every session that starts easy and adds short bike intervals after about four weeks. Today tracks your weekly movement toward 150 minutes, rising to 250 as you go. If you have a health condition, check with your doctor before you start.',
@@ -123,7 +124,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
                 <span className="plan-dow">{DOW[c.dow]}</span>
                 <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : c.stretch ? <PersonStanding size={16} /> : ''}</span>
                 <span className="plan-glyph" aria-hidden="true">
-                  {Glyph ? <Glyph size={14} /> : c.stretched ? <Check className="plan-ok" size={14} /> : <span className="plan-dot" />}
+                  {Glyph ? <Glyph size={14} /> : c.stretched || c.circuit ? <Check className="plan-ok" size={14} /> : <span className="plan-dot" />}
                   {c.stretched && Glyph && <PersonStanding className="plan-also" size={12} />}
                 </span>
               </div>
