@@ -1,6 +1,9 @@
-import type { Capability, Extra, Muscle, Profile, Region, Stretch } from '../types'
+import type { Capability, Extra, Muscle, Profile, Region, Stretch, WorkoutRecord } from '../types'
 import { STRETCHES, STRETCH_BY_ID } from '../data/stretches'
+import { recovering } from './recovery'
+import { completed } from './stats'
 import { warmUpSec } from './time'
+import { addDays, hash } from './units'
 
 export interface MobilityCtx {
   level: 1 | 2 | 3                 // the hardest stretch allowed
@@ -82,4 +85,114 @@ export function coolDown(trained: Muscle[], count: number, ctx: MobilityCtx): Ex
 export function extraTime(x: Extra): string {
   if (STRETCH_BY_ID[x.id.replace(/^(warm|cool)-/, '')]?.perSide) return `${Math.round(x.seconds / 2)}s each side`
   return x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`
+}
+
+/** The areas someone can pick for a stretch session, and the regions each one covers. */
+export type Area = 'Neck' | 'Shoulders' | 'Chest and arms' | 'Upper back' | 'Lower back' | 'Hips' | 'Hamstrings' | 'Quads' | 'Calves and ankles'
+export const AREAS: Record<Area, Region[]> = {
+  Neck: ['Neck', 'Traps'],
+  Shoulders: ['Shoulders', 'Rear Delts', 'Side Delts'],
+  'Chest and arms': ['Chest', 'Biceps', 'Triceps', 'Forearms', 'Wrists'],
+  'Upper back': ['Back', 'Thoracic spine', 'Traps'],
+  'Lower back': ['Lower back', 'Core'],
+  Hips: ['Hip flexors', 'Glutes', 'Adductors', 'Abductors'],
+  Hamstrings: ['Hamstrings'],
+  Quads: ['Quads'],
+  'Calves and ankles': ['Calves', 'Ankles'],
+}
+export const STRETCH_MINUTES = [10, 20, 30, 45] as const
+/** Seconds to get into position before each item of a stretch session. */
+export const PREP_SEC = 5
+
+const ALL_REGIONS = [...new Set(STRETCHES.flatMap(s => s.regions))]
+const regionsOf = (x: Extra) => STRETCH_BY_ID[x.id.replace(/^(warm|cool)-/, '')]?.regions ?? []
+const round5 = (n: number) => Math.round(n / 5) * 5
+
+/** How long a stretch session takes: every item, plus the time to get into position for it. */
+export const stretchTotal = (extras: Extra[]) => extras.reduce((t, x) => t + x.seconds + PREP_SEC, 0)
+
+export interface StretchInput {
+  minutes: number
+  areas: Area[]
+  history: WorkoutRecord[]
+  today: string
+  now: number                      // the end of the 48-hour window for recent training
+  ctx: Omit<MobilityCtx, 'previous'>
+}
+
+/**
+ * A stretch session of about `minutes`: 2 to 4 minutes of dynamic moves, static holds grouped standing, seated, then floor,
+ * and slow breathing to finish. Regions weigh in this order: areas picked today, muscles trained in the last 48 hours,
+ * regions not stretched in the last 14 days. The date settles close calls, so the next day's session differs.
+ */
+export function generateMobility(input: StretchInput): Extra[] {
+  const { minutes, today, ctx } = input
+  const target = minutes * 60
+  const done = completed(input.history)
+  const previous = new Set(done.find(r => r.kind === 'mobility')?.extras?.map(x => x.name) ?? [])
+  const stretched = new Set(done.filter(r => r.date >= addDays(today, -14)).flatMap(r => (r.extras ?? []).filter(x => x.done).flatMap(regionsOf)))
+  const weight = new Map<Region, number>()
+  const raise = (r: Region, w: number) => weight.set(r, Math.max(weight.get(r) ?? 0, w))
+  for (const r of ALL_REGIONS) if (!stretched.has(r)) raise(r, 1)
+  for (const m of recovering(input.history, input.now)) raise(m, 4)
+  for (const a of input.areas) for (const r of AREAS[a]) raise(r, 8)
+  if (!weight.size) for (const r of ALL_REGIONS) raise(r, 1)
+
+  // Each pick covers its regions; a region counts less every time it's covered again, so the session spreads.
+  const covered = new Map<Region, number>()
+  const score = (s: Stretch) => s.regions.reduce((t, r) => t + (weight.get(r) ?? 0) * 0.75 ** (covered.get(r) ?? 0), 0)
+    + (previous.has(s.name) ? 0 : 0.5) + hash(`${today}|${s.id}`) * 1.5
+  const take = (pool: Stretch[], budget: number, secs: (s: Stretch) => number) => {
+    const out: Stretch[] = []
+    let left = budget
+    for (;;) {
+      let top: Stretch | null = null, best = -Infinity
+      for (const s of pool) {
+        if (out.includes(s) || secs(s) + PREP_SEC > left) continue
+        const sc = score(s)
+        if (sc > best) { best = sc; top = s }
+      }
+      if (!top) return out
+      out.push(top); left -= secs(top) + PREP_SEC
+      for (const r of top.regions) covered.set(r, (covered.get(r) ?? 0) + 1)
+    }
+  }
+
+  const ok = (s: Stretch) => usable(s, { ...ctx, previous: [] })
+  const moves = take(STRETCHES.filter(s => s.style === 'dynamic' && ok(s)), minutes <= 10 ? 120 : minutes <= 20 ? 180 : 240, stretchSeconds)
+  const warm = inOrder(moves, ['floor', 'seated', 'wall', 'standing']).map(s => toExtra(s, 'warmup', 'warm'))
+  const breathe: Extra = {
+    id: 'breathe', name: 'Slow breathing', kind: 'mobility', seconds: minutes >= 30 ? 120 : 60, done: false,
+    cue: `${ctx.gentle ? 'Sit comfortably' : 'Lie on your back or sit'} and let your shoulders drop. Breathe in through the nose for four counts and out for six.`,
+  }
+  // A dedicated session holds longer than a cool-down: up to twice as long, at most a minute a side.
+  const stretchBy = minutes >= 30 ? 2 : minutes >= 20 ? 1.5 : 1
+  const hold = (s: Stretch) => Math.min(60, round5(s.seconds * stretchBy)) * (s.perSide ? 2 : 1)
+  const seconds = new Map<Stretch, number>()
+  const total = (list: Stretch[]) => list.reduce((t, s) => t + (seconds.get(s) ?? hold(s)) + PREP_SEC, 0)
+  /** Lengthens the holds in `list` by about `extra` seconds in all, in proportion, up to 90 seconds a side. */
+  const grow = (list: Stretch[], extra: number) => {
+    const held = list.reduce((t, s) => t + (seconds.get(s) ?? hold(s)), 0)
+    if (extra <= 0 || !held) return
+    for (const s of list) {
+      const cur = seconds.get(s) ?? hold(s), sides = s.perSide ? 2 : 1
+      seconds.set(s, Math.min(90 * sides, cur + round5((extra * cur) / held / sides) * sides))
+    }
+  }
+
+  // At least half the hold time goes to what matters most today: the areas picked, or else the muscles just trained.
+  // The rest spreads over everything else, and when the library runs short (a long gentle session), the holds grow.
+  const budget = target - stretchTotal([...warm, breathe])
+  const top = Math.max(...weight.values())
+  const focus = (s: Stretch) => top > 1 && s.regions.some(r => weight.get(r) === top)
+  const statics = STRETCHES.filter(s => s.style === 'static' && ok(s))
+  const first = take(statics.filter(focus), budget * 0.55, hold)
+  grow(first, budget * 0.5 - total(first))
+  const rest = take(statics.filter(s => !first.includes(s)), budget - total(first), hold)
+  const picked = [...first, ...rest]
+  grow(first, budget - total(picked))
+  grow(picked, budget - total(picked))
+  const holds = inOrder(picked, ['standing', 'wall', 'seated', 'floor'])
+    .map(s => ({ ...toExtra(s, 'mobility', 'cool'), seconds: seconds.get(s) ?? hold(s) }))
+  return [...warm, ...holds, breathe]
 }

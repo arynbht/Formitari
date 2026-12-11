@@ -10,6 +10,7 @@ import { Plan } from './ui/Plan'
 import { Progress } from './ui/Progress'
 import { Session } from './ui/Session'
 import { Settings } from './ui/Settings'
+import { Stretch } from './ui/Stretch'
 import { Today } from './ui/Today'
 import { Loading, Welcome } from './ui/Welcome'
 
@@ -38,7 +39,7 @@ export default function App() {
   const inSession = !!state.current && tab === 'today'
   const nav = TABS.map(t => (
     <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
-      <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? 'Workout' : t.label}</span>
+      <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? (state.current.kind === 'mobility' ? 'Stretch' : 'Workout') : t.label}</span>
     </button>
   ))
   return (
@@ -46,7 +47,9 @@ export default function App() {
       <nav className="rail" aria-label="Main"><div className="brand">WorkStep</div>{nav}</nav>
       <main className="main" key={inSession ? 'session' : tab}>
         {tab === 'today' && (inSession && state.current
-          ? <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
+          ? state.current.kind === 'mobility'
+            ? <Stretch state={state} onDone={saved => setTab(saved ? 'progress' : 'today')} />
+            : <Session state={state} profile={profile} onDone={saved => setTab(saved ? 'progress' : 'today')} />
           : <Today state={state} profile={profile} />)}
         {tab === 'plan' && <Plan state={state} profile={profile} />}
         {tab === 'progress' && <Progress state={state} profile={profile} />}

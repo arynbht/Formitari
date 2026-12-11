@@ -59,3 +59,9 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [product] "Lower back"/"Upper back" chips make a non-exact `Back` button locator ambiguous on the Tight spots step; future e2e should use exact: true · seen on T-0050 · src/ui/ProfileFields.tsx:29
 - 2026-12-10 [tool] e2e/shots.mjs can't reach onboarding's optional steps or closed Settings folds · seen on T-0050 · e2e/shots.mjs
 - 2026-12-10 [tool] Worktrees without .env.local get 500s from /api/auth (BETTER_AUTH_SECRET) · seen on T-0050 · api/auth
+- 2026-12-10 [product] Weekly review counts a stretch session in "sessions" while the streak doesn't, so Progress shows two counts (owner decision) · seen on T-0046 · src/lib/review.ts:24
+- 2026-12-10 [product] Week strip maps a date to one record name: a stretch marks a training day "done: Stretch" and shifts the pending lift; fix with T-0047 · seen on T-0046 · src/lib/schedule.ts:25
+- 2026-12-10 [product] An older app version counts a synced stretch session in the streak and shows "0 sets" in History · seen on T-0046 · src/lib/stats.ts
+- 2026-12-10 [product] Movement.tsx copy says only cardio counts; stretch minutes now count too · seen on T-0046 · src/ui/Movement.tsx
+- 2026-12-10 [product] Main JS chunk is 500.48 kB (develop was 490.65 kB), over Vite's 500 kB warning; consider code-splitting · seen on T-0046 · vite build
+- 2026-12-10 [tool] Starting a worktree dev server with --bypass-lock re-optimizes the shared node_modules/.vite cache and may reload other worktrees' servers · seen on T-0046 · npx vite
