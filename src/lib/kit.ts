@@ -5,12 +5,16 @@ import { toKg } from './units'
 
 export const HOTEL_DUMBBELLS = [10, 15, 18, 22, 25]
 
-/** The kit used for a given day: saved gear, or a today-only setup. */
+/** The kit used for a given day: saved gear, or a today-only setup. 'dumbbells' is the saved gear without its barbell, machines, cables and kettlebells. */
 export function effectiveProfile(p: Profile, setup: Setup): Profile {
+  if (setup === 'dumbbells') return { ...p, equipment: p.equipment.filter(e => e === 'Dumbbell') }
   if (setup === 'hotel') return { ...p, equipment: ['Dumbbell'], support: ['Bench'], dumbbells: HOTEL_DUMBBELLS }
   if (setup === 'bodyweight') return { ...p, equipment: [], support: [], dumbbells: [] }
   return p
 }
+
+/** Setups that use the same weights share a lift's history: dumbbells-only days are done with the saved dumbbells. */
+export const sameKit = (a: Setup, b: Setup) => (a === 'dumbbells' ? 'home' : a) === (b === 'dumbbells' ? 'home' : b)
 
 export function capabilities(p: Profile): Set<Capability> {
   const set = new Set<Capability>()

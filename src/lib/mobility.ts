@@ -100,7 +100,7 @@ export const AREAS: Record<Area, Region[]> = {
   Quads: ['Quads'],
   'Calves and ankles': ['Calves', 'Ankles'],
 }
-export const STRETCH_MINUTES = [10, 20, 30, 45] as const
+export const STRETCH_MINUTES = [10, 15, 20, 30, 45] as const
 /** Seconds to get into position before each item of a stretch session. */
 export const PREP_SEC = 5
 
