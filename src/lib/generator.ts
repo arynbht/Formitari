@@ -5,7 +5,7 @@ import { paramsFor, roleOf, type RoleParams } from './goals'
 import { distinctRotation, isFillIn, slotAt, type DayDef, type SlotSpec } from './plan'
 import { prescribe, prescribeHold, prescribeStep } from './progression'
 import { ladderStep, stepAllowed, stepFrom, type LadderPlan } from './ladder'
-import { completed, deficit, weeklyVolume } from './stats'
+import { completed, deficit, doneSets, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
 import { programSessions } from './foundation'
 import { assignPairs, plannedSeconds } from './supersets'
@@ -300,8 +300,10 @@ export function generateWorkout(input: GenInput): Generated {
   const exercises: WorkoutExercise[] = live.map(i => {
     const n = sets.get(i)!
     const plan = ladders.get(i.ex.id)
+    // A step progresses on this day's sessions once it has some; before that, any day's (so it is not "first time" twice).
+    const ownDay = !!plan && dayHistory.some(r => r.exercises.some(e => e.exerciseId === i.ex.id && doneSets(e).length > 0))
     let rx = plan?.move ? prescribeStep(i.ex, n, i.rp, plan.move)
-      : prescribe(i.ex, n, i.rp, { profile: prof, history: plan ? dayHistory : history, setup, today, deload, gentle: day.gentle })
+      : prescribe(i.ex, n, i.rp, { profile: prof, history: ownDay ? dayHistory : history, setup, today, deload, gentle: day.gentle })
     if (plan?.next && rx.basis === 'added-load') rx = prescribeHold(i.ex, n, i.rp, plan.next, promise)
     return {
       exerciseId: i.ex.id, name: i.ex.name, role: i.role, planned: rx.planned,

@@ -302,3 +302,25 @@ describe('swapping back after a step (T-0044, A6)', () => {
     expect(rankedReplacements(next, s2.exercises, BW, 'home')[0].id).toBe('incline-push-up')
   })
 })
+
+describe('ladder reads across days (T-0044 review round 2)', () => {
+  it('never calls a step "first time" when the user already did it on another day', () => {
+    for (const days of [4, 5, 6] as const) {
+      const p: Profile = { ...BW, daysPerWeek: days, weekdays: WEEKDAYS[days] }
+      const seen = new Set<string>()
+      for (const { g } of rollout(p, 40, asPlanned)) {
+        for (const e of g.exercises) {
+          if (seen.has(e.exerciseId)) expect(e.basis, `${days}d ${g.day.name} ${e.exerciseId}`).not.toBe('first-time')
+        }
+        for (const e of g.exercises) seen.add(e.exerciseId)
+      }
+    }
+  })
+  it('holds a step up back when the latest session on the ladder, on any day, was "too much"', () => {
+    const { s2, h } = climb()
+    expect(on(s2, PUSHUPS).basis).toBe('ladder-up')
+    const tooMuch: WorkoutRecord = { ...h[0], id: 'other', name: 'Pull', date: addDays(DATES[1], 1), feedback: 'too-much' }
+    const g = gen(BW, [tooMuch, ...h], PUSH[2], DATES[2])
+    expect(on(g, PUSHUPS).basis).not.toBe('ladder-up')
+  })
+})
