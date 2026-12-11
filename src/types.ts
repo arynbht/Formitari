@@ -1,6 +1,7 @@
 export type Muscle =
   | 'Chest' | 'Back' | 'Shoulders' | 'Side Delts' | 'Rear Delts'
   | 'Biceps' | 'Triceps' | 'Quads' | 'Hamstrings' | 'Glutes' | 'Calves' | 'Core'
+  | 'Traps' | 'Forearms' | 'Adductors' | 'Abductors'
 
 export type Equipment = 'Barbell' | 'Dumbbell' | 'Machine' | 'Cable' | 'Kettlebell' | 'Bodyweight'
 export type Support = 'Bench' | 'Rack' | 'Pull-up bar' | 'Dip bars' | 'Box'
@@ -14,6 +15,7 @@ export type Pattern =
   | 'squat' | 'lunge' | 'hinge' | 'hip_extension' | 'knee_extension' | 'knee_flexion' | 'calf_raise'
   | 'elbow_flexion' | 'elbow_extension' | 'lateral_raise' | 'rear_delt'
   | 'core_flexion' | 'core_stability'
+  | 'shrug' | 'carry' | 'wrist' | 'hip_adduction' | 'hip_abduction' | 'conditioning'
 
 export type Tier = 'staple' | 'variant' | 'niche'
 
@@ -32,6 +34,7 @@ export interface Exercise {
   bw: number                  // starting working load as a fraction of bodyweight (intermediate, ~8 reps)
   hold?: boolean              // timed hold: reps field holds seconds
   range?: [number, number]    // rep range override
+  level?: 1 | 2 | 3           // difficulty, 3 = advanced (pistol, archer, one-arm, handstand work, Nordic); Beginners avoid 3
   cue: string
 }
 
@@ -60,6 +63,8 @@ export interface Profile {
   startedOn: string           // ISO date, drives planned deload weeks
   pairExercises?: boolean     // supersets for Intermediate/Advanced at 45 min or less (default on)
   split?: SplitStyle          // the split the cursor rotates through (default 'auto': by days per week)
+  favor?: 'any' | 'free-weights' | 'dumbbells' | 'bodyweight'  // equipment the picker leans toward (default 'any')
+  tightSpots?: Region[]       // up to 4 areas that get extra warm-up and cool-down work
 }
 
 export interface PlannedSet { weight: number; reps: number }
@@ -87,14 +92,33 @@ export interface WorkoutExercise {
 export interface Extra {
   id: string
   name: string
-  kind: 'finisher' | 'mobility'
+  kind: 'finisher' | 'mobility' | 'warmup'
   seconds: number
   cue: string
   done: boolean
 }
 
+/** A body area a stretch works: every muscle, plus the joints and areas lifting doesn't train directly. */
+export type Region = Muscle | 'Hip flexors' | 'Thoracic spine' | 'Lower back' | 'Neck' | 'Wrists' | 'Ankles'
+
+/** One stretch or mobility drill. seconds is per side when perSide is set. A wall and a towel count as always there. */
+export interface Stretch {
+  id: string
+  name: string
+  style: 'dynamic' | 'static' | 'activation'
+  regions: Region[]
+  position: 'standing' | 'seated' | 'floor' | 'wall'
+  needs: (Capability | 'wall' | 'towel')[]
+  seconds: number
+  perSide?: boolean
+  level: 1 | 2 | 3
+  cue: string
+  gentle?: boolean            // only used on gentle days
+}
+
 export interface WorkoutRecord {
   id: string
+  kind?: 'lift' | 'mobility' | 'circuit'   // missing means 'lift'; a 'mobility' session keeps its stretches in extras
   date: string
   slotSeq: number
   name: string
