@@ -1,6 +1,5 @@
 import type { Capability, Exercise, Profile, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID, EXERCISES } from '../data/exercises'
-import { paramsFor } from './goals'
 import { canPerform } from './kit'
 import { doneSets } from './stats'
 import { daysBetween } from './units'
@@ -8,7 +7,9 @@ import { daysBetween } from './units'
 /**
  * Bodyweight progression ladders (T-0044). A ladder is the bodyweight members of one family that share a pattern,
  * a primary muscle and timed-or-not, ordered by `famRatio` (a higher ratio is a harder step; see exercises-bw.ts).
- * The user's place on a ladder is never stored: it is the step they did last, read from history.
+ * The generator uses ladders only in a day's main (stable) slots, and reads the user's place on a ladder, and whether
+ * they are ready to move, from that day's own sessions: a step can be a lead on one day and an accessory on another,
+ * with different rep ranges, so two days never mix. Nothing is stored.
  */
 
 /** Family members that sit beside a ladder, not on it. The wide grips are a different angle, not a harder step;
@@ -50,12 +51,12 @@ export function stepFrom(ex: Exercise, dir: 1 | -1, ok: StepFilter): Exercise | 
 
 interface Done { ex: Exercise; we: WorkoutExercise; record: WorkoutRecord }
 
-/** The most recent completed sessions with work on any rung of `rungs`, newest first. */
-function ladderSessions(history: WorkoutRecord[], rungs: Exercise[], n: number): Done[] {
+/** The most recent completed sessions of one day with work on any rung of `rungs`, newest first. */
+function ladderSessions(history: WorkoutRecord[], dayName: string, rungs: Exercise[], n: number): Done[] {
   const ids = new Set(rungs.map(e => e.id))
   const out: Done[] = []
   for (const record of history) {
-    if (record.status !== 'completed') continue
+    if (record.status !== 'completed' || record.name !== dayName) continue
     // after a swap both rungs can be in one session: the later one is the step the user ended on
     const we = [...record.exercises].reverse().find(e => ids.has(e.exerciseId) && !e.skipped && doneSets(e).length > 0)
     if (we) { out.push({ ex: BY_ID[we.exerciseId], we, record }); if (out.length >= n) break }
@@ -63,11 +64,8 @@ function ladderSessions(history: WorkoutRecord[], rungs: Exercise[], n: number):
   return out
 }
 
-const rangeOf = (d: Done, p: Profile) => paramsFor(p.goal, p.experience, d.ex, d.we.role, d.record.minutes).range
-
-/** 'top': every planned set done at the top of the range or above. 'under': every set below the bottom. Bodyweight only. */
-function markOf(d: Done, p: Profile): 'top' | 'under' | null {
-  const [min, max] = rangeOf(d, p)
+/** 'top': every planned set done, at bodyweight, at `max` or above. 'under': every set done at bodyweight below `min`. */
+function markOf(d: Done, [min, max]: [number, number]): 'top' | 'under' | null {
   const done = doneSets(d.we)
   if (!done.length || done.some(s => s.weight > 0)) return null
   if (done.length >= d.we.planned.length && done.every(s => s.reps >= max)) return 'top'
@@ -75,48 +73,74 @@ function markOf(d: Done, p: Profile): 'top' | 'under' | null {
   return null
 }
 
+/** One session behind a move: sets done and the lowest reps among them. */
+export interface MoveSession { sets: number; reps: number }
 export interface LadderMove {
   dir: 'up' | 'down'
   from: Exercise
-  /** sets done in the last session on `from` */
-  sets: number
-  /** the top (up) or bottom (down) of the range on `from` */
-  reps: number
+  /** the two sessions on `from` that earned the move, oldest first */
+  sessions: [MoveSession, MoveSession]
+  /** the bottom of the slot's range on `from`, which a step down missed */
+  min: number
 }
-export interface LadderCtx { profile: Profile; caps: Set<Capability>; history: WorkoutRecord[]; today: string; deload: boolean }
+export interface LadderCtx {
+  profile: Profile
+  caps: Set<Capability>
+  history: WorkoutRecord[]
+  today: string
+  deload: boolean
+  /** the day whose sessions hold the user's place and readiness */
+  dayName: string
+  /** the rep range the slot gives a step; both sessions are judged against it */
+  range: (ex: Exercise) => [number, number]
+  /** steps to pass over as if the kit lacked them (the gym rule) */
+  allow?: StepFilter
+  /** steps in use elsewhere (a sibling day's main lifts, the rest of this day): a move never lands on them, nor jumps past them */
+  taken?: ReadonlySet<string>
+}
+export interface LadderPlan {
+  ex: Exercise
+  move?: LadderMove
+  /** set when the last session on `ex` hit the top and a step up is open: hold the reps at bodyweight for it */
+  next?: Exercise
+}
 
 /** How long a break holds a step-up back: after it, the user comes back on the step they were on. */
-const STALE_DAYS = 14
+export const STALE_DAYS = 14
+
+const summary = (d: Done): MoveSession => {
+  const done = doneSets(d.we)
+  return { sets: done.length, reps: Math.min(...done.map(s => s.reps)) }
+}
 
 /**
- * Where a bodyweight pick lands on its ladder:
- * - on the step the user did last on this ladder, when today's kit and preferences allow it (a `more` on the pick keeps the pick);
- * - one step up after two sessions in a row on that step with every set at the top of the range, unless the user marked
+ * Where a main-slot bodyweight pick lands on its ladder, read from this day's sessions only:
+ * - on the step the user did last on this ladder this day, when it is still allowed (a `more` on the pick keeps the pick);
+ * - one step up after the last two sessions on that step hit the top of the range on every set, unless the user marked
  *   the step `more` (they want to stay and add load), it is a deload week, the last session was "too much" or a long break followed;
- * - one step down after two sessions in a row with every set under the bottom of the range.
- * A step up or down skips any rung the kit, the exclusions or a `less` rule out. Anything off a ladder comes back unchanged.
+ * - one step down after the last two sessions on that step had every set under the bottom of the range.
+ * A step skips any rung the kit, the exclusions, a `less` or `allow` rule out. A step in `taken` blocks the move instead:
+ * jumping past it would skip a whole step of difficulty. With fewer than two allowed steps there is no ladder (null).
  */
-export function ladderStep(pick: Exercise, ctx: LadderCtx): { ex: Exercise; move?: LadderMove } {
-  const rungs = ladderOf(pick)
-  if (!rungs.length) return { ex: pick }
+export function ladderStep(pick: Exercise, ctx: LadderCtx): LadderPlan | null {
   const p = ctx.profile
-  const ok = stepAllowed(p, ctx.caps)
-  const [last, prev] = ladderSessions(ctx.history, rungs, 2)
-  if (!last) return { ex: pick }
-  const cur = last.ex.id !== pick.id && ok(last.ex) && p.prefs[pick.id] !== 'more' ? last.ex : pick
-  if (last.ex.id !== cur.id || prev?.ex.id !== cur.id) return { ex: cur }
+  const kit = stepAllowed(p, ctx.caps)
+  const ok: StepFilter = e => kit(e) && (ctx.allow?.(e) ?? true)
+  const rungs = ladderOf(pick).filter(e => e.id === pick.id || ok(e))
+  if (new Set(rungs.map(e => e.famRatio)).size < 2) return null
+  const [last, prev] = ladderSessions(ctx.history, ctx.dayName, rungs, 2)
+  const free = (e: Exercise | null) => (e && !ctx.taken?.has(e.id) ? e : null)
+  const cur = last && last.ex.id !== pick.id && ok(last.ex) && free(last.ex) && p.prefs[pick.id] !== 'more' ? last.ex : pick
+  if (!last || last.ex.id !== cur.id) return { ex: cur }
 
-  const a = markOf(last, p), b = markOf(prev, p)
-  const [min, max] = rangeOf(last, p)
-  const sets = doneSets(last.we).length
+  const range = ctx.range(cur)
+  const a = markOf(last, range), b = prev?.ex.id === cur.id ? markOf(prev, range) : null
+  const up = p.prefs[cur.id] !== 'more' ? free(stepFrom(cur, 1, ok)) : null
   const heldBack = ctx.deload || last.record.feedback === 'too-much' || daysBetween(last.record.date, ctx.today) > STALE_DAYS
-  if (a === 'top' && b === 'top' && p.prefs[cur.id] !== 'more' && !heldBack) {
-    const to = stepFrom(cur, 1, ok)
-    if (to) return { ex: to, move: { dir: 'up', from: cur, sets, reps: max } }
-  }
+  if (a === 'top' && b === 'top' && up && !heldBack) return { ex: up, move: { dir: 'up', from: cur, sessions: [summary(prev), summary(last)], min: range[0] } }
   if (a === 'under' && b === 'under') {
-    const to = stepFrom(cur, -1, ok)
-    if (to) return { ex: to, move: { dir: 'down', from: cur, sets, reps: min } }
+    const down = free(stepFrom(cur, -1, ok))
+    if (down) return { ex: down, move: { dir: 'down', from: cur, sessions: [summary(prev), summary(last)], min: range[0] } }
   }
-  return { ex: cur }
+  return a === 'top' && up ? { ex: cur, next: up } : { ex: cur }
 }
