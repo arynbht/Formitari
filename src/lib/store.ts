@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { AppState, BodyEntry, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import type { AppState, BodyEntry, Emphasis, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import type { Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
@@ -62,9 +62,11 @@ export const actions = {
     const ex = state.profile.exclusions
     set({ ...state, profile: { ...state.profile, exclusions: ex.includes(id) ? ex.filter(x => x !== id) : [...ex, id] } })
   },
-  /** Today-only choices; the saved profile never changes. */
-  setToday(minutes: number, setup: Setup, kind?: WorkoutRecord['kind']) {
-    set({ ...state, todayMinutes: { date: todayISO(), minutes, setup, kind } })
+  /** Today-only choices; the saved profile never changes. Today's emphasis stays unless one is passed ('none' clears it). */
+  setToday(minutes: number, setup: Setup, kind?: WorkoutRecord['kind'], emphasis?: Emphasis) {
+    const date = todayISO()
+    const e = emphasis ?? (state.todayMinutes?.date === date ? state.todayMinutes.emphasis : undefined)
+    set({ ...state, todayMinutes: { date, minutes, setup, kind, ...(e && e !== 'none' ? { emphasis: e } : {}) } })
   },
   skipDay() { set({ ...state, cursor: state.cursor + 1 }) },
   /** Adds programs unlocked on the account; never removes any. */

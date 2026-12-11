@@ -1,4 +1,4 @@
-import type { Muscle, Pattern, Profile, SplitStyle } from '../types'
+import type { Emphasis, Muscle, Pattern, Profile, SplitStyle } from '../types'
 
 export type Role = 'lead' | 'compound' | 'isolation' | 'core'
 
@@ -17,6 +17,8 @@ export interface SlotSpec {
   /** minimum sets floor (compounds default 2, lead 3) */
   /** only these exercise ids, earlier ones preferred */
   only?: string[]
+  /** added by today's emphasis (see emphasis.ts): never fills with a row the gym rule hides, and its pick says why */
+  emphasis?: Emphasis
 }
 
 /** gentle: low-impact cardio and no floor stretches after the lifting */
