@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Dumbbell, Flame, Heart, Trophy, type LucideIcon } from 'lucide-react'
-import type { Equipment, Experience, Goal, Profile, Support } from '../types'
+import type { Equipment, Experience, Goal, Profile, Region, Support } from '../types'
 import { DEFAULT_WEEKDAYS } from '../lib/plan'
 import { displayWeight, fromKg, toKg, todayISO } from '../lib/units'
 import { Chip, NumField, Seg } from './kit'
@@ -17,6 +17,20 @@ export const EXPERIENCE: { v: Experience; d: string }[] = [
   { v: 'Intermediate', d: 'Training consistently for a year or so.' },
   { v: 'Advanced', d: 'Years of structured training.' },
 ]
+export const FAVOR: { v: NonNullable<Profile['favor']>; label: string; d: string }[] = [
+  { v: 'any', label: 'Any', d: 'The usual pick for each lift, often a barbell for the main one.' },
+  { v: 'free-weights', label: 'Free weights', d: 'Barbells, dumbbells and kettlebells before machines and cables.' },
+  { v: 'dumbbells', label: 'Dumbbells', d: 'Dumbbells first, main lifts included.' },
+  { v: 'bodyweight', label: 'Bodyweight', d: 'Bodyweight moves first. Weights fill in where bodyweight falls short, like lateral raises and leg curls.' },
+]
+/** Tight spots a lifter can pick, by the name people use for them. */
+export const TIGHT_SPOTS: { v: Region; label: string }[] = [
+  { v: 'Hip flexors', label: 'Hips' }, { v: 'Hamstrings', label: 'Hamstrings' }, { v: 'Lower back', label: 'Lower back' },
+  { v: 'Thoracic spine', label: 'Upper back' }, { v: 'Shoulders', label: 'Shoulders' }, { v: 'Chest', label: 'Chest' },
+  { v: 'Neck', label: 'Neck' }, { v: 'Glutes', label: 'Glutes' }, { v: 'Adductors', label: 'Inner thighs' },
+  { v: 'Quads', label: 'Quads' }, { v: 'Calves', label: 'Calves' }, { v: 'Ankles', label: 'Ankles' }, { v: 'Wrists', label: 'Wrists' },
+]
+const MAX_TIGHT = 4
 export const EQUIPMENT: Equipment[] = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell']
 export const SUPPORT: Support[] = ['Bench', 'Rack', 'Pull-up bar', 'Dip bars', 'Box']
 
@@ -32,7 +46,7 @@ type P = { p: Profile; set: (patch: Partial<Profile>) => void }
 
 const TILE_ICON: Record<string, LucideIcon> = { 'Build Muscle': Dumbbell, 'Get Stronger': Trophy, 'Lose Fat': Flame, 'General Fitness': Heart }
 
-export function Choices<T extends string>({ items, value, onPick, label }: { items: { v: T; d: string }[]; value: T; onPick: (v: T) => void; label: string }) {
+export function Choices<T extends string>({ items, value, onPick, label }: { items: { v: T; d: string; label?: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return (
     <div className="stack-sm" role="group" aria-label={label}>
       {items.map(i => {
@@ -41,7 +55,7 @@ export function Choices<T extends string>({ items, value, onPick, label }: { ite
         return (
           <button key={i.v} type="button" className="choice ob-tile" aria-pressed={on} onClick={() => onPick(i.v)}>
             {Icon && <Icon className="ob-tile-icon" size={22} aria-hidden="true" />}
-            <span className="ob-tile-text"><b>{i.v}</b><span>{i.d}</span></span>
+            <span className="ob-tile-text"><b>{i.label ?? i.v}</b><span>{i.d}</span></span>
             <Check className="ob-tile-check" size={20} strokeWidth={3} aria-hidden="true" />
           </button>
         )
@@ -103,6 +117,27 @@ export function Gear({ p, set }: P) {
           <span className="muted xs">Leave empty for an adjustable or full rack. Loads will only step between these.</span>
         </label>
       )}
+    </div>
+  )
+}
+
+export function TrainingStyle({ p, set }: P) {
+  return <Choices label="Training style" items={FAVOR} value={p.favor ?? 'any'} onPick={favor => set({ favor })} />
+}
+
+export function TightSpots({ p, set }: P) {
+  const spots = p.tightSpots ?? []
+  const full = spots.length >= MAX_TIGHT
+  const toggle = (r: Region) => set({ tightSpots: spots.includes(r) ? spots.filter(x => x !== r) : [...spots, r] })
+  return (
+    <div className="stack-sm">
+      <div className="row wrap ob-chips" role="group" aria-label="Tight spots">
+        {TIGHT_SPOTS.map(t => {
+          const on = spots.includes(t.v)
+          return <button key={t.v} type="button" className="chip" aria-pressed={on} disabled={full && !on} style={full && !on ? { opacity: 0.4 } : undefined} onClick={() => toggle(t.v)}>{t.label}</button>
+        })}
+      </div>
+      <span className="muted xs">{full ? 'That’s 4, the most. Clear one to pick another.' : 'Pick up to 4.'} Cool-downs stretch these first, and warm-ups loosen the first one you pick.</span>
     </div>
   )
 }

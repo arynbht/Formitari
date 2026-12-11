@@ -63,6 +63,8 @@ export interface Profile {
   startedOn: string           // ISO date, drives planned deload weeks
   pairExercises?: boolean     // supersets for Intermediate/Advanced at 45 min or less (default on)
   split?: SplitStyle          // the split the cursor rotates through (default 'auto': by days per week)
+  favor?: 'any' | 'free-weights' | 'dumbbells' | 'bodyweight'  // equipment the picker leans toward (default 'any')
+  tightSpots?: Region[]       // up to 4 areas that get extra warm-up and cool-down work
 }
 
 export interface PlannedSet { weight: number; reps: number }
