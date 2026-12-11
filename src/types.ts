@@ -65,6 +65,7 @@ export interface Profile {
   split?: SplitStyle          // the split the cursor rotates through (default 'auto': by days per week)
   favor?: 'any' | 'free-weights' | 'dumbbells' | 'bodyweight'  // equipment the picker leans toward (default 'any')
   tightSpots?: Region[]       // up to 4 areas that get extra warm-up and cool-down work
+  stretchDays?: number[]      // 0=Mon..6=Sun, up to 3 off-days that lead with a stretch session (missing = none)
 }
 
 export interface PlannedSet { weight: number; reps: number }
@@ -73,6 +74,7 @@ export interface PerformedSet { weight: number; reps: number; rir?: number; done
 export type Basis =
   | 'estimate' | 'transfer' | 'first-time' | 'rep-increase' | 'load-increase' | 'repeat'
   | 'stalled' | 'mixed-load' | 'hold' | 'deload' | 'comeback' | 'easy-jump' | 'added-load'
+  | 'ladder-up' | 'ladder-down'   // a bodyweight ladder step (T-0044): the exercise changed, and the why says why
 
 export interface WorkoutExercise {
   exerciseId: string

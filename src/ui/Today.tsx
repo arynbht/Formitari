@@ -10,6 +10,7 @@ import { capabilities, effectiveProfile } from '../lib/kit'
 import { AREAS, extraTime, generateMobility, maxLevel, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
 import { actions } from '../lib/store'
 import { slotAt } from '../lib/plan'
+import { isStretchDay, STRETCH_DAY_MINUTES } from '../lib/schedule'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
@@ -34,13 +35,15 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const today = todayISO()
   const ov = state.todayMinutes?.date === today ? state.todayMinutes : undefined
   const minutes = ov?.minutes ?? profile.sessionMinutes
-  const kind = ov?.kind ?? 'lift'
+  // A stretch day opens on Stretch until something is saved today; a session picked today wins.
+  const stretchDay = isStretchDay(profile, today) && !state.history.some(h => h.date === today && h.status === 'completed')
+  const kind = ov?.kind ?? (stretchDay ? 'mobility' : 'lift')
   const stretch = kind === 'mobility'
   const hasDumbbells = profile.equipment.includes('Dumbbell')
   // A dumbbells-only day picked before the dumbbells left the saved gear falls back to that gear.
   const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
-  const [stretchMinutes, setStretchMinutes] = useState<number>(20)
+  const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
   const [areas, setAreas] = useState<Area[]>([])
 
   const gen = useMemo(
@@ -98,7 +101,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             <span>{dateLabel}</span>
             {streak > 0 && <span className="td-streak"><Flame size={14} aria-hidden="true" />{streak} wk streak</span>}
           </p>
-          <h1>{stretch ? 'Stretch' : gen.day.name}</h1>
+          <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : gen.day.name}</h1>
           {stretch
             ? <p className="td-sub">Your plan stays on {gen.day.name}</p>
             : <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · {next.name} is next</p>}
@@ -133,10 +136,10 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             </div>
           </>) : (<>
             <div className="td-ctl"><span className="td-ctl-label">Time</span>
-              <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
+              <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup, kind)} />
             </div>
             <div className="td-ctl td-gear"><span className="td-ctl-label">Gear</span>
-              <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s)} />
+              <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
               {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
             </div>
           </>)}
@@ -162,7 +165,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           {gen.feasibility.status === 'limited' && (
             <Notice tone="warn"><b className="row" style={{ gap: 6 }}><TriangleAlert size={16} /> Limited session</b><span>{gen.feasibility.reason}</span>
               {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}
-              {dumbbellsHelp && <span><button className="btn sm" onClick={() => actions.setToday(minutes, 'dumbbells')}>Use dumbbells only</button></span>}</Notice>
+              {dumbbellsHelp && <span><button className="btn sm" onClick={() => actions.setToday(minutes, 'dumbbells', kind)}>Use dumbbells only</button></span>}</Notice>
           )}
           {offer && (
             <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
@@ -270,9 +273,9 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               icon={<Dumbbell size={24} />}
               title="Nothing to build yet"
               action={<>
-                {dumbbellsHelp && <button className="btn" onClick={() => actions.setToday(minutes, 'dumbbells')}>Use dumbbells only</button>}
-                {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel')}>Use hotel gear</button>}
-                {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight')}>Use bodyweight</button>}
+                {dumbbellsHelp && <button className="btn" onClick={() => actions.setToday(minutes, 'dumbbells', kind)}>Use dumbbells only</button>}
+                {setup !== 'hotel' && <button className="btn" onClick={() => actions.setToday(minutes, 'hotel', kind)}>Use hotel gear</button>}
+                {setup !== 'bodyweight' && <button className="btn" onClick={() => actions.setToday(minutes, 'bodyweight', kind)}>Use bodyweight</button>}
               </>}
             >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</EmptyState>
           )}
