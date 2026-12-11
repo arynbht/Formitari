@@ -2,7 +2,7 @@ import type { Capability, Exercise, Extra, Profile, Setup, WeightPlan, WorkoutEx
 import { BY_ID, EXERCISES } from '../data/exercises'
 import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
 import { paramsFor, roleOf, type RoleParams } from './goals'
-import { distinctRotation, slotAt, type DayDef, type SlotSpec } from './plan'
+import { distinctRotation, isFillIn, slotAt, type DayDef, type SlotSpec } from './plan'
 import { prescribe } from './progression'
 import { completed, deficit, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
@@ -12,6 +12,8 @@ import { exerciseSeconds, maxExercises } from './time'
 import { daysBetween, hash, todayISO } from './units'
 
 export const BLOCK_LENGTH = 4 // sessions a main lift stays put before it rotates
+/** Fill-in slots (see plan.ts) are only tried in sessions at least this long. */
+export const FILL_IN_MINUTES = 60
 
 export interface Feasibility {
   status: 'ok' | 'limited' | 'infeasible'
@@ -58,11 +60,22 @@ const SIBLING_FAMILY = 12
 interface Avoid { ids: ReadonlySet<string>; fams: ReadonlySet<string> }
 const NO_AVOID: Avoid = { ids: new Set(), fams: new Set() }
 
+/** Bonus for the equipment the user favors: more than the staple-to-variant tier gap. */
+const FAVOR_BONUS = 20
+/** Whether an exercise uses the favored equipment. For bodyweight, T-0043's isolation drills (towel curls, walkouts,
+ *  wall sits: rows with a `level`) don't count, so loaded work keeps the slots bodyweight does poorly (lateral raises, leg curls, curls). */
+const isFavored = (ex: Exercise, favor: Profile['favor']): boolean =>
+  favor === 'dumbbells' ? ex.equipment === 'Dumbbell'
+    : favor === 'free-weights' ? ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell' || ex.equipment === 'Kettlebell'
+      : favor === 'bodyweight' ? ex.equipment === 'Bodyweight' && (ex.compound || ex.muscle === 'Core' || ex.level === undefined)
+        : false
+
 function score(ex: Exercise, spec: SlotSpec, ctx: {
   p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number
   vol: Record<string, number>; loaded: boolean; dayName: string; siblingFams: ReadonlySet<string>
 }): number {
   const { p } = ctx
+  const favored = isFavored(ex, p.favor)
   let s = TIER_SCORE[ex.tier]
   if (p.prefs[ex.id] === 'more') s += 40
   if (p.prefs[ex.id] === 'less') s -= 40
@@ -73,9 +86,17 @@ function score(ex: Exercise, spec: SlotSpec, ctx: {
     if (idx >= 0) s -= [22, 14, 8][idx] ?? 0
   }
   if (ctx.usedPatterns.has(ex.pattern) && !spec.repeatPattern) s -= 16
-  if (ex.equipment === 'Bodyweight' && ctx.loaded && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
-  if (p.experience === 'Beginner' && (ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'nordic-curl' || ex.id === 'deadlift')) s -= 28
-  if (spec.lead) s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
+  // A favored bodyweight move is asked for, so the loaded-kit penalties below leave it alone
+  if (ex.equipment === 'Bodyweight' && ctx.loaded && !favored && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
+  // T-0043's bodyweight library (rows with a `level`; the Nordic curl predates it) never displaces loaded work unless asked for
+  if (ex.equipment === 'Bodyweight' && ctx.loaded && !favored && ex.level !== undefined && ex.id !== 'nordic-curl' && ex.muscle !== 'Core' && p.prefs[ex.id] !== 'more') s -= 60
+  if (p.experience === 'Beginner' && (ex.level === 3 || ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'deadlift')) s -= 28
+  if (favored) s += FAVOR_BONUS
+  // Favoring dumbbells or bodyweight hands the barbell's lead edge to that equipment; the barbell drops to the dumbbell's
+  if (spec.lead) {
+    if ((p.favor === 'dumbbells' || p.favor === 'bodyweight') && (favored || ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell')) s += favored ? LEAD_BONUS.Barbell : LEAD_BONUS.Dumbbell
+    else s += ex.equipment === 'Barbell' ? LEAD_BONUS.Barbell : ex.equipment === 'Dumbbell' ? LEAD_BONUS.Dumbbell : 0
+  }
   if (ctx.siblingFams.has(famKey(ex))) s -= SIBLING_FAMILY
   if (!spec.stable) s += deficit(ex.muscle, ctx.vol, p.experience) * 8
   return s
@@ -162,7 +183,10 @@ export function generateWorkout(input: GenInput): Generated {
   const today = input.today ?? todayISO()
   const prof = effectiveProfile(profile, setup)
   const caps = capabilities(prof)
-  const day = input.day ?? slotAt(profile, seq)
+  const fullDay = input.day ?? slotAt(profile, seq)
+  // Fill-in slots are left out of the day proper: the workout is built without them, then they go on top if they fit.
+  const fills = fullDay.specs.filter(isFillIn)
+  const day: DayDef = fills.length ? { ...fullDay, specs: fullDay.specs.filter(s => !isFillIn(s)) } : fullDay
   const done = completed(history)
   const block = Math.floor(done.filter(h => h.name === day.name).length / BLOCK_LENGTH)
   const vol = weeklyVolume(history, today)
@@ -206,7 +230,9 @@ export function generateWorkout(input: GenInput): Generated {
     .sort((a, b) => order[a.role] - order[b.role] || a.spec.priority - b.spec.priority)
 
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
-  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(history).length } : undefined)
+  // Warm-up drills for the day's focus muscles ride along; they fit the warm-up time already counted in the plan.
+  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(history).length } : undefined,
+    { caps, previous: done.find(h => h.name === day.name)?.extras, focus: day.focus })
   const budget = minutes * 60 - extrasSeconds(extras)
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
 
@@ -248,7 +274,7 @@ export function generateWorkout(input: GenInput): Generated {
       ...(pairIds.has(i) ? { pair: pairIds.get(i) } : {}),
     }
   })
-  const seconds = secondsOf() + extrasSeconds(extras)
+  let seconds = secondsOf() + extrasSeconds(extras)
 
   // Honest reporting
   const alternatives = suggestAlternatives(unmet, profile, caps)
@@ -262,7 +288,34 @@ export function generateWorkout(input: GenInput): Generated {
   } else {
     feasibility = { status: 'ok', reason: 'Full session.', alternatives: [] }
   }
-  return { day, exercises, extras: exercises.length ? extras : [], feasibility, deload, seconds, targetCount: target, trimmed: trimmed && live.length < items.length }
+
+  // Fill-ins: at 60+ minutes, add each one only if it fits the time left at its full sets. Nothing else changes:
+  // no other exercise loses a set or its place, and fill-ins never count toward the target or the feasibility.
+  if (fills.length && exercises.length && minutes >= FILL_IN_MINUTES) {
+    let used = secondsOf()
+    for (const spec of [...fills].sort((a, b) => a.priority - b.priority)) {
+      if (exercises.length >= cap) break
+      const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && eligible(e, spec))
+      const ex = best(pool, spec)
+      if (!ex) continue
+      const role = roleOf(ex, false)
+      const rp = paramsFor(profile.goal, profile.experience, ex, role, minutes)
+      const n = Math.min(3, deload ? Math.max(2, rp.sets - 1) : rp.sets)
+      const cost = exerciseSeconds(n, rp.rest)
+      if (used + cost > budget) continue
+      claim(spec, ex)
+      used += cost; seconds += cost
+      const rx = prescribe(ex, n, rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
+      const fill: WorkoutExercise = {
+        exerciseId: ex.id, name: ex.name, role, planned: rx.planned,
+        performed: rx.planned.map(s => ({ ...s, done: false })), restSec: rp.rest, basis: rx.basis, why: rx.why,
+      }
+      // Run order stays lead, compounds, isolation, core: a fill-in goes in before the core work.
+      const at = exercises.findIndex(e => order[e.role] > order[role])
+      exercises.splice(at < 0 ? exercises.length : at, 0, fill)
+    }
+  }
+  return { day: fullDay, exercises, extras: exercises.length ? extras : [], feasibility, deload, seconds, targetCount: target, trimmed: trimmed && live.length < items.length }
 }
 
 const SPEC_LABEL: Record<string, string> = {

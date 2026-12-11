@@ -65,8 +65,14 @@ export function weeklyVolume(history: WorkoutRecord[], today = todayISO(), days 
   return out
 }
 export const WEEKLY_TARGET: Record<string, number> = { Beginner: 8, Intermediate: 12, Advanced: 14 }
+/** Muscles with no weekly set target: their work counts toward volume but never pulls picks toward them. */
+export const UNTARGETED: ReadonlySet<Muscle> = new Set<Muscle>(['Traps', 'Forearms', 'Adductors', 'Abductors'])
+/** Weekly hard-set target for a muscle; 0 means it has none. */
+export const weeklyTarget = (muscle: Muscle, exp: string): number =>
+  (UNTARGETED.has(muscle) ? 0 : muscle === 'Core' ? 6 : WEEKLY_TARGET[exp] ?? 12)
 export function deficit(muscle: Muscle, vol: Record<string, number>, exp: string): number {
-  const target = (muscle === 'Core' ? 6 : WEEKLY_TARGET[exp] ?? 12)
+  const target = weeklyTarget(muscle, exp)
+  if (target === 0) return 0
   return Math.max(0, (target - (vol[muscle] ?? 0)) / target)
 }
 
@@ -77,8 +83,9 @@ export function medianGap(dates: string[]): number | null {
   return gaps[Math.floor(gaps.length / 2)]
 }
 
+/** Training weeks in a row. Stretch sessions don't count toward a week. */
 export function weekStreak(history: WorkoutRecord[], daysPerWeek: number, today = todayISO()): number {
-  const done = completed(history)
+  const done = completed(history).filter(r => r.kind !== 'mobility')
   const monday = (iso: string) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayISO(d) }
   let weekStart = monday(today), streak = 0
   for (let i = 0; i < 52; i++) {

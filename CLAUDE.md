@@ -22,9 +22,13 @@
 6. **Leave a resume point.** Before the session ends, rewrite the card's "Next step",
    append any decision to "Decisions", then commit and push the card's branch. Unpushed
    work doesn't exist for the other machine. Use `/handoff` to release the card.
-7. **Never merge, never push to the integration branch or the default branch.** The
-   integration branch is `develop` (or its like) when the repo has one, else the default
-   branch. Cut the card's branch from it and open a draft PR against it.
+7. **Merge into `develop` only through a reviewed PR; never touch the default branch.** The
+   integration branch is `develop`. Cut the card's branch from it and open a draft PR
+   against it. A session may merge that PR into `develop` once every criterion is ticked
+   with evidence, `npm run check` passes with the latest `develop` merged into the
+   branch, and a reviewer has approved it. Before merging, set the card to `done` and
+   append its "Parked" lines to `BACKLOG.md` on the card's branch. Never push straight to
+   `develop`. Never merge or push to `main`.
 8. **Tool problems are not this session's work.** If a tool (Rachetari, the shell, CI) gets
    in the way, work around it, park it with `[tool]`, and continue.
 

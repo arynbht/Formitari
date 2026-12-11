@@ -1,4 +1,7 @@
 import { ROWS2 } from './exercises2'
+import { ROWS_DB } from './exercises-db'
+import { ROWS3 } from './exercises3'
+import { ROWS_BW } from './exercises-bw'
 import type { Capability, Equipment, Exercise, Muscle, Pattern, Tier } from '../types'
 
 const CAP: Record<string, Capability> = {
@@ -17,7 +20,7 @@ const COMPOUND_PATTERNS = new Set<Pattern>([
 export type Row = [
   id: string, name: string, muscle: Muscle, secondary: Muscle[], equip: string, pattern: Pattern,
   needs: string, tier: string, bw: number, cue: string,
-  extra?: { family?: string; ratio?: number; hold?: boolean; range?: [number, number] },
+  extra?: { family?: string; ratio?: number; hold?: boolean; range?: [number, number]; level?: 1 | 2 | 3 },
 ]
 
 const ROWS: Row[] = [
@@ -110,7 +113,7 @@ const ROWS: Row[] = [
   ['cable-kickback', 'Cable Kickback', 'Glutes', [], 'C', 'hip_extension', 'cb', 'v', 0.1, 'Kick back without arching the lower back.', { family: 'kickback', range: [10, 15] }],
   ['leg-curl', 'Seated Leg Curl', 'Hamstrings', [], 'M', 'knee_flexion', 'mc', 's', 0.45, 'Curl all the way, control the return.', { family: 'legcurl', ratio: 1, range: [8, 15] }],
   ['lying-leg-curl', 'Lying Leg Curl', 'Hamstrings', [], 'M', 'knee_flexion', 'mc', 'v', 0.4, 'Hips down on the pad.', { family: 'legcurl', ratio: 0.95, range: [8, 15] }],
-  ['nordic-curl', 'Nordic Curl', 'Hamstrings', [], 'W', 'knee_flexion', '', 'n', 0, 'Lower as slowly as you can.', { family: 'nordic', range: [3, 6] }],
+  ['nordic-curl', 'Nordic Curl', 'Hamstrings', [], 'W', 'knee_flexion', '', 'n', 0, 'Lower as slowly as you can.', { family: 'nordic', range: [3, 6], level: 3 }],
   // ---- Calves ----
   ['standing-calf-raise', 'Standing Calf Raise', 'Calves', [], 'M', 'calf_raise', 'mc', 's', 0.8, 'Full stretch at the bottom, pause at the top.', { family: 'calf', ratio: 1, range: [10, 20] }],
   ['seated-calf-raise', 'Seated Calf Raise', 'Calves', [], 'M', 'calf_raise', 'mc', 'v', 0.5, 'Knees bent works the soleus.', { family: 'calf', ratio: 0.6, range: [10, 20] }],
@@ -125,7 +128,7 @@ const ROWS: Row[] = [
   ['crunch', 'Crunch', 'Core', [], 'W', 'core_flexion', '', 'v', 0, 'Curl the ribs to the pelvis.', { family: 'crunch', range: [12, 20] }],
 ]
 
-export const EXERCISES: Exercise[] = [...ROWS, ...ROWS2].map(([id, name, muscle, secondary, equip, pattern, needs, tier, bw, cue, extra]) => {
+export const EXERCISES: Exercise[] = [...ROWS, ...ROWS2, ...ROWS_DB, ...ROWS3, ...ROWS_BW].map(([id, name, muscle, secondary, equip, pattern, needs, tier, bw, cue, extra]) => {
   const capabilities = needs ? needs.split(' ').map(k => CAP[k]) : []
   return {
     id, name, muscle, secondary,
@@ -139,6 +142,7 @@ export const EXERCISES: Exercise[] = [...ROWS, ...ROWS2].map(([id, name, muscle,
     bw,
     hold: extra?.hold,
     range: extra?.range,
+    level: extra?.level,
     cue,
   }
 })
