@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { BY_ID } from '../data/exercises'
 import { STRETCHES, STRETCH_BY_ID } from '../data/stretches'
 import { generateWorkout, type Generated, type GenInput } from './generator'
-import { coolDown, extraTime, stretchSeconds } from './mobility'
+import { AREAS, coolDown, extraTime, generateMobility, STRETCH_MINUTES, stretchSeconds, stretchTotal, type Area, type StretchInput } from './mobility'
+import { weekMovement } from './foundation'
 import { slotsFor } from './plan'
+import { recovering } from './recovery'
+import { weeklyReview } from './review'
+import { weeklyVolume, weekStreak } from './stats'
+import { muscleStrength } from './strength'
 import { warmUpSec } from './time'
+import { addDays } from './units'
 import type { Capability, Experience, Extra, Goal, Muscle, Profile, Region, Setup, SplitStyle, WorkoutRecord } from '../types'
 
 const REGIONS: Region[] = [
@@ -170,5 +176,123 @@ describe('A4: stretches done on each side', () => {
   it('leaves the finisher and older stored extras as they were', () => {
     expect(extraTime({ id: 'fin', name: 'Zone 2 cardio', kind: 'finisher', seconds: 600, cue: '', done: false })).toBe('10 min')
     expect(extraTime({ id: 'mob0', name: 'Cross-body shoulder stretch', kind: 'mobility', seconds: 30, cue: '', done: false })).toBe('30s')
+  })
+})
+
+describe('T-0046: stretch sessions', () => {
+  const NOW = Date.parse(`${TODAY}T09:00:00`)
+  const allCaps = new Set<Capability>(['barbell', 'dumbbell', 'machine', 'cable', 'kettlebell', 'bench', 'rack', 'pull-up bar', 'dip bars', 'box'])
+  const base: StretchInput = { minutes: 20, areas: [], history: [], today: TODAY, now: NOW, ctx: { level: 3, gentle: false, caps: allCaps } }
+  const CTXS: [string, StretchInput['ctx']][] = [
+    ['full gym', base.ctx], ['beginner', { level: 2, gentle: false, caps: allCaps }],
+    ['bodyweight', { level: 3, gentle: false, caps: new Set() }], ['gentle', { level: 1, gentle: true, caps: new Set() }],
+  ]
+  const AREA_SETS: Area[][] = [[], ['Hips'], ['Neck', 'Shoulders'], ['Calves and ankles'], Object.keys(AREAS) as Area[]]
+  const holds = (xs: Extra[]) => xs.filter(x => x.kind === 'mobility' && x.id !== 'breathe')
+  const share = (xs: Extra[], regions: Region[]) => {
+    const h = holds(xs), all = h.reduce((t, x) => t + x.seconds, 0)
+    return h.filter(x => stretchOf(x).regions.some(r => regions.includes(r))).reduce((t, x) => t + x.seconds, 0) / all
+  }
+  const legDay: WorkoutRecord = {
+    id: 'legs', date: '2026-03-10', slotSeq: 1, name: 'Legs', status: 'completed', setup: 'home', minutes: 60, deload: false, startedAt: NOW - 18 * 3_600_000, endedAt: NOW - 17 * 3_600_000,
+    exercises: ['back-squat', 'romanian-deadlift', 'leg-curl', 'standing-calf-raise'].map(id => ({
+      exerciseId: id, name: BY_ID[id].name, role: 'compound' as const, planned: [{ weight: 60, reps: 8 }], performed: [{ weight: 60, reps: 8, done: true }], restSec: 90, basis: 'repeat' as const, why: '',
+    })),
+  }
+
+  it('A1: lasts within 10% of 10, 20, 30 or 45 minutes, for every kind of profile and any areas', () => {
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) for (const areas of AREA_SETS) {
+      const xs = generateMobility({ ...base, minutes, ctx, areas })
+      const total = stretchTotal(xs), label = `${minutes} min ${who} ${areas.join('+') || 'no areas'}: ${total}s`
+      expect(Math.abs(total - minutes * 60) / (minutes * 60), label).toBeLessThanOrEqual(0.1)
+    }
+  })
+
+  it('A1: runs dynamic moves for 2 to 4 minutes, then holds standing, seated, floor, then slow breathing', () => {
+    const rank = { standing: 0, wall: 0, seated: 1, floor: 2 }
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) {
+      const xs = generateMobility({ ...base, minutes, ctx }), label = `${minutes} ${who}`
+      const warm = xs.filter(x => x.kind === 'warmup')
+      expect(xs.slice(0, warm.length), label).toEqual(warm)
+      for (const x of warm) expect(stretchOf(x).style, label).toBe('dynamic')
+      const dynamicSec = stretchTotal(warm)
+      expect(dynamicSec, label).toBeGreaterThanOrEqual(90); expect(dynamicSec, label).toBeLessThanOrEqual(240)
+      const h = holds(xs).map(stretchOf)
+      for (const s of h) expect(s.style, label).toBe('static')
+      expect(h.map(s => rank[s.position]), label).toEqual([...h.map(s => rank[s.position])].sort((a, b) => a - b))
+      expect(xs[xs.length - 1].name, label).toBe('Slow breathing')
+      expect(new Set(xs.map(x => x.id)).size, label).toBe(xs.length)
+    }
+  })
+
+  it('A1: keeps gentle sessions off the floor and every session inside the person’s level and gear', () => {
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) for (const x of generateMobility({ ...base, minutes, ctx }).filter(stretchOf)) {
+      const s = stretchOf(x), label = `${minutes} ${who} ${x.name}`
+      expect(s.level, label).toBeLessThanOrEqual(ctx.level)
+      if (ctx.gentle) expect(s.position, label).not.toBe('floor')
+      for (const n of s.needs) if (n !== 'wall' && n !== 'towel') expect(ctx.caps.has(n), label).toBe(true)
+    }
+  })
+
+  it('A2: with Hips picked, at least 40% of the hold time is on the hips', () => {
+    const hips: Region[] = ['Hip flexors', 'Glutes', 'Adductors', 'Abductors']
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) for (const history of [[], [legDay]]) {
+      const xs = generateMobility({ ...base, minutes, ctx, history, areas: ['Hips'] })
+      expect(share(xs, hips), `${minutes} ${who} ${history.length}`).toBeGreaterThanOrEqual(0.4)
+    }
+  })
+
+  it('A2: with nothing picked, the day after a Legs session leans toward the legs', () => {
+    const legs: Region[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Adductors', 'Abductors']
+    let more = 0
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) {
+      const before = share(generateMobility({ ...base, minutes, ctx }), legs)
+      const after = share(generateMobility({ ...base, minutes, ctx, history: [legDay] }), legs)
+      // A long gentle session already uses nearly every leg stretch it may, so it can only match.
+      expect(after, `${minutes} ${who}`).toBeGreaterThanOrEqual(Math.max(before, 0.5))
+      if (after > before) more++
+    }
+    expect(more).toBeGreaterThanOrEqual(STRETCH_MINUTES.length * CTXS.length - 2)
+  })
+
+  it('A3: the same inputs on consecutive days give different sessions', () => {
+    for (const minutes of STRETCH_MINUTES) for (const [who, ctx] of CTXS) for (const areas of AREA_SETS) for (let d = 0; d < 7; d++) {
+      const day = (n: number) => generateMobility({ ...base, minutes, ctx, areas, today: addDays(TODAY, d + n) }).map(x => `${x.name}:${x.seconds}`).join('|')
+      expect(day(1), `${minutes} ${who} ${areas.join('+')} day ${d}`).not.toBe(day(0))
+    }
+  })
+
+  it('A3: moves away from the last stretch session’s picks', () => {
+    const first = generateMobility(base)
+    const last: WorkoutRecord = { ...legDay, id: 's1', kind: 'mobility', name: 'Stretch', exercises: [], extras: first.map(x => ({ ...x, done: true })) }
+    const next = generateMobility({ ...base, history: [last] })
+    const again = new Set(first.map(x => x.name))
+    expect(next.filter(x => !again.has(x.name)).length).toBeGreaterThan(next.length / 3)
+  })
+})
+
+describe('T-0046 A4: a stretch session in history', () => {
+  const stretchRec: WorkoutRecord = {
+    id: 'm1', kind: 'mobility', date: TODAY, slotSeq: 3, name: 'Stretch', status: 'completed', setup: 'home', minutes: 20, deload: false, exercises: [], startedAt: 0, endedAt: 1,
+    extras: [
+      { id: 'cool-pigeon', name: 'Pigeon stretch', kind: 'mobility', seconds: 600, cue: '', done: true },
+      { id: 'breathe', name: 'Slow breathing', kind: 'mobility', seconds: 120, cue: '', done: true },
+      { id: 'cool-cobra', name: 'Cobra stretch', kind: 'mobility', seconds: 300, cue: '', done: false },
+    ],
+  }
+
+  it('counts its done minutes toward the weekly movement total', () => {
+    const m = weekMovement({ history: [stretchRec], moves: [{ id: 'w', date: TODAY, minutes: 20 }] }, TODAY)
+    expect(m).toEqual({ minutes: 32, logged: 20, workouts: 12 })
+  })
+
+  it('is left out of volume, records, strength estimates, recovery and the training streak', () => {
+    const four = [1, 2, 3, 4].map(i => ({ ...stretchRec, id: `m${i}` }))
+    expect(weeklyVolume(four, TODAY)).toEqual({})
+    expect(muscleStrength(four, gym)).toEqual([])
+    expect(recovering(four, Date.parse(`${TODAY}T12:00:00`)).size).toBe(0)
+    expect(weekStreak(four, 2, TODAY)).toBe(0)
+    const review = weeklyReview(four, TODAY)
+    expect(review.sets).toBe(0); expect(review.prs).toBe(0)
   })
 })
