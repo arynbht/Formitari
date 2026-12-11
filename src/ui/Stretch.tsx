@@ -57,6 +57,7 @@ export function Stretch({ state, onDone }: { state: AppState; onDone: (saved: bo
   const [phase, setPhase] = useState<'prep' | 'hold'>('prep')
   const [clock, setClock] = useState<Clock>(() => ({ endsAt: Date.now() + PREP_SEC * 1000 }))
   const [now, setNow] = useState(() => Date.now())
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const paused = 'left' in clock
   const finished = i >= items.length
   const item = items[i]
@@ -90,11 +91,17 @@ export function Stretch({ state, onDone }: { state: AppState; onDone: (saved: bo
           <span className="str-done-ic" aria-hidden="true"><Check size={28} strokeWidth={2.5} /></span>
           <h1>{doneCount === items.length ? 'That’s the session' : 'Stretch finished'}</h1>
           <p className="muted">{doneCount
-            ? `${doneCount} of ${items.length} done, about ${Math.max(1, mins)} min of stretching. It counts toward your movement this week.`
+            // Only the Special Circumstance program shows a weekly movement total on Today.
+            ? `${doneCount} of ${items.length} done, about ${Math.max(1, mins)} min of stretching.${state.profile?.split === 'special' ? ' It counts toward your movement this week.' : ''}`
             : 'Nothing was held to the end, so there’s nothing to save.'}</p>
           <button className="btn primary block" onClick={() => onDone(actions.finishStretch())}>{doneCount ? 'Save stretch' : 'Close'}</button>
           {doneCount < items.length && <button className="btn block" onClick={() => go(items.findIndex(x => !x.done))}>Back to the stretches</button>}
-          {doneCount > 0 && <button className="btn quiet block" onClick={() => { actions.cancel(); onDone(false) }}>Discard stretch</button>}
+          {doneCount > 0 && (!confirmDiscard
+            ? <button className="btn quiet block" onClick={() => setConfirmDiscard(true)}>Discard stretch</button>
+            : <div className="row str-discard-row">
+                <button className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button>
+                <button className="btn grow" onClick={() => setConfirmDiscard(false)}>Keep it</button>
+              </div>)}
         </div>
       </div>
     )
