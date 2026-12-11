@@ -1,87 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Check, Pause, PersonStanding, Play, SkipForward } from 'lucide-react'
-import type { AppState, Extra, Profile, Setup } from '../types'
+import { useEffect, useState } from 'react'
+import { Check, Pause, Play, SkipForward } from 'lucide-react'
+import type { AppState } from '../types'
 import { STRETCH_BY_ID } from '../data/stretches'
-import { capabilities, effectiveProfile } from '../lib/kit'
-import { AREAS, extraTime, generateMobility, maxLevel, PREP_SEC, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
-import { STRETCH_DAY_MINUTES } from '../lib/schedule'
+import { extraTime, PREP_SEC, stretchTotal } from '../lib/mobility'
 import { actions } from '../lib/store'
-import { todayISO } from '../lib/units'
-import { Chip, fmtDuration, Seg, SetMarks, Sheet } from './kit'
+import { fmtDuration, SetMarks } from './kit'
 import './stretch.css'
 
 const POSITION = { standing: 'Standing', wall: 'At a wall', seated: 'Seated', floor: 'On the floor' } as const
 const SWITCH_MS = 3000
 const R = 108, C = 2 * Math.PI * R
-
-/** A stretch session of about `minutes` for this lifter and today's gear, with the 48-hour window ending now. */
-function stretchSession(minutes: number, areas: Area[], state: AppState, profile: Profile, setup: Setup) {
-  const gentle = profile.split === 'special'
-  return generateMobility({
-    minutes, areas, history: state.history, today: todayISO(), now: Date.now(),
-    ctx: { level: maxLevel(profile, gentle), gentle, caps: capabilities(effectiveProfile(profile, setup)) },
-  })
-}
-const summary = (items: Extra[]) => {
-  const moves = items.filter(x => x.kind === 'warmup').length
-  return `${moves} ${moves === 1 ? 'move' : 'moves'} to warm up, ${items.length - moves - 1} stretches, then slow breathing.`
-}
-
-/** Asks for minutes and optional areas, then starts a stretch session. */
-export function StretchPicker({ open, onClose, state, profile, setup }: { open: boolean; onClose: () => void; state: AppState; profile: Profile; setup: Setup }) {
-  const [minutes, setMinutes] = useState<number>(20)
-  const [areas, setAreas] = useState<Area[]>([])
-  // Rebuilt each time the sheet opens, so the 48-hour window ends now. The preview is the session that starts.
-  const preview = useMemo(() => stretchSession(minutes, areas, state, profile, setup), [open, minutes, areas, state.history, profile, setup])
-  const toggle = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
-  return (
-    <Sheet open={open} onClose={onClose} title="Stretch instead">
-      <div className="str-pick">
-        <div className="str-pick-group">
-          <h3>How long</h3>
-          <Seg label="Stretch length" value={minutes} options={STRETCH_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setMinutes} />
-        </div>
-        <div className="str-pick-group">
-          <h3>Focus on</h3>
-          <p className="muted small">Optional. With nothing picked, it follows what you trained in the last two days.</p>
-          <div className="str-areas" role="group" aria-label="Areas to focus on">
-            {(Object.keys(AREAS) as Area[]).map(a => <Chip key={a} on={areas.includes(a)} onClick={() => toggle(a)}>{a}</Chip>)}
-          </div>
-        </div>
-        <p className="small str-pick-sum">{summary(preview)}</p>
-        <button className="btn primary block str-go" onClick={() => { actions.startStretch(preview, minutes, setup); onClose() }}>
-          <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {Math.round(stretchTotal(preview) / 60)} min
-        </button>
-      </div>
-    </Sheet>
-  )
-}
-
-/**
- * Today's lead on a stretch day: that day's session and the way back to lifting.
- * It runs for the minutes picked on Today (up to the longest stretch session), else the stretch-day default.
- */
-export function StretchDay({ state, profile, setup, picked, onLift }: { state: AppState; profile: Profile; setup: Setup; picked?: number; onLift: () => void }) {
-  const minutes = Math.min(Math.max(...STRETCH_MINUTES), picked ?? STRETCH_DAY_MINUTES)
-  const preview = useMemo(() => stretchSession(minutes, [], state, profile, setup), [minutes, state.history, profile, setup])
-  return (
-    <section className="panel str-day" aria-labelledby="str-day-h">
-      <div className="str-day-head">
-        <span className="str-day-ic" aria-hidden="true"><PersonStanding size={24} /></span>
-        <div className="str-day-text">
-          <h2 id="str-day-h">Stretch day</h2>
-          <p className="small muted">{summary(preview)} It follows what you trained in the last two days.</p>
-        </div>
-      </div>
-      <div className="str-day-actions">
-        <button className="btn primary" onClick={() => actions.startStretch(preview, minutes, setup)}>
-          <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {Math.round(stretchTotal(preview) / 60)} min
-        </button>
-        <button className="btn quiet" onClick={onLift}>Lift instead</button>
-      </div>
-    </section>
-  )
-}
 
 type Clock = { endsAt: number } | { left: number }
 

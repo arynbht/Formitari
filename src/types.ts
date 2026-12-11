@@ -41,7 +41,7 @@ export interface Exercise {
 export type Goal = 'Build Muscle' | 'Lose Fat' | 'Get Stronger' | 'General Fitness'
 export type Experience = 'Beginner' | 'Intermediate' | 'Advanced'
 export type Unit = 'kg' | 'lb'
-export type Setup = 'home' | 'hotel' | 'bodyweight'
+export type Setup = 'home' | 'dumbbells' | 'hotel' | 'bodyweight'
 
 /** Which split rotates. 'auto' (or missing) picks by days per week. */
 export type SplitStyle = 'auto' | 'full-body' | 'upper-lower' | 'ppl' | 'special'
@@ -157,7 +157,7 @@ export interface AppState {
   history: WorkoutRecord[]      // newest first
   current: WorkoutRecord | null
   cursor: number                // slot sequence number: slot = cursor % slots.length
-  todayMinutes?: { date: string; minutes: number; setup: Setup }
+  todayMinutes?: { date: string; minutes: number; setup: Setup; kind?: WorkoutRecord['kind'] }   // today-only choices; kind missing means 'lift'
   bodyLog?: BodyEntry[]         // newest first
   weightPlan?: WeightPlan | null
   updatedAt?: number            // last local change, used by cloud sync (last write wins)

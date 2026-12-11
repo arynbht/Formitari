@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import './kit.css'
 
+/** A disabled option points at the element that says why with `reasonId`. */
 export function Seg<T extends string | number>({ value, options, onChange, label }: {
-  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string
+  value: T; options: { value: T; label: string; disabled?: boolean; reasonId?: string }[]; onChange: (v: T) => void; label: string
 }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map(o => (
-        <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
+        <button key={String(o.value)} type="button" aria-pressed={o.value === value} disabled={o.disabled} aria-describedby={o.disabled ? o.reasonId : undefined} onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>
   )

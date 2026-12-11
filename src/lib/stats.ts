@@ -1,5 +1,6 @@
 import type { Exercise, Muscle, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
+import { sameKit } from './kit'
 import { addDays, daysBetween, epley, todayISO } from './units'
 
 export const completed = (h: WorkoutRecord[]) => h.filter(r => r.status === 'completed')
@@ -19,7 +20,7 @@ export interface Last { record: WorkoutRecord; we: WorkoutExercise }
 export function lastSessionOf(history: WorkoutRecord[], id: string, setup?: Setup): Last | null {
   for (const r of history) {
     if (r.status !== 'completed') continue
-    if (setup && r.setup !== setup) continue
+    if (setup && !sameKit(r.setup, setup)) continue
     const we = r.exercises.find(e => e.exerciseId === id && !e.skipped && doneSets(e).length > 0)
     if (we) return { record: r, we }
   }
@@ -28,7 +29,7 @@ export function lastSessionOf(history: WorkoutRecord[], id: string, setup?: Setu
 export function recentSessionsOf(history: WorkoutRecord[], id: string, setup: Setup, n: number): Last[] {
   const out: Last[] = []
   for (const r of history) {
-    if (r.status !== 'completed' || r.setup !== setup) continue
+    if (r.status !== 'completed' || !sameKit(r.setup, setup)) continue
     const we = r.exercises.find(e => e.exerciseId === id && !e.skipped && doneSets(e).length > 0)
     if (we) { out.push({ record: r, we }); if (out.length >= n) break }
   }
