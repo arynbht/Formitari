@@ -3,8 +3,9 @@ import { BY_ID, EXERCISES } from '../data/exercises'
 import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
 import { paramsFor, roleOf, type RoleParams } from './goals'
 import { distinctRotation, isFillIn, slotAt, type DayDef, type SlotSpec } from './plan'
-import { prescribe } from './progression'
-import { completed, deficit, weeklyVolume } from './stats'
+import { prescribe, prescribeHold, prescribeStep } from './progression'
+import { ladderStep, stepAllowed, stepFrom, type LadderPlan } from './ladder'
+import { completed, deficit, doneSets, weeklyVolume } from './stats'
 import { buildExtras, extrasSeconds } from './extras'
 import { programSessions } from './foundation'
 import { assignPairs, plannedSeconds } from './supersets'
@@ -158,7 +159,7 @@ const toAvoid = (ids: Iterable<string>): Avoid => {
  * Siblings are simulated at the generating day's block, so a day's main lifts never change inside its own block.
  * Returns what this day's stable and non-stable slots should avoid.
  */
-function siblingAvoidance(day: DayDef, env: PickEnv, block: number): ((spec: SlotSpec) => Avoid) | undefined {
+function siblingAvoidance(day: DayDef, env: PickEnv, block: number, mains?: { day: DayDef; spec: SlotSpec; ex: Exercise }[]): ((spec: SlotSpec) => Avoid) | undefined {
   const rotation = distinctRotation(day)
   if (!rotation) return undefined
   const earlier = new Set<string>(), others = new Set<string>()
@@ -170,7 +171,7 @@ function siblingAvoidance(day: DayDef, env: PickEnv, block: number): ((spec: Slo
     const sim = picker(self ? day : d, env, block)
     const before = toAvoid(prior)
     sim.fillSpecs(spec => (spec.stable ? before : NO_AVOID))
-    for (const p of sim.picks) if (p.spec.stable) { prior.add(p.ex.id); if (!self) others.add(p.ex.id) }
+    for (const p of sim.picks) if (p.spec.stable) { prior.add(p.ex.id); if (!self) { others.add(p.ex.id); mains?.push({ day: d, ...p }) } }
   }
   const stableAvoid = toAvoid(earlier), otherAvoid = toAvoid(others)
   return spec => (spec.stable ? stableAvoid : otherAvoid)
@@ -188,7 +189,8 @@ export function generateWorkout(input: GenInput): Generated {
   const fills = fullDay.specs.filter(isFillIn)
   const day: DayDef = fills.length ? { ...fullDay, specs: fullDay.specs.filter(s => !isFillIn(s)) } : fullDay
   const done = completed(history)
-  const block = Math.floor(done.filter(h => h.name === day.name).length / BLOCK_LENGTH)
+  const sameDayCount = done.filter(h => h.name === day.name).length
+  const block = Math.floor(sameDayCount / BLOCK_LENGTH)
   const vol = weeklyVolume(history, today)
   const deload = isDeloadWeek(profile, today)
   const cap = maxExercises(profile.experience, minutes)
@@ -196,7 +198,8 @@ export function generateWorkout(input: GenInput): Generated {
 
   const env: PickEnv = { profile, caps, done, vol, loaded }
   const { picks, unmet, usedPatterns, eligible, claim, best, fillSpecs } = picker(day, env, block)
-  fillSpecs(siblingAvoidance(day, env, block))
+  const siblingMains: { day: DayDef; spec: SlotSpec; ex: Exercise }[] = []
+  fillSpecs(siblingAvoidance(day, env, block, siblingMains))
 
   // Gear-limited days (e.g. bodyweight only): top up with any performable work for the day's focus muscles
   // (on a curated day, only from the exercises its slots allow).
@@ -216,6 +219,35 @@ export function generateWorkout(input: GenInput): Generated {
     }
     if (!added) break
   }
+
+  // Bodyweight ladders (T-0044), in main (stable) slots only: accessories keep rotating. A main-slot pick on a ladder goes to
+  // the user's step on it for this day, or one step up or down, and says why. A step never lands on a sibling day's main
+  // lift (as picked or as its own ladder places it) or on anything else in the day, and with loaded gear it never lands
+  // on a T-0043 row the picker hides (the -60 in score()). Gentle days keep their curated lists.
+  const ladders = new Map<string, LadderPlan>()
+  if (!day.gentle) {
+    const gymHides = (e: Exercise) => e.equipment === 'Bodyweight' && loaded && !isFavored(e, profile.favor) && e.level !== undefined &&
+      e.id !== 'nordic-curl' && e.muscle !== 'Core' && profile.prefs[e.id] !== 'more'
+    const ctxFor = (d: DayDef, spec: SlotSpec, taken?: ReadonlySet<string>) => ({
+      profile: prof, caps, history, today, deload, dayName: d.name, allow: (e: Exercise) => !gymHides(e), taken,
+      range: (e: Exercise) => paramsFor(profile.goal, profile.experience, e, roleOf(e, !!spec.lead), minutes).range,
+    })
+    const taken = new Set<string>()
+    for (const m of siblingMains) {
+      taken.add(m.ex.id)
+      const at = ladderStep(m.ex, ctxFor(m.day, m.spec))
+      if (at) taken.add(at.ex.id)
+    }
+    for (const pk of picks) {
+      if (!pk.spec.stable) continue
+      const busy = new Set([...taken, ...picks.filter(o => o !== pk).map(o => o.ex.id)])
+      const plan = ladderStep(pk.ex, ctxFor(day, pk.spec, busy))
+      if (plan) { pk.ex = plan.ex; ladders.set(plan.ex.id, plan) }
+    }
+  }
+  // A ladder step progresses on this day's sessions only, the same ones its readiness is read from.
+  const dayHistory = history.filter(r => r.name === day.name)
+  const promise = Math.floor((sameDayCount + 1) / BLOCK_LENGTH) === block ? day.name : null
 
   // Build items, in run order: lead, compounds, isolation, core.
   const order = { lead: 0, compound: 1, isolation: 2, core: 3 } as const
@@ -267,7 +299,12 @@ export function generateWorkout(input: GenInput): Generated {
   const pairIds = assignPairs(live.map(i => Object.assign(i, { sets: sets.get(i)!, rest: i.rp.rest })) as never[], superOn) as Map<Item, number>
   const exercises: WorkoutExercise[] = live.map(i => {
     const n = sets.get(i)!
-    const rx = prescribe(i.ex, n, i.rp, { profile: prof, history, setup, today, deload, gentle: day.gentle })
+    const plan = ladders.get(i.ex.id)
+    // A step progresses on this day's sessions once it has some; before that, any day's (so it is not "first time" twice).
+    const ownDay = !!plan && dayHistory.some(r => r.exercises.some(e => e.exerciseId === i.ex.id && doneSets(e).length > 0))
+    let rx = plan?.move ? prescribeStep(i.ex, n, i.rp, plan.move)
+      : prescribe(i.ex, n, i.rp, { profile: prof, history: ownDay ? dayHistory : history, setup, today, deload, gentle: day.gentle })
+    if (plan?.next && rx.basis === 'added-load') rx = prescribeHold(i.ex, n, i.rp, plan.next, promise)
     return {
       exerciseId: i.ex.id, name: i.ex.name, role: i.role, planned: rx.planned,
       performed: rx.planned.map(s => ({ ...s, done: false })), restSec: i.rp.rest, basis: rx.basis, why: rx.why,
@@ -344,10 +381,14 @@ export function rankedReplacements(current: WorkoutExercise, dayExercises: Worko
   if (!ex) return []
   const inDay = new Set(dayExercises.map(e => e.exerciseId))
   const fams = new Set(dayExercises.filter(e => e.exerciseId !== ex.id).map(e => BY_ID[e.exerciseId]).filter(Boolean).map(famKey))
-  return EXERCISES
+  const ranked = EXERCISES
     .filter(e => e.muscle === ex.muscle && e.id !== ex.id && !inDay.has(e.id) && canPerform(e, caps) && !p.exclusions.includes(e.id) && !fams.has(famKey(e)))
     .map(e => ({ e, s: (e.pattern === ex.pattern ? 4 : 0) + e.secondary.filter(m => ex.secondary.includes(m)).length + (e.equipment === ex.equipment ? 1 : 0) + (e.tier === 'staple' ? 1 : 0) }))
-    .sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.e)
+    .sort((a, b) => b.s - a.s).map(x => x.e)
+  // After a ladder step (T-0044), the step the user came from heads the list: going back is one tap.
+  const back = current.basis === 'ladder-up' || current.basis === 'ladder-down'
+    ? stepFrom(ex, current.basis === 'ladder-up' ? -1 : 1, e => stepAllowed(p, caps)(e) && !inDay.has(e.id)) : null
+  return (back ? [back, ...ranked.filter(e => e.id !== back.id)] : ranked).slice(0, 5)
 }
 
 export { exerciseSeconds }
