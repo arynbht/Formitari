@@ -67,3 +67,12 @@
   .str-ring { transition: none; }
   .str-title, .str-cue, .str-label, .str-done-ic { animation: none; }
 }
+
+/* ---- Stretch day: Today's lead card ---- */
+.str-day { display: grid; gap: var(--s4); padding: var(--s4); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.str-day-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.str-day-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--accent-soft); color: var(--accent-text); }
+.str-day-text { display: grid; gap: var(--s1); min-width: 0; }
+.str-day-text h2 { font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.02em; }
+.str-day-actions { display: grid; gap: var(--s2); }
+.str-day-actions .btn.primary { min-height: 52px; }
