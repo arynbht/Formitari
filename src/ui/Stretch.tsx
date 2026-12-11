@@ -1,52 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Pause, Play, SkipForward } from 'lucide-react'
-import type { AppState, Profile, Setup } from '../types'
+import type { AppState } from '../types'
 import { STRETCH_BY_ID } from '../data/stretches'
-import { capabilities, effectiveProfile } from '../lib/kit'
-import { AREAS, extraTime, generateMobility, maxLevel, PREP_SEC, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
+import { extraTime, PREP_SEC, stretchTotal } from '../lib/mobility'
 import { actions } from '../lib/store'
-import { todayISO } from '../lib/units'
-import { Chip, fmtDuration, Seg, SetMarks, Sheet } from './kit'
+import { fmtDuration, SetMarks } from './kit'
 import './stretch.css'
 
 const POSITION = { standing: 'Standing', wall: 'At a wall', seated: 'Seated', floor: 'On the floor' } as const
 const SWITCH_MS = 3000
 const R = 108, C = 2 * Math.PI * R
-
-/** Asks for minutes and optional areas, then starts a stretch session. */
-export function StretchPicker({ open, onClose, state, profile, setup }: { open: boolean; onClose: () => void; state: AppState; profile: Profile; setup: Setup }) {
-  const [minutes, setMinutes] = useState<number>(20)
-  const [areas, setAreas] = useState<Area[]>([])
-  const gentle = profile.split === 'special'
-  // Rebuilt each time the sheet opens, so the 48-hour window ends now. The preview is the session that starts.
-  const preview = useMemo(() => generateMobility({
-    minutes, areas, history: state.history, today: todayISO(), now: Date.now(),
-    ctx: { level: maxLevel(profile, gentle), gentle, caps: capabilities(effectiveProfile(profile, setup)) },
-  }), [open, minutes, areas, state.history, profile, gentle, setup])
-  const moves = preview.filter(x => x.kind === 'warmup').length
-  const toggle = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
-  return (
-    <Sheet open={open} onClose={onClose} title="Stretch instead">
-      <div className="str-pick">
-        <div className="str-pick-group">
-          <h3>How long</h3>
-          <Seg label="Stretch length" value={minutes} options={STRETCH_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setMinutes} />
-        </div>
-        <div className="str-pick-group">
-          <h3>Focus on</h3>
-          <p className="muted small">Optional. With nothing picked, it follows what you trained in the last two days.</p>
-          <div className="str-areas" role="group" aria-label="Areas to focus on">
-            {(Object.keys(AREAS) as Area[]).map(a => <Chip key={a} on={areas.includes(a)} onClick={() => toggle(a)}>{a}</Chip>)}
-          </div>
-        </div>
-        <p className="small str-pick-sum">{moves} {moves === 1 ? 'move' : 'moves'} to warm up, {preview.length - moves - 1} stretches, then slow breathing.</p>
-        <button className="btn primary block str-go" onClick={() => { actions.startStretch(preview, minutes, setup); onClose() }}>
-          <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {Math.round(stretchTotal(preview) / 60)} min
-        </button>
-      </div>
-    </Sheet>
-  )
-}
 
 type Clock = { endsAt: number } | { left: number }
 
