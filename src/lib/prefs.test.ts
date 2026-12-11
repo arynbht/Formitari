@@ -172,6 +172,21 @@ describe('A4: tight spots in the warm-up and cool-down', () => {
     expect(days).toBeGreaterThan(20)
   })
 
+  it('a generated 45-minute session stretches each tight spot in the cool-down and has a hip move in the warm-up, on every split', () => {
+    let sessions = 0
+    for (const { p, label } of weeks(undefined, ['Intermediate'])) {
+      if (p.sessionMinutes !== 45) continue
+      for (const g of run({ ...p, tightSpots: tight }, 2)) {
+        const cool = g.extras.filter(x => x.kind === 'mobility'), warm = g.extras.filter(x => x.kind === 'warmup')
+        for (const r of tight) expect(reaches(cool, r), `${label} ${g.day.name} cool-down ${r}`).toBe(true)
+        expect(cool.length, label).toBe(3)
+        expect(reaches(warm, 'Hip flexors'), `${label} ${g.day.name} warm-up`).toBe(true)
+        sessions++
+      }
+    }
+    expect(sessions).toBeGreaterThan(50)
+  })
+
   it('picks the same stretches as before when there are no tight spots', () => {
     const ctx: MobilityCtx = { level: 3, gentle: false, caps: capabilities(gym), previous: [] }
     const focus: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves']
