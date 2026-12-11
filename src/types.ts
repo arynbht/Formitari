@@ -73,6 +73,7 @@ export interface PerformedSet { weight: number; reps: number; rir?: number; done
 export type Basis =
   | 'estimate' | 'transfer' | 'first-time' | 'rep-increase' | 'load-increase' | 'repeat'
   | 'stalled' | 'mixed-load' | 'hold' | 'deload' | 'comeback' | 'easy-jump' | 'added-load'
+  | 'ladder-up' | 'ladder-down'   // a bodyweight ladder step (T-0044): the exercise changed, and the why says why
 
 export interface WorkoutExercise {
   exerciseId: string
