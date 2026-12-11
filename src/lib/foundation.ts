@@ -38,12 +38,14 @@ export const movementTarget = (done: number) => Math.min(250, 150 + 25 * Math.fl
 /** Monday of the week holding `today`. */
 export const weekStart = (today: string) => addDays(today, -dow(today))
 
-/** Cardio minutes this week: walks and rides logged by hand, plus finishers ticked off in workouts. */
+/** Movement minutes this week: walks and rides logged by hand, finishers ticked off in workouts, and stretch sessions. */
 export function weekMovement(state: Pick<AppState, 'history' | 'moves'>, today: string) {
   const from = weekStart(today)
   const logged = (state.moves ?? []).filter(m => m.date >= from && m.date <= today).reduce((t, m) => t + m.minutes, 0)
+  // A lift workout counts its finisher; a stretch session counts every stretch held to the end.
+  const counts = (r: WorkoutRecord, x: Extra) => x.done && (r.kind === 'mobility' || x.kind === 'finisher')
   const workouts = completed(state.history).filter(r => r.date >= from && r.date <= today)
-    .reduce((t, r) => t + (r.extras ?? []).filter(x => x.kind === 'finisher' && x.done).reduce((s, x) => s + x.seconds, 0), 0)
+    .reduce((t, r) => t + (r.extras ?? []).filter(x => counts(r, x)).reduce((s, x) => s + x.seconds, 0), 0)
   return { minutes: logged + Math.round(workouts / 60), logged, workouts: Math.round(workouts / 60) }
 }
 

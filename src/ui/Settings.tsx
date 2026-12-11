@@ -4,13 +4,14 @@ import type { Profile } from '../types'
 import { authClient, useAccount } from '../lib/auth'
 import { trainingCalendar } from '../lib/ics'
 import { importCsv } from '../lib/importCsv'
+import { stretchDays } from '../lib/schedule'
 import { actions } from '../lib/store'
 import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
 import { fmtWeight } from '../lib/units'
 import { Notice } from './kit'
 import { Account } from './Account'
 import './settings.css'
-import { Choices, EQUIPMENT, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
+import { Choices, EQUIPMENT, EXPERIENCE, FAVOR, Gear, GOALS, Schedule, TIGHT_SPOTS, TightSpots, TrainingStyle, UnitAndBody } from './ProfileFields'
 
 /** One settings section: a row with its name and current value, opening in place. */
 function Fold({ id, title, summary, open, onToggle, danger, children }: { id: string; title: string; summary: ReactNode; open: boolean; onToggle: () => void; danger?: boolean; children: ReactNode }) {
@@ -66,6 +67,9 @@ export function Settings({ profile }: { profile: Profile }) {
 
   const gearSummary = EQUIPMENT.every(e => profile.equipment.includes(e)) ? 'Full gym'
     : profile.equipment.length === 0 ? 'Bodyweight only' : profile.equipment.join(', ')
+  const favor = profile.favor && profile.favor !== 'any' ? FAVOR.find(f => f.v === profile.favor)?.label : undefined
+  const tightSummary = (profile.tightSpots ?? []).map(r => TIGHT_SPOTS.find(t => t.v === r)?.label ?? r).join(', ') || 'None'
+  const stretchCount = stretchDays(profile).length
   const syncSummary = !hasSyncKey() ? 'Off' : sync.phase === 'error' ? 'Needs attention' : sync.phase === 'synced' ? 'On, up to date' : 'On'
 
   return (
@@ -73,26 +77,28 @@ export function Settings({ profile }: { profile: Profile }) {
       <div className="page-head"><h1>Settings</h1></div>
 
       <div className="st-list">
-        <Fold {...fold('training')} title="Training" summary={`${profile.goal} · ${profile.experience}`}>
+        <Fold {...fold('training')} title="Training" summary={`${profile.goal} · ${profile.experience}${favor ? ` · ${favor} first` : ''}`}>
           <div className="stack-sm"><span className="small st-label">Goal</span><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></div>
           <div className="stack-sm"><span className="small st-label">Experience</span><Choices label="Experience" items={EXPERIENCE} value={profile.experience} onPick={experience => set({ experience })} /></div>
+          <div className="stack-sm"><span className="small st-label">Training style</span><TrainingStyle p={profile} set={set} /></div>
           <label className="ss-switch">
             <input type="checkbox" checked={profile.pairExercises !== false} onChange={e => set({ pairExercises: e.target.checked })} />
             <span className="ss-switch-text"><b>Supersets to save time</b><span className="muted small">Intermediate and Advanced, sessions of 45 minutes or less. Pairs small exercises that don’t share a muscle.</span></span>
             <span className="ss-track" aria-hidden="true" />
           </label>
         </Fold>
-        <Fold {...fold('schedule')} title="Schedule" summary={`${profile.daysPerWeek} days · ${profile.sessionMinutes} min`}>
+        <Fold {...fold('schedule')} title="Schedule" summary={`${profile.daysPerWeek} days · ${profile.sessionMinutes} min${stretchCount ? ` · ${stretchCount} stretch` : ''}`}>
           <p className="muted small">Changing days per week starts the split at day 1. Everything else keeps your place.</p>
           <Schedule p={profile} set={set} />
         </Fold>
+        <Fold {...fold('tight')} title="Tight spots" summary={tightSummary}><TightSpots p={profile} set={set} /></Fold>
         <Fold {...fold('gear')} title="Gear" summary={gearSummary}><Gear key={profile.unit} p={profile} set={set} /></Fold>
         <Fold {...fold('units')} title="Units and body" summary={`${profile.unit === 'kg' ? 'Kilograms' : 'Pounds'} · ${fmtWeight(profile.bodyweightKg, profile.unit)}`}><UnitAndBody p={profile} set={set} /></Fold>
       </div>
 
       <div className="st-list">
-        <Fold {...fold('reminders')} title="Reminders" summary="Training days in your calendar">
-          <p className="muted small">A calendar file that repeats weekly and alerts you 15 minutes before. Works offline, no account needed.</p>
+        <Fold {...fold('reminders')} title="Reminders" summary={stretchCount ? 'Training and stretch days in your calendar' : 'Training days in your calendar'}>
+          <p className="muted small">A calendar file that repeats weekly and alerts you 15 minutes before{stretchCount ? ', with your stretch days as their own shorter events' : ''}. Works offline, no account needed.</p>
           <label className="field">Usual start time<input type="text" className="input" inputMode="numeric" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time (24-hour, HH:MM)" /></label>
           <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
         </Fold>

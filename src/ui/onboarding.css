@@ -56,3 +56,10 @@ input.ob-input[type='text'] { font-size: max(1rem, 16px); }
   .ob-check[data-on='true'] { stroke-dashoffset: 0; }
   .ob-steps i, .ob-tile { transition: none; }
 }
+
+/* Weekday chips: the week on one row where seven 44px chips fit, else two even rows; a day that can't be picked stays visible, dimmed */
+.ob-days-field { container-type: inline-size; }
+.ob-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); }
+@container (min-width: 332px) { .ob-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.ob-days .chip { padding: 0; min-width: 0; }
+.ob-days .chip:disabled { opacity: 0.4; cursor: not-allowed; }
