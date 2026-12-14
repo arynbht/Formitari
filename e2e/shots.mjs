@@ -45,7 +45,7 @@ const ready = async (page, s) => {
   const h = (name, exact) => page.getByRole('heading', { name, exact }).first().waitFor({ timeout: 15000 })
   if (s === 'auth') await h('Know what to lift today')
   else if (s === 'onboarding') await h('Set up WorkStep')
-  else if (s === 'session') await page.getByRole('progressbar').first().waitFor({ timeout: 15000 })
+  else if (s === 'session') { await page.getByRole('progressbar').first().waitFor({ timeout: 15000 }); await page.locator('.ss-more').first().click().catch(() => {}) } // the note and Add set live in the card's More drawer
   else if (s === 'today') {
     // Stretch days open Today on Stretch; the checks below are for the lift preview, whatever the weekday.
     await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click({ timeout: 15000 })

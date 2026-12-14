@@ -81,17 +81,19 @@ ok('rest timer starts after completing a set', true)
 ok('progress counts the set', (await page.getByText(/1\/\d+ sets/).count()) > 0)
 await page.getByRole('button', { name: 'Dismiss rest timer' }).click()
 // weight edit carries forward to untouched sets
-const w1 = page.getByLabel('Set 1 weight').first(), w2 = page.getByLabel('Set 2 weight').first()
-await w1.fill('77'); await w1.press('Enter')
-ok('changed load carries to later sets', (await w2.inputValue()) === '77', await w2.inputValue())
-// note
+// Set 2 is the active set now; the sets after it are one line ("Then 2 more · 77 lb × n").
+const w2 = page.getByLabel('Set 2 weight').first()
+await w2.fill('77'); await w2.press('Enter')
+ok('changed load carries to later sets', (await page.locator('.ss-later').first().innerText()).includes('77'), await page.locator('.ss-later').first().innerText())
+// note (inside the card's More drawer)
+await page.locator('.ss-more').first().click()
 const note = page.getByLabel(/^Note for/).first()
 await note.fill('seat 4'); 
 ok('note field accepts text', (await note.inputValue()) === 'seat 4')
 // add set
-const before = await page.locator('.check').count()
+const laterBefore = await page.locator('.ss-later').first().innerText()
 await page.getByRole('button', { name: 'Add set' }).first().click()
-ok('add set', (await page.locator('.check').count()) === before + 1)
+ok('add set', (await page.locator('.ss-later').first().innerText()) !== laterBefore, laterBefore)
 // swap
 await page.getByRole('button', { name: /^Swap / }).nth(1).click()
 const sheetItems = page.locator('dialog.sheet[open] .ex-row')
@@ -108,10 +110,11 @@ await page.getByRole('button', { name: /^Restore / }).first().click()
 // reload keeps the workout
 await page.reload()
 await page.getByRole('progressbar').waitFor()
+await page.locator('.ss-more').first().click()
 ok('reload keeps the active workout and the note', (await page.getByLabel(/^Note for/).first().inputValue()) === 'seat 4')
 // complete everything
 const checks = page.locator('.check[aria-pressed="false"]')
-for (let i = await checks.count(); i > 0; i--) await checks.first().click()
+for (let guard = 0; (await checks.count()) > 0 && guard < 200; guard++) { await checks.first().click(); await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {}) }
 await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {})
 for (const cb of await page.locator('.check-row input').all()) await cb.check()
 ok('all sets can be completed', (await page.locator('.check[aria-pressed="false"]').count()) === 0)
