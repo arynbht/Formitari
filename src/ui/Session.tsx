@@ -92,7 +92,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     if (r.kind === 'options') applyOption(ei, r.options[0])
     else { setNoMatch(ei); setSwapIdx(ei) }
   }
-  const hasMachines = cur.exercises.some(e => !e.skipped && isMachineLike(BY_ID[e.exerciseId]) && e.performed.some(x => !x.done))
 
   // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
   // In a superset, when the partner has fewer done sets the partner's next set is active, so A1, B1, A2, B2 run in order.
@@ -116,6 +115,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     const tall = el.getBoundingClientRect().height > bottom - top
     el.scrollIntoView({ block: tall ? 'end' : 'center', behavior: calm ? 'auto' : 'smooth' })
   }, [activeEx, activeSet, done])
+  const liveEx = cur.exercises.filter(e => !e.skipped)
+  const where = activeEx < 0 ? 'All sets done' : `Exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length} · set ${activeSet + 1} of ${cur.exercises[activeEx].performed.length}`
+  const nextSet = activeEx < 0 ? null : cur.exercises[activeEx].performed[activeSet]
   const marks: SetMark[][] = cur.exercises.flatMap((e, ei) => e.skipped ? [] : [e.performed.map((x, si): SetMark => x.done ? 'done' : ei === activeEx && si === activeSet ? 'active' : 'todo')])
 
   // Warm-up drills sit above the first lift. They fold to one row once ticked off, skipped, or the lifting has started;
@@ -141,6 +143,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             <div className="ss-head-text">
               <h2>{cur.name}</h2>
               <p className="ss-meta">{fmtDuration(elapsed)} elapsed · {done}/{totalSets} sets</p>
+              <p className="ss-where">{where}</p>
             </div>
             <button className="btn ss-finish" onClick={() => document.getElementById('wrap-up')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Finish</button>
           </div>
@@ -181,7 +184,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         </section>
       )}
 
-      {(hasMachines || busy) && (
+      {busy && (
         <div className="ss-busy">
           <button type="button" className="btn ss-busy-btn" aria-pressed={busy} onClick={() => { setMachinesBusy(cur.id, !busy); setAskBusyId(null) }}><Dumbbell size={18} aria-hidden="true" />Machines busy</button>
           <p className="muted xs">{busy ? 'Later machine and cable exercises offer a dumbbell version. Nothing swaps on its own.' : 'Offer dumbbell versions of the machine exercises still to come.'}</p>
@@ -268,10 +271,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             )}
             {bwJump && !we.skipped && !collapsed && <p className="muted xs ss-bw-note">Bodyweight can be a bigger jump than the machine. Start easy.</p>}
             <div className="ss-body" data-collapsed={collapsed ? 'true' : undefined}><div className="ss-body-in">
-            {!we.skipped && we.why && <p className="muted xs ss-why">{we.why}</p>}
-            {hintParts.length > 0 && (
+                        {(hintParts.length > 0 || !!we.why) && !we.skipped && (
               <button type="button" className="ss-hint" aria-expanded={!!hintsOpen[ei]} onClick={() => setHintsOpen(h => ({ ...h, [ei]: !h[ei] }))}>
-                <span className="ss-hint-text">{hintParts.map((t, i) => <span key={i}>{t}</span>)}</span>
+                <span className="ss-hint-text">{hintsOpen[ei] ? [we.why, ...hintParts].filter((t): t is string => !!t).map((t, i) => <span key={i}>{t}</span>) : <span>Why this weight and warm-up sets</span>}</span>
                 <ChevronDown size={16} aria-hidden="true" className="ss-hint-chev" />
               </button>
             )}
@@ -284,10 +286,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                   const stepR = (dir: 1 | -1) => actions.logSet(ei, si, { reps: Math.min(1000, Math.max(0, s.reps + dir)) })
                   if (isActive) return (
                     <div className="set-active" key={si} data-active-set="true">
-                      <div className="set-active-head"><b>Set {si + 1} of {we.performed.length}</b><span>RIR</span></div>
-                      <Seg label={`Set ${si + 1} reps in reserve`} value={s.rir ?? -1}
-                        onChange={v => actions.logSet(ei, si, { rir: v === s.rir ? undefined : v })}
-                        options={[0, 1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '4+' : String(n) }))} />
+                      <div className="set-active-head"><b>Set {si + 1} of {we.performed.length}</b>{best && !hold && <span>Best {fmtWeight(best.weight, unit)} × {best.reps}</span>}</div>
                       <div className="set-adj">
                         <button type="button" className="set-step" aria-label={`Minus ${wStep} ${unit}, set ${si + 1}`} onClick={() => stepW(-1)}><Minus size={22} aria-hidden="true" /></button>
                         <div className="set-val">
@@ -307,6 +306,10 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                         </div>
                         <button type="button" className="set-step" aria-label={`Plus 1 ${hold ? 'second' : 'rep'}, set ${si + 1}`} onClick={() => stepR(1)}><Plus size={22} aria-hidden="true" /></button>
                       </div>
+                      <p className="set-rir-label" aria-hidden="true">Reps left in the tank <span>(optional)</span></p>
+                      <Seg label={`Set ${si + 1} reps in reserve`} value={s.rir ?? -1}
+                        onChange={v => actions.logSet(ei, si, { rir: v === s.rir ? undefined : v })}
+                        options={[0, 1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '4+' : String(n) }))} />
                       <button className="check set-go" aria-pressed={s.done} aria-label={`Complete set ${si + 1}`} onClick={() => tickSet(si)}><Check size={22} strokeWidth={3} aria-hidden="true" /><span aria-hidden="true">Complete set {si + 1}</span></button>
                     </div>
                   )
@@ -366,7 +369,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       {rest && (
         <div className="ss-dock" role="timer" aria-label="Rest timer">
           <div className="ss-dock-row">
-            <span className="ss-count num">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>
+            <span className="ss-dock-main"><span className="ss-count num">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>{nextSet && <span className="ss-next">Next · {nextSet.weight > 0 ? `${fmtWeight(nextSet.weight, unit)} × ` : ''}{nextSet.reps}{cur.exercises[activeEx]?.name ? ` ${cur.exercises[activeEx].name}` : ''}</span>}</span>
             <span className="ss-dock-btns">
               <button className="btn" onClick={() => setRest({ end: rest.end + 30000, total: rest.total + 30 })}>+30s</button>
               <button className="btn ss-dismiss" onClick={() => setRest(null)} aria-label="Dismiss rest timer"><X size={20} /></button>

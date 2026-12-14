@@ -93,3 +93,10 @@
   .td-row.td-warm { grid-template-columns: 48px minmax(0, 1fr) 20px; }
   .td-warm-list { padding-left: var(--s4); }
 }
+
+/* Time, gear and emphasis fold into one summary row; the lift list stays above the fold */
+.td-sum { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s4); border: 0; border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.td-sum-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.td-sum-act { display: inline-flex; align-items: center; gap: var(--s1); flex: none; color: var(--accent-text); font-size: var(--t-sm); font-weight: 600; }
+.td-sum-up { transform: rotate(180deg); }
+.td-tune { display: grid; gap: var(--s2); }
