@@ -100,3 +100,6 @@
 .td-sum-act { display: inline-flex; align-items: center; gap: var(--s1); flex: none; color: var(--accent-text); font-size: var(--t-sm); font-weight: 600; }
 .td-sum-up { transform: rotate(180deg); }
 .td-tune { display: grid; gap: var(--s2); }
+/* Large text: let the controls shrink to the screen and wrap instead of widening the page */
+.td-controls { grid-template-columns: minmax(0, 1fr); }
+.td-ctl .seg { flex-wrap: wrap; }
