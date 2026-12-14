@@ -179,3 +179,19 @@ dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: n
 .ss-next { font-size: var(--t-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-dock-row { min-height: 48px; }
 .ss-where { margin: 2px 0 0; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }
+
+/* Focus pass 2: the card in hand shows one set; everything else is one quiet line */
+.ss-progress { height: 4px; margin: var(--s2) 0 var(--s1); border-radius: var(--r-pill); background: var(--field); overflow: hidden; }
+.ss-progress > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 200ms var(--ease-out); }
+.ss-card .ss-set-done { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s4); color: var(--muted); font-size: var(--t-sm); }
+.ss-card .ss-set-done-text { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.ss-card .ss-undo { min-height: 48px; padding: 0 var(--s3); border: 0; background: transparent; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+.ss-card .ss-later { margin: 0; padding: var(--s1) var(--s4) 0; color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.ss-card .ss-more { display: inline-flex; align-items: center; gap: var(--s1); min-height: 48px; margin: 0 var(--s2); padding: 0 var(--s3); border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.ss-card .ss-more-up { transform: rotate(180deg); }
+.ss-card .ss-more-body[hidden] { display: none; }
+.ss-card[class*='ss-card-next'] .ss-ex-head { align-items: center; }
+.ss-card .set.head[hidden] { display: none; }
+.ss-card .ss-actions[hidden] { display: none; }
+.ss-card.ss-card-next .ss-ex-head { padding-block: var(--s2); min-height: 0; }
+.ss-card.ss-card-next .ss-ex-title { gap: 2px; }

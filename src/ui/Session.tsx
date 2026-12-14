@@ -14,7 +14,7 @@ import { extraTime } from '../lib/mobility'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
 import { setMachinesBusy, useMachinesBusy } from './busy'
-import { fmtDuration, NumField, Notice, Seg, SetMarks, Sheet, type SetMark } from './kit'
+import { fmtDuration, NumField, Notice, Seg, Sheet } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 import { useWakeLock } from '../lib/wakelock'
@@ -45,6 +45,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const [feedback, setFeedback] = useState<WorkoutRecord['feedback']>('about-right')
   const [hintsOpen, setHintsOpen] = useState<Record<number, boolean>>({})
   const [reopened, setReopened] = useState<Record<number, boolean>>({})
+  const [moreOpen, setMoreOpen] = useState<Record<number, boolean>>({})
   const pendingScroll = useRef(false)
   const now = useNow(true)
   useWakeLock(true)
@@ -118,7 +119,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const liveEx = cur.exercises.filter(e => !e.skipped)
   const where = activeEx < 0 ? 'All sets done' : `Exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length} · set ${activeSet + 1} of ${cur.exercises[activeEx].performed.length}`
   const nextSet = activeEx < 0 ? null : cur.exercises[activeEx].performed[activeSet]
-  const marks: SetMark[][] = cur.exercises.flatMap((e, ei) => e.skipped ? [] : [e.performed.map((x, si): SetMark => x.done ? 'done' : ei === activeEx && si === activeSet ? 'active' : 'todo')])
 
   // Warm-up drills sit above the first lift. They fold to one row once ticked off, skipped, or the lifting has started;
   // nothing waits on them. extras keep their stored order, so each row toggles by its index there.
@@ -148,7 +148,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             <button className="btn ss-finish" onClick={() => document.getElementById('wrap-up')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Finish</button>
           </div>
           <div className="ss-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed">
-            <SetMarks groups={marks} />
+            <i style={{ width: `${totalSets ? Math.round((done / totalSets) * 100) : 0}%` }} />
           </div>
         </div>
       </div>
@@ -226,18 +226,18 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         return (
           <section key={we.exerciseId + ei} className={`panel ss-card ${ei === activeEx ? 'ss-card-active' : ''} ${doneFold ? 'ss-card-done' : ''} ${collapsed && upcoming ? 'ss-card-next' : ''} ${we.skipped ? 'ex-skipped' : ''}`} aria-label={we.name}>
             <div className="ss-ex-head">
-              {ex && <MuscleThumb className="ss-thumb" muscle={ex.muscle} secondary={ex.secondary} />}
+              {ex && !(collapsed && upcoming) && <MuscleThumb className="ss-thumb" muscle={ex.muscle} secondary={ex.secondary} />}
               <div className="ss-ex-title">
                 <h3>{we.name}</h3>
                 <div className="ss-sub">
-                  {we.pair !== undefined && <span className="tag pair-tag">Superset</span>}
-                  {best && first && beats(best, first.weight, first.reps) && <span className="tag ok">PR target</span>}
+                  {we.pair !== undefined && !(collapsed && upcoming) && <span className="tag pair-tag">Superset</span>}
+                  {best && first && beats(best, first.weight, first.reps) && !(collapsed && upcoming) && <span className="tag ok">PR target</span>}
                   {doneFold && <span className="ss-done-sum"><Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{summary}</span>}
-                  {!doneFold && <span className="ss-target">{we.swappedFrom ? 'Swapped in · ' : ''}{we.skipped ? 'Skipped' : we.planned.length ? `Target ${we.planned[0].reps}${hold ? ' s' : ' reps'}${we.planned[0].weight > 0 ? ` @ ${fmtWeight(we.planned[0].weight, unit)}` : ''}` : 'Sets done before the swap'}</span>}
+                  {!doneFold && !(ei === activeEx && !reopened[ei] && !we.skipped) && <span className="ss-target">{we.swappedFrom ? 'Swapped in · ' : ''}{we.skipped ? 'Skipped' : we.planned.length ? `Target ${we.planned[0].reps}${hold ? ' s' : ' reps'}${we.planned[0].weight > 0 ? ` @ ${fmtWeight(we.planned[0].weight, unit)}` : ''}` : 'Sets done before the swap'}</span>}
                 </div>
                 {upcoming && <button type="button" className="ss-open" aria-expanded={!collapsed} onClick={() => setReopened(r => ({ ...r, [ei]: !r[ei] }))}>{collapsed ? 'Show sets' : 'Hide sets'}<ChevronDown size={16} aria-hidden="true" /></button>}
               </div>
-              <div className="ss-actions">
+              <div className="ss-actions" hidden={collapsed && upcoming}>
                 {doneFold && <button className="icon-btn" aria-label={`Edit ${we.name}`} onClick={() => setReopened(r => ({ ...r, [ei]: true }))}><Pencil size={18} /></button>}
                 {!we.skipped && !doneFold && <button className="icon-btn" aria-label={`Swap ${we.name}`} onClick={() => setSwapIdx(ei)}><ArrowLeftRight size={18} /></button>}
                 {!doneFold && <button className="icon-btn" aria-label={we.skipped ? `Restore ${we.name}` : `Skip ${we.name}`} onClick={() => actions.skipExercise(ei, !we.skipped)}>
@@ -258,7 +258,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                 </Notice>
               </div>
             )}
-            {isMachineLike(ex) && !we.skipped && !collapsed && !offer && (
+            {isMachineLike(ex) && !we.skipped && !collapsed && !offer && !(ei === activeEx && !reopened[ei] && !moreOpen[ei]) && (
               <div className="ss-taken">
                 <button type="button" className="btn quiet ss-taken-btn" aria-label={`Machine taken: ${we.name}`} onClick={() => machineTaken(ei)}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>
               </div>
@@ -279,9 +279,17 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             )}
             {!we.skipped && (
               <>
-                <div className="set head" aria-hidden="true"><span>Set</span><span style={{ textAlign: 'center' }}>{ex?.equipment === 'Bodyweight' ? `+${unit}` : unit}</span><span style={{ textAlign: 'center' }}>{hold ? 'Sec' : 'Reps'}</span><span style={{ textAlign: 'center' }}>RIR</span><span /></div>
+                <div className="set head" aria-hidden="true" hidden={ei === activeEx && !reopened[ei]}><span>Set</span><span style={{ textAlign: 'center' }}>{ex?.equipment === 'Bodyweight' ? `+${unit}` : unit}</span><span style={{ textAlign: 'center' }}>{hold ? 'Sec' : 'Reps'}</span><span style={{ textAlign: 'center' }}>RIR</span><span /></div>
                 {we.performed.map((s, si) => {
                   const isActive = ei === activeEx && si === activeSet
+                  const inFocus = ei === activeEx && !reopened[ei]
+                  if (inFocus && !isActive) return s.done ? (
+                    <div className="ss-set-done" key={si}>
+                      <Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />
+                      <span className="ss-set-done-text">Set {si + 1} · {s.weight > 0 ? `${fmtWeight(s.weight, unit)} × ` : ''}{s.reps}{hold ? ' s' : ''}{s.rir !== undefined ? ` · ${s.rir === 4 ? '4+' : s.rir} left` : ''}</span>
+                      <button type="button" className="ss-undo" aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => tickSet(si)}>Undo</button>
+                    </div>
+                  ) : null
                   const stepW = (dir: 1 | -1) => actions.logSet(ei, si, { weight: toKg(Math.max(0, Math.round((displayWeight(s.weight, unit) + dir * wStep) * 100) / 100), unit) })
                   const stepR = (dir: 1 | -1) => actions.logSet(ei, si, { reps: Math.min(1000, Math.max(0, s.reps + dir)) })
                   if (isActive) return (
@@ -326,12 +334,24 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                     </div>
                   )
                 })}
+                {ei === activeEx && !reopened[ei] && (() => {
+                  const later = we.performed.filter((x, i) => !x.done && i !== activeSet)
+                  if (!later.length) return null
+                  const same = later.every(x => x.weight === later[0].weight && x.reps === later[0].reps)
+                  const one = (x: (typeof later)[number]) => `${x.weight > 0 ? `${fmtWeight(x.weight, unit)} × ` : ''}${x.reps}${hold ? ' s' : ''}`
+                  return <p className="ss-later">Then {same ? `${later.length} more · ${one(later[0])}` : later.map(one).join(', ')}</p>
+                })()}
+                {ei === activeEx && !reopened[ei] && (
+                  <button type="button" className="ss-more" aria-expanded={!!moreOpen[ei]} onClick={() => setMoreOpen(m => ({ ...m, [ei]: !m[ei] }))}>More<ChevronDown size={16} aria-hidden="true" className={moreOpen[ei] ? 'ss-more-up' : undefined} /></button>
+                )}
+                <div className="ss-more-body" hidden={ei === activeEx && !reopened[ei] && !moreOpen[ei]}>
                 <div style={{ padding: 'var(--s2) var(--s4) 0' }}>
                   <input type="text" className="note" maxLength={120} aria-label={`Note for ${we.name}`} placeholder={prevNote ? `Last time: ${prevNote}` : 'Note for next time (seat height, grip…)'} value={we.note ?? ''} onChange={e => actions.setNote(ei, e.target.value)} />
                 </div>
                 <div className="row" style={{ padding: 'var(--s2) var(--s4) var(--s3)' }}>
                   <button className="btn quiet sm" onClick={() => actions.addSet(ei)}><Plus size={16} /> Add set</button>
                   {we.performed.length > 1 && <button className="btn quiet sm" onClick={() => actions.removeSet(ei, we.performed.length - 1)}>Remove last</button>}
+                </div>
                 </div>
               </>
             )}
