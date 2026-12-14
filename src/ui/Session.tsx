@@ -17,6 +17,7 @@ import { setMachinesBusy, useMachinesBusy } from './busy'
 import { fmtDuration, NumField, Notice, Seg, SetMarks, Sheet, type SetMark } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
+import { useWakeLock } from '../lib/wakelock'
 
 /** The second line under a one-tap option: its load and any snap note. */
 function optionLine(o: FreeWeightOption, unit: Profile['unit']): string {
@@ -46,12 +47,16 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const [reopened, setReopened] = useState<Record<number, boolean>>({})
   const pendingScroll = useRef(false)
   const now = useNow(true)
+  useWakeLock(true)
 
   const totalSets = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.performed.length), 0)
   const done = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : doneSets(e).length), 0)
   const elapsed = Math.floor((now - cur.startedAt) / 1000)
   const remaining = rest ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0
   useEffect(() => { if (rest && now >= rest.end + 4000) setRest(null) }, [now, rest])
+  // A short buzz when rest ends (phones that support it), so the timer works with the screen face-down.
+  const restOver = !!rest && remaining === 0
+  useEffect(() => { if (restOver) navigator.vibrate?.([200, 100, 200]) }, [restOver])
 
   const swapList = useMemo(
     () => (swapIdx === null ? [] : rankedReplacements(cur.exercises[swapIdx], cur.exercises, profile, cur.setup)),
