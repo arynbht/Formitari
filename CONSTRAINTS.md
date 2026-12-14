@@ -3,7 +3,7 @@ Status: draft, written by /setup
 # Constraints: what the repo already does
 
 ## Dependencies
-- Five runtime dependencies (`react`, `react-dom`, `@libsql/client`, `lucide-react`, `@fontsource-variable/geist`). No UI library, router or state library. `package-lock.json` is committed and installs with `npm ci`.
+- Runtime dependencies are listed in `package.json` (react, react-dom, @libsql/client, @libsql/kysely-libsql, better-auth, lucide-react, @fontsource-variable/geist); adding one needs the owner's yes. No UI library, router or state library. `package-lock.json` is committed and installs with `npm ci`.
 - Third-party design skills are pinned in `skills-lock.json` and kept out of git (`.claude/skills/`).
 
 ## Errors
