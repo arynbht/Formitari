@@ -7,6 +7,7 @@ import { refreshUnlocks } from './lib/unlocks'
 import { Body } from './ui/Body'
 import { Circuit } from './ui/Circuit'
 import { Onboarding } from './ui/Onboarding'
+import { OfflineBadge } from './ui/OfflineBadge'
 import { Plan } from './ui/Plan'
 import { Progress } from './ui/Progress'
 import { Session } from './ui/Session'
@@ -47,6 +48,7 @@ export default function App() {
   ))
   return (
     <div className="shell">
+      <OfflineBadge />
       <nav className="rail" aria-label="Main"><div className="brand">WorkStep</div>{nav}</nav>
       <main className="main" key={inSession ? 'session' : tab}>
         {tab === 'today' && (inSession && state.current
