@@ -16,6 +16,7 @@ import { isStretchDay, STRETCH_DAY_MINUTES } from '../lib/schedule'
 import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
+import { EMPHASES } from '../lib/emphasis'
 import { Chip, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { EmphasisPick } from './EmphasisPick'
 import { CircuitStations } from './Circuit'
@@ -52,6 +53,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
   const emphasis = emphasisFor(state.todayMinutes, today)
   const [open, setOpen] = useState<string | null>(null)
+  const [tune, setTune] = useState(false)
   const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
   const [areas, setAreas] = useState<Area[]>([])
   const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
@@ -119,7 +121,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : circuit ? 'Circuit' : gen.day.name}</h1>
           {!lift
             ? <p className="td-sub">Your plan stays on {gen.day.name}</p>
-            : <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · {next.name} is next</p>}
+            : <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · then {next.name}</p>}
           {stretch && (
             <p className="td-meta">
               <span><b className="num">{Math.round(stretchTotal(stretches) / 60)}</b> min</span>
@@ -162,11 +164,17 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                 ? <Seg label="Circuit length" value={circuitMinutes} options={CIRCUIT_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setCircuitMinutes} />
                 : <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup, kind)} />}
             </div>
+            <button type="button" className="td-sum" aria-expanded={tune} aria-controls="td-tune" onClick={() => setTune(t => !t)}>
+              <span className="td-sum-text">Gear: {SETUPS.find(o => o.value === setup)?.label ?? 'My gear'}{!circuit && emphasis !== 'none' ? ` · Emphasis: ${EMPHASES.find(e => e.id === emphasis)?.label ?? ''}` : ''}</span>
+              <span className="td-sum-act">{tune ? 'Done' : 'Change'}<ChevronDown size={16} aria-hidden="true" className={tune ? 'td-sum-up' : undefined} /></span>
+            </button>
+            {tune && <div id="td-tune" className="td-tune">
             <div className="td-ctl td-gear"><span className="td-ctl-label">Gear</span>
               <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
               {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
             </div>
             {!circuit && !gen.day.gentle && <EmphasisPick value={emphasis} note={gen.emphasisNote} onChange={e => actions.setToday(minutes, setup, kind, e)} />}
+            </div>}
           </>)}
         </div>
 

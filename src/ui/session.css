@@ -168,3 +168,14 @@ dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: n
 .ss-warm .ss-warm-cue { display: block; }
 .ss-warm #ss-warm-list { padding-bottom: var(--s2); }
 .ss-warm[data-folded='true'] { background: transparent; }
+
+/* Focus pass: less to read between sets */
+.ss-card .set-rir-label { margin: 0; padding: 0 var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.ss-card .set-rir-label span { color: var(--muted); opacity: 0.8; }
+.ss-card .set-active-head { gap: var(--s3); }
+.ss-dock { gap: var(--s2); padding-top: var(--s3); padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)); }
+.ss-dock-main { display: grid; gap: 2px; min-width: 0; }
+.ss-dock .ss-count { font-size: 2rem; }
+.ss-next { font-size: var(--t-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-dock-row { min-height: 48px; }
+.ss-where { margin: 2px 0 0; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }
