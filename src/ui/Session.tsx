@@ -14,7 +14,7 @@ import { extraTime } from '../lib/mobility'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
 import './session.css'
 import { setMachinesBusy, useMachinesBusy } from './busy'
-import { fmtDuration, NumField, Notice, Seg, Sheet } from './kit'
+import { Dock, fmtDuration, NumField, Notice, Seg, Sheet } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import { PlateStack, platesText } from './plate'
 import { useWakeLock } from '../lib/wakelock'
@@ -101,23 +101,39 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     : cur.exercises.findIndex((e, i) => i !== firstOpen && e.pair === cur.exercises[firstOpen].pair && !e.skipped && e.performed.some(x => !x.done))
   const activeEx = partnerIdx >= 0 && doneSets(cur.exercises[partnerIdx]).length < doneSets(cur.exercises[firstOpen]).length ? partnerIdx : firstOpen
   const activeSet = activeEx < 0 ? -1 : cur.exercises[activeEx].performed.findIndex(x => !x.done)
-  // After a tick, bring the next active set to the lower third (the rest dock sits below it).
+  // The set in hand. Its button lives in the dock, so ticking it never needs a scroll.
+  const tickSet = (ei: number, si: number) => {
+    const we = cur.exercises[ei]
+    const wasDone = we.performed[si].done
+    actions.toggleDone(ei, si)
+    if (wasDone) { setRest(null); return }
+    pendingScroll.current = true
+    const pairFirst = we.pair !== undefined && cur.exercises[ei + 1]?.pair === we.pair
+    const sec = pairFirst ? SWITCH_SEC : we.restSec
+    setRest({ end: Date.now() + sec * 1000, total: sec })
+  }
+  const shiftRest = (sec: number) => setRest(r => r && { end: Math.max(Date.now(), r.end + sec * 1000), total: Math.max(1, r.total + sec) })
+  // After a tick the page stays put, unless the next set's name or steppers are under the head or the dock.
   useEffect(() => {
     if (!pendingScroll.current) return
     pendingScroll.current = false
-    const el = document.querySelector('[data-active-set="true"]')
-    if (!el) return
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Centre it when it fits between the head and the dock; when it is taller (landscape), line its end up so Complete shows.
-    const head = document.querySelector('.ss-head')
-    const top = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().bottom : 0
-    const dock = document.querySelector('.ss-dock')
-    const bottom = dock ? dock.getBoundingClientRect().top : window.innerHeight
-    const tall = el.getBoundingClientRect().height > bottom - top
-    el.scrollIntoView({ block: tall ? 'end' : 'center', behavior: calm ? 'auto' : 'smooth' })
+    // Measure once a finished card above has folded, or the target is wrong.
+    const t = setTimeout(() => {
+      const el = document.querySelector('[data-active-set="true"]')
+      const card = el?.closest('.ss-card')
+      const reps = el?.querySelectorAll('.set-adj')[1]
+      if (!card || !reps) return
+      const head = document.querySelector('.ss-head')
+      const top = head && getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().bottom : 0
+      const bottom = document.querySelector('.dock')?.getBoundingClientRect().top ?? window.innerHeight
+      if (card.getBoundingClientRect().top >= top && reps.getBoundingClientRect().bottom <= bottom) return
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      card.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+    }, 260)
+    return () => clearTimeout(t)
   }, [activeEx, activeSet, done])
   const liveEx = cur.exercises.filter(e => !e.skipped)
-  const where = activeEx < 0 ? 'All sets done' : `Exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length} · set ${activeSet + 1} of ${cur.exercises[activeEx].performed.length}`
+  const where = activeEx < 0 ? 'All sets done' : `exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length}`
   const nextSet = activeEx < 0 ? null : cur.exercises[activeEx].performed[activeSet]
 
   // Warm-up drills sit above the first lift. They fold to one row once ticked off, skipped, or the lifting has started;
@@ -142,8 +158,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           <div className="ss-head-row">
             <div className="ss-head-text">
               <h2>{cur.name}</h2>
-              <p className="ss-meta">{fmtDuration(elapsed)} elapsed · {done}/{totalSets} sets</p>
-              <p className="ss-where">{where}</p>
+              <p className="ss-meta">{done}/{totalSets} sets · {fmtDuration(elapsed)} · {where}</p>
             </div>
             <button className="btn ss-finish" onClick={() => document.getElementById('wrap-up')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Finish</button>
           </div>
@@ -153,7 +168,26 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         </div>
       </div>
 
-      <div className="stack-lg ss-page" data-resting={rest ? 'true' : undefined}>
+      {(nextSet || rest) && (
+        <Dock>
+          <div className="ss-dock">
+            {rest && (
+              <div className="ss-rest">
+                <div className="ss-rest-row">
+                  <span className="ss-count num" role="timer" aria-label="Rest timer">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>
+                  <button type="button" className="btn ss-rest-btn" aria-label="Minus 15 seconds" onClick={() => shiftRest(-15)}>−15s</button>
+                  <button type="button" className="btn ss-rest-btn" aria-label="Plus 15 seconds" onClick={() => shiftRest(15)}>+15s</button>
+                  <button type="button" className="btn ss-rest-btn ss-dismiss" aria-label="Dismiss rest timer" onClick={() => setRest(null)}><X size={20} aria-hidden="true" /></button>
+                </div>
+                <div className="ss-dock-bar"><i style={{ width: `${Math.min(100, (1 - remaining / Math.max(1, rest.total)) * 100)}%` }} /></div>
+              </div>
+            )}
+            {nextSet && <button type="button" className="check set-go" aria-pressed={nextSet.done} aria-label={`Complete set ${activeSet + 1}`} onClick={() => tickSet(activeEx, activeSet)}><Check size={22} strokeWidth={3} aria-hidden="true" /><span aria-hidden="true">Complete set {activeSet + 1}</span></button>}
+          </div>
+        </Dock>
+      )}
+
+      <div className="stack-lg ss-page">
 
       {warm.length > 0 && (
         <section className="panel ss-warm" aria-labelledby="ss-warm-h" data-folded={warmFolded ? 'true' : undefined}>
@@ -204,7 +238,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           plates,
           best && first ? `Best so far ${fmtWeight(best.weight, unit)} × ${best.reps}` : null,
         ].filter((t): t is string => !!t)
-        const isPairFirst = we.pair !== undefined && cur.exercises[ei + 1]?.pair === we.pair
         const finished = !we.skipped && we.performed.length > 0 && we.performed.every(x => x.done)
         // Only the exercise in hand is open; finished and upcoming ones fold to one row until tapped.
         const upcoming = !we.skipped && !finished && ei !== firstOpen && ei !== activeEx
@@ -212,12 +245,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         const doneFold = collapsed && finished
         const topLoad = Math.max(0, ...we.performed.map(x => x.weight))
         const summary = `${we.performed.length} × ${we.performed[0]?.reps ?? 0}${hold ? ' s' : ''}${topLoad > 0 ? ` · ${fmtWeight(topLoad, unit)}` : ''}`
-        const tickSet = (si: number) => {
-          const wasDone = we.performed[si].done
-          actions.toggleDone(ei, si)
-          if (!wasDone) { pendingScroll.current = true; const sec = isPairFirst ? SWITCH_SEC : we.restSec; setRest({ end: Date.now() + sec * 1000, total: sec }) }
-          else setRest(null)
-        }
+        const inFocus = ei === activeEx
+        const hint = (hintParts.length > 0 || !!we.why) && !we.skipped && (
+          <button type="button" className="ss-hint" aria-expanded={!!hintsOpen[ei]} onClick={() => setHintsOpen(h => ({ ...h, [ei]: !h[ei] }))}>
+            <span className="ss-hint-text">{hintsOpen[ei] ? [we.why, ...hintParts].filter((t): t is string => !!t).map((t, i) => <span key={i}>{t}</span>) : <span>Why this weight and warm-up sets</span>}</span>
+            <ChevronDown size={16} aria-hidden="true" className="ss-hint-chev" />
+          </button>
+        )
         const bwJump = !!we.swappedFrom && ex?.equipment === 'Bodyweight' && isMachineLike(BY_ID[we.swappedFrom])
         const offer = busy && isMachineLike(ex) && !we.skipped && !doneFold && we.performed.every(x => !x.done)
           ? (() => { const r = freeWeightOptions(we, cur.exercises, profile, cur.setup); return r.kind === 'options' ? r.options[0] : null })()
@@ -233,7 +267,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                   {we.pair !== undefined && !(collapsed && upcoming) && <span className="tag pair-tag">Superset</span>}
                   {best && first && beats(best, first.weight, first.reps) && !(collapsed && upcoming) && <span className="tag ok">PR target</span>}
                   {doneFold && <span className="ss-done-sum"><Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{summary}</span>}
-                  {!doneFold && !(ei === activeEx && !reopened[ei] && !we.skipped) && <span className="ss-target">{we.swappedFrom ? 'Swapped in · ' : ''}{we.skipped ? 'Skipped' : we.planned.length ? `Target ${we.planned[0].reps}${hold ? ' s' : ' reps'}${we.planned[0].weight > 0 ? ` @ ${fmtWeight(we.planned[0].weight, unit)}` : ''}` : 'Sets done before the swap'}</span>}
+                  {!doneFold && !(inFocus && !we.skipped) && <span className="ss-target">{we.swappedFrom ? 'Swapped in · ' : ''}{we.skipped ? 'Skipped' : we.planned.length ? `Target ${we.planned[0].reps}${hold ? ' s' : ' reps'}${we.planned[0].weight > 0 ? ` @ ${fmtWeight(we.planned[0].weight, unit)}` : ''}` : 'Sets done before the swap'}</span>}
                 </div>
                 {upcoming && <button type="button" className="ss-open" aria-expanded={!collapsed} onClick={() => setReopened(r => ({ ...r, [ei]: !r[ei] }))}>{collapsed ? 'Show sets' : 'Hide sets'}<ChevronDown size={16} aria-hidden="true" /></button>}
               </div>
@@ -258,7 +292,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                 </Notice>
               </div>
             )}
-            {isMachineLike(ex) && !we.skipped && !collapsed && !offer && !(ei === activeEx && !reopened[ei] && !moreOpen[ei]) && (
+            {isMachineLike(ex) && !we.skipped && !collapsed && !offer && !(inFocus && !moreOpen[ei]) && (
               <div className="ss-taken">
                 <button type="button" className="btn quiet ss-taken-btn" aria-label={`Machine taken: ${we.name}`} onClick={() => machineTaken(ei)}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>
               </div>
@@ -271,25 +305,24 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             )}
             {bwJump && !we.skipped && !collapsed && <p className="muted xs ss-bw-note">Bodyweight can be a bigger jump than the machine. Start easy.</p>}
             <div className="ss-body" data-collapsed={collapsed ? 'true' : undefined}><div className="ss-body-in">
-                        {(hintParts.length > 0 || !!we.why) && !we.skipped && (
-              <button type="button" className="ss-hint" aria-expanded={!!hintsOpen[ei]} onClick={() => setHintsOpen(h => ({ ...h, [ei]: !h[ei] }))}>
-                <span className="ss-hint-text">{hintsOpen[ei] ? [we.why, ...hintParts].filter((t): t is string => !!t).map((t, i) => <span key={i}>{t}</span>) : <span>Why this weight and warm-up sets</span>}</span>
-                <ChevronDown size={16} aria-hidden="true" className="ss-hint-chev" />
-              </button>
-            )}
+            {!inFocus && hint}
             {!we.skipped && (
               <>
-                <div className="set head" aria-hidden="true" hidden={ei === activeEx && !reopened[ei]}><span>Set</span><span style={{ textAlign: 'center' }}>{ex?.equipment === 'Bodyweight' ? `+${unit}` : unit}</span><span style={{ textAlign: 'center' }}>{hold ? 'Sec' : 'Reps'}</span><span style={{ textAlign: 'center' }}>RIR</span><span /></div>
+                <div className="set head" aria-hidden="true" hidden={inFocus}><span>Set</span><span style={{ textAlign: 'center' }}>{ex?.equipment === 'Bodyweight' ? `+${unit}` : unit}</span><span style={{ textAlign: 'center' }}>{hold ? 'Sec' : 'Reps'}</span><span style={{ textAlign: 'center' }}>RIR</span><span /></div>
+                {inFocus && we.performed.some(x => x.done) && (
+                  <div className="ss-done-line">
+                    <Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />
+                    {we.performed.map((s, si) => s.done && (
+                      <button type="button" className="ss-undo" key={si} aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => tickSet(ei, si)}>
+                        <span>{s.weight > 0 ? `${displayWeight(s.weight, unit)} × ` : ''}{s.reps}{hold ? ' s' : ''}{s.rir !== undefined && <small>{s.rir === 4 ? '4+' : s.rir} left</small>}</span>
+                        <RotateCcw size={14} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {we.performed.map((s, si) => {
-                  const isActive = ei === activeEx && si === activeSet
-                  const inFocus = ei === activeEx && !reopened[ei]
-                  if (inFocus && !isActive) return s.done ? (
-                    <div className="ss-set-done" key={si}>
-                      <Check size={16} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />
-                      <span className="ss-set-done-text">Set {si + 1} · {s.weight > 0 ? `${fmtWeight(s.weight, unit)} × ` : ''}{s.reps}{hold ? ' s' : ''}{s.rir !== undefined ? ` · ${s.rir === 4 ? '4+' : s.rir} left` : ''}</span>
-                      <button type="button" className="ss-undo" aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => tickSet(si)}>Undo</button>
-                    </div>
-                  ) : null
+                  const isActive = inFocus && si === activeSet
+                  if (inFocus && !isActive) return null
                   const stepW = (dir: 1 | -1) => actions.logSet(ei, si, { weight: toKg(Math.max(0, Math.round((displayWeight(s.weight, unit) + dir * wStep) * 100) / 100), unit) })
                   const stepR = (dir: 1 | -1) => actions.logSet(ei, si, { reps: Math.min(1000, Math.max(0, s.reps + dir)) })
                   if (isActive) return (
@@ -318,7 +351,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                       <Seg label={`Set ${si + 1} reps in reserve`} value={s.rir ?? -1}
                         onChange={v => actions.logSet(ei, si, { rir: v === s.rir ? undefined : v })}
                         options={[0, 1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '4+' : String(n) }))} />
-                      <button className="check set-go" aria-pressed={s.done} aria-label={`Complete set ${si + 1}`} onClick={() => tickSet(si)}><Check size={22} strokeWidth={3} aria-hidden="true" /><span aria-hidden="true">Complete set {si + 1}</span></button>
                     </div>
                   )
                   return (
@@ -330,21 +362,22 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                       <select className="input rir" aria-label={`Set ${si + 1} reps in reserve`} value={s.rir ?? ''} onChange={e => actions.logSet(ei, si, { rir: e.target.value === '' ? undefined : Number(e.target.value) })}>
                         <option value="">–</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option>
                       </select>
-                      <button className="check" aria-pressed={s.done} aria-label={s.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`} onClick={() => tickSet(si)}><Check size={20} strokeWidth={3} aria-hidden="true" /></button>
+                      <button className="check" aria-pressed={s.done} aria-label={s.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`} onClick={() => tickSet(ei, si)}><Check size={20} strokeWidth={3} aria-hidden="true" /></button>
                     </div>
                   )
                 })}
-                {ei === activeEx && !reopened[ei] && (() => {
+                {inFocus && (() => {
                   const later = we.performed.filter((x, i) => !x.done && i !== activeSet)
                   if (!later.length) return null
                   const same = later.every(x => x.weight === later[0].weight && x.reps === later[0].reps)
                   const one = (x: (typeof later)[number]) => `${x.weight > 0 ? `${fmtWeight(x.weight, unit)} × ` : ''}${x.reps}${hold ? ' s' : ''}`
                   return <p className="ss-later">Then {same ? `${later.length} more · ${one(later[0])}` : later.map(one).join(', ')}</p>
                 })()}
-                {ei === activeEx && !reopened[ei] && (
+                {inFocus && hint}
+                {inFocus && (
                   <button type="button" className="ss-more" aria-expanded={!!moreOpen[ei]} onClick={() => setMoreOpen(m => ({ ...m, [ei]: !m[ei] }))}>More<ChevronDown size={16} aria-hidden="true" className={moreOpen[ei] ? 'ss-more-up' : undefined} /></button>
                 )}
-                <div className="ss-more-body" hidden={ei === activeEx && !reopened[ei] && !moreOpen[ei]}>
+                <div className="ss-more-body" hidden={inFocus && !moreOpen[ei]}>
                 <div style={{ padding: 'var(--s2) var(--s4) 0' }}>
                   <input type="text" className="note" maxLength={120} aria-label={`Note for ${we.name}`} placeholder={prevNote ? `Last time: ${prevNote}` : 'Note for next time (seat height, grip…)'} value={we.note ?? ''} onChange={e => actions.setNote(ei, e.target.value)} />
                 </div>
@@ -385,19 +418,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       </section>
 
       </div>
-
-      {rest && (
-        <div className="ss-dock" role="timer" aria-label="Rest timer">
-          <div className="ss-dock-row">
-            <span className="ss-dock-main"><span className="ss-count num">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>{nextSet && <span className="ss-next">Next · {nextSet.weight > 0 ? `${fmtWeight(nextSet.weight, unit)} × ` : ''}{nextSet.reps}{cur.exercises[activeEx]?.name ? ` ${cur.exercises[activeEx].name}` : ''}</span>}</span>
-            <span className="ss-dock-btns">
-              <button className="btn" onClick={() => setRest({ end: rest.end + 30000, total: rest.total + 30 })}>+30s</button>
-              <button className="btn ss-dismiss" onClick={() => setRest(null)} aria-label="Dismiss rest timer"><X size={20} /></button>
-            </span>
-          </div>
-          <div className="ss-dock-bar"><i style={{ width: `${Math.min(100, (1 - remaining / Math.max(1, rest.total)) * 100)}%` }} /></div>
-        </div>
-      )}
 
       <Sheet open={swapIdx !== null} onClose={() => { setSwapIdx(null); setNoMatch(null) }} title="Swap exercise">
         {swapIdx !== null && noMatch === swapIdx && <div className="ss-sheet-note"><Notice tone="info"><span>No close free-weight match. Pick any swap instead.</span></Notice></div>}
