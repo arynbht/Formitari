@@ -52,6 +52,7 @@ const ready = async (page, s) => {
   else if (s === 'session') { await page.getByRole('progressbar').first().waitFor({ timeout: 15000 }); await page.locator('.ss-more').first().click().catch(() => {}) } // the note and Add set live in the card's More drawer
   else if (s === 'today') {
     // Stretch days open Today on Stretch; the checks below are for the lift preview, whatever the weekday.
+    await page.getByRole('button', { name: /^Session:/ }).click({ timeout: 15000 })
     await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click({ timeout: 15000 })
     await h(/Upper|Lower|Push|Pull|Legs/)
   }
@@ -148,9 +149,23 @@ async function reach(page, s, tag, w, h) {
     if (r.cover) why.push(`centre covered by ${r.cover}`)
   }
   line(why.length === 0, `reach ${tag}`, why.join('; '))
+  if (s === 'today') await rows(page, tag, h)
 }
 
-// ---- stable names (brief, section 5). Each: [description, locator factory, min, max]
+// Today's first screen: whole exercise rows (the warm-up row counts) above the Start dock, unscrolled
+async function rows(page, tag, h) {
+  const min = h >= 664 ? 3 : 2
+  const n = await page.evaluate(() => {
+    const dock = document.querySelector('.dock')
+    const floor = dock ? dock.getBoundingClientRect().top : 0
+    return [...document.querySelectorAll('section[aria-label="Today\'s exercises"] > ul > li')]
+      .filter(li => { const b = li.getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= floor + 0.5 }).length
+  })
+  line(n >= min, `rows above the dock ${tag}`, `${n} visible, need ${min}`)
+}
+
+// ---- stable names (brief, section 5). Each: [description, locator factory, min, max, pill that opens its sheet]
+const inSheet = name => p => p.locator('dialog.sheet[open]').getByRole('button', { name })
 const TABS = ['Today', 'Plan', 'Progress', 'Body']
 const tabLocs = TABS.map(t => [`button ${t} (nav, last)`, p => p.getByRole('button', { name: t }).last(), 1, 1])
 const gearLoc = ['button Settings (gear)', p => p.getByRole('button', { name: 'Settings', exact: true }), 1, 1]
@@ -169,8 +184,8 @@ const NAMED = {
   today: [
     ['heading day name', p => p.getByRole('heading', { name: /Upper|Lower|Push|Pull|Legs/ }), 1, Infinity],
     ['button /Start workout/', p => p.getByRole('button', { name: /Start workout/ }), 1, 1],
-    ['button 30 min', p => p.getByRole('button', { name: '30 min' }), 1, 1],
-    ['button 45 min', p => p.getByRole('button', { name: '45 min' }), 1, 1],
+    ['button 30 min', inSheet('30 min'), 1, 1, /^Time:/],
+    ['button 45 min', inSheet('45 min'), 1, 1, /^Time:/],
     ['section Today\'s exercises', p => p.locator('section[aria-label="Today\'s exercises"]'), 1, 1],
     ['.ex-row in Today\'s exercises', p => p.locator('section[aria-label="Today\'s exercises"] .ex-row'), 3, Infinity],
     ['.ex-row', p => p.locator('.ex-row'), 3, Infinity],
@@ -231,9 +246,11 @@ async function names(page, s, tag) {
   const folded = s === 'session' ? await page.locator('.ss-open[aria-expanded="false"]').all() : []
   const opened = s === 'session' ? page.locator('.ss-open[aria-expanded="true"]') : null
   for (let i = folded.length; i > 0; i--) await page.locator('.ss-open[aria-expanded="false"]').first().click()
-  for (const [desc, mk, min, max] of NAMED[s]) {
+  for (const [desc, mk, min, max, pill] of NAMED[s]) {
     nameTotal++
+    if (pill) await page.getByRole('button', { name: pill }).click()
     const n = await mk(page).count()
+    if (pill) await page.locator('dialog.sheet[open]').getByRole('button', { name: 'Close' }).click()
     const pass = n >= min && n <= max
     if (!pass) { nameFailed++; line(false, `names ${tag} ${desc}`, `found ${n}, expected ${min}${max === Infinity ? '+' : max === min ? '' : '..' + max}`) }
   }
