@@ -55,6 +55,7 @@ await page.getByRole('button', { name: 'Continue' }).click()
 await page.getByRole('button', { name: 'Full gym' }).click()
 await page.getByRole('button', { name: 'Build my plan' }).click()
 // Stretch days open Today on Stretch; the lift checks below need Lift, whatever the weekday.
+await page.getByRole('button', { name: /^Session:/ }).click()
 await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click()
 await page.getByRole('heading', { name: 'Upper A' }).waitFor()
 ok('onboarding completes and shows the first day', true)
@@ -65,10 +66,15 @@ const rows = await page.locator('.ex-row').count()
 ok('today lists exercises', rows >= 4, `${rows} rows`)
 await page.locator('.ex-row').first().click()
 ok('why-this-number expands', await page.getByText('Why this number').first().isVisible())
-await page.getByRole('button', { name: '30 min' }).click()
+// Time lives in a sheet behind its pill; picking one closes it.
+const pickTime = async name => {
+  await page.getByRole('button', { name: /^Time:/ }).click()
+  await page.locator('dialog.sheet[open]').getByRole('button', { name }).click()
+}
+await pickTime('30 min')
 const rows30 = await page.locator('section[aria-label="Today\'s exercises"] .ex-row').count()
 ok('shorter session trims exercises', rows30 <= rows, `${rows30} <= ${rows}`)
-await page.getByRole('button', { name: '45 min' }).click()
+await pickTime('45 min')
 
 // ---- Session
 await page.getByRole('button', { name: /Start workout/ }).click()
@@ -132,6 +138,9 @@ ok('plan advanced to the next day', true)
 await page.getByRole('button', { name: 'Plan' }).last().click()
 await page.getByRole('heading', { name: 'Plan', exact: true }).waitFor()
 await axe(page, 'plan')
+// The library is behind the Exercises segment.
+await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+await axe(page, 'plan exercises')
 await page.getByRole('button', { name: 'Show all' }).click()
 ok('library expands', (await page.locator('section[aria-label="Exercise library"] li').count()) > 100)
 
@@ -195,6 +204,11 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
     await p.getByRole('button', { name: tab }).last().click()
     const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     ok(`no horizontal overflow: ${tab} @${w}x${h}`, over <= 0, over > 0 ? `${over}px` : '')
+    if (tab === 'Plan') {
+      await p.getByRole('button', { name: 'Exercises', exact: true }).click()
+      const lib = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      ok(`no horizontal overflow: Plan exercises @${w}x${h}`, lib <= 0, lib > 0 ? `${lib}px` : '')
+    }
   }
   await c.close()
 }
