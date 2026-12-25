@@ -55,6 +55,7 @@ await page.getByRole('button', { name: 'Continue' }).click()
 await page.getByRole('button', { name: 'Full gym' }).click()
 await page.getByRole('button', { name: 'Build my plan' }).click()
 // Stretch days open Today on Stretch; the lift checks below need Lift, whatever the weekday.
+await page.getByRole('button', { name: /^Session:/ }).click()
 await page.getByRole('group', { name: 'Session' }).getByRole('button', { name: 'Lift', exact: true }).click()
 await page.getByRole('heading', { name: 'Upper A' }).waitFor()
 ok('onboarding completes and shows the first day', true)
@@ -65,10 +66,15 @@ const rows = await page.locator('.ex-row').count()
 ok('today lists exercises', rows >= 4, `${rows} rows`)
 await page.locator('.ex-row').first().click()
 ok('why-this-number expands', await page.getByText('Why this number').first().isVisible())
-await page.getByRole('button', { name: '30 min' }).click()
+// Time lives in a sheet behind its pill; picking one closes it.
+const pickTime = async name => {
+  await page.getByRole('button', { name: /^Time:/ }).click()
+  await page.locator('dialog.sheet[open]').getByRole('button', { name }).click()
+}
+await pickTime('30 min')
 const rows30 = await page.locator('section[aria-label="Today\'s exercises"] .ex-row').count()
 ok('shorter session trims exercises', rows30 <= rows, `${rows30} <= ${rows}`)
-await page.getByRole('button', { name: '45 min' }).click()
+await pickTime('45 min')
 
 // ---- Session
 await page.getByRole('button', { name: /Start workout/ }).click()
