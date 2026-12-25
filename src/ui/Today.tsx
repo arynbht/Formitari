@@ -17,7 +17,7 @@ import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EMPHASES } from '../lib/emphasis'
-import { Chip, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
+import { Chip, Dock, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
 import { EmphasisPick } from './EmphasisPick'
 import { CircuitStations } from './Circuit'
 import { setupPhoto } from './media'
@@ -108,6 +108,20 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       </div>
     )
   }
+
+  const start = stretch ? (
+    <button className="btn primary block td-start" onClick={() => actions.startStretch(stretches, stretchMinutes, setup)}>
+      <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {minutesLabel(stretchTotal(stretches))}
+    </button>
+  ) : circuitPlan ? (
+    <button className="btn primary block td-start" disabled={!circuitPlan.stations.length} onClick={() => actions.startCircuit(circuitPlan, circuitMinutes, setup)}>
+      <Play size={18} fill="currentColor" aria-hidden="true" /> Start circuit · {minutesLabel(circuitPlan.seconds)}
+    </button>
+  ) : (
+    <button className="btn primary block td-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
+      <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
+    </button>
+  )
 
   return (
     <div className="td">
@@ -321,21 +335,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         </div>
       </div>
 
-      <div className={`td-dock${!lift || gen.exercises.length ? '' : ' td-dock-idle'}`}>
-        {stretch ? (
-          <button className="btn primary block td-start" onClick={() => actions.startStretch(stretches, stretchMinutes, setup)}>
-            <Play size={18} fill="currentColor" aria-hidden="true" /> Start stretching · {minutesLabel(stretchTotal(stretches))}
-          </button>
-        ) : circuitPlan ? (
-          <button className="btn primary block td-start" disabled={!circuitPlan.stations.length} onClick={() => actions.startCircuit(circuitPlan, circuitMinutes, setup)}>
-            <Play size={18} fill="currentColor" aria-hidden="true" /> Start circuit · {minutesLabel(circuitPlan.seconds)}
-          </button>
-        ) : (
-          <button className="btn primary block td-start" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
-            <Play size={18} fill="currentColor" aria-hidden="true" /> Start workout · {minutesLabel(gen.seconds)}
-          </button>
-        )}
-      </div>
+      {!lift || gen.exercises.length ? <Dock>{start}</Dock> : <div className="td-idle">{start}</div>}
     </div>
   )
 }

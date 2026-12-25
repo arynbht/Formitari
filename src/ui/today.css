@@ -1,4 +1,4 @@
-/* Today: photo header, muscle map, controls, exercise list, Start dock. */
+/* Today: photo header, muscle map, controls, exercise list, Start button. */
 .td { display: grid; grid-template-columns: minmax(0, 1fr); }
 
 .td-hero { position: relative; isolation: isolate; display: grid; align-content: end; min-height: 264px; margin: calc(-1 * (var(--s5) + env(safe-area-inset-top))) calc(-1 * var(--s-screen)) 0; padding: calc(var(--s7) + var(--s4) + env(safe-area-inset-top)) var(--s-screen) var(--s5); color: #FFFFFF; overflow: hidden; }
@@ -65,11 +65,11 @@
 
 .td-end { display: grid; justify-items: center; padding-bottom: var(--s2); }
 
-.td-dock { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 5; padding: var(--s3) 0; margin-top: var(--s2); }
-.td-dock::before { content: ''; position: absolute; inset: -24px calc(-1 * var(--s-screen)) 0; z-index: -1; background: linear-gradient(to top, var(--bg) 62%, transparent); pointer-events: none; }
-.td-dock .td-start { min-height: 56px; font-size: 1.0625rem; border-radius: var(--r-ctl); }
-.td-dock.td-dock-idle { position: static; }
-.td-dock.td-dock-idle::before { display: none; }
+.td-start { min-height: 56px; font-size: 1.0625rem; border-radius: var(--r-ctl); }
+/* With nothing to start, the button sits in the page and covers nothing */
+.td-idle { padding: var(--s3) 0; }
+/* The Start button comes up from the tab bar */
+.dock .td-start { animation: m-dock 240ms var(--ease-drawer) 60ms both; }
 @media (prefers-reduced-motion: reduce) { .td-chev { transition: none; } }
 @media (max-width: 359px) {
   .td-muscles { grid-template-columns: minmax(0, 1fr); }
