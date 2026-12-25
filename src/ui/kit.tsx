@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { closeOnBack } from './backclose'
 import './kit.css'
 
 /** A disabled option points at the element that says why with `reasonId`. */
@@ -74,9 +75,27 @@ export function SetMarks({ groups }: { groups: SetMark[][] }) {
   )
 }
 
-/** A native <dialog> bottom sheet: escapes clipping, traps focus, closes on Escape. */
+/** The bar for a screen's main action: fixed above the tab bar and the keyboard. Its height is `--dock-h` on the root. */
+export function Dock({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const root = document.documentElement
+    const publish = () => root.style.setProperty('--dock-h', `${el.offsetHeight}px`)
+    const watch = new ResizeObserver(publish)
+    watch.observe(el, { box: 'border-box' })
+    publish()
+    return () => { watch.disconnect(); root.style.removeProperty('--dock-h') }
+  }, [])
+  return <div ref={ref} className="dock">{children}</div>
+}
+
+/** A native <dialog> bottom sheet: escapes clipping, traps focus, closes on Escape and on the phone's Back. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
+  useEffect(() => (open ? closeOnBack(() => close.current()) : undefined), [open])
   useEffect(() => {
     const d = ref.current; if (!d) return
     if (open && !d.open) d.showModal()
