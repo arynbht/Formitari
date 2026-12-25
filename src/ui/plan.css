@@ -43,7 +43,6 @@
 .plan-chips { display: flex; gap: var(--s2); margin: 0 calc(-1 * var(--s-screen)); padding: 0 var(--s-screen) var(--s1); overflow-x: auto; scrollbar-width: none; }
 .plan-chips::-webkit-scrollbar { display: none; }
 .plan-chips .chip { flex: none; }
-@media (min-width: 640px) { .plan-chips { margin: 0; padding: 0; flex-wrap: wrap; } }
 .plan-lib { overflow: hidden; }
 .plan-ex { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s3); min-height: 64px; }
 .plan-thumb.mm-thumb { width: 44px; height: 44px; border-radius: 10px; }
@@ -56,9 +55,7 @@
 .plan-btn:active { transform: scale(0.92); }
 .plan-btn[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .plan-btn.never[aria-pressed='true'] { background: var(--bad-bg); color: var(--bad); }
-@media (hover: hover) and (pointer: fine) { .plan-btn:not([aria-pressed='true']):hover { background: var(--raised); color: var(--ink); } }
 @media (max-width: 359px) { .plan-pref .plan-btn { width: 44px; } .plan-ex { grid-template-columns: minmax(0, 1fr) auto; } .plan-thumb { display: none; } }
-@media (min-width: 900px) { .stack-lg:has(> .plan-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stack-lg:has(> .plan-card) > :not(.plan-card) { grid-column: 1 / -1; } }
 
 /* Unlockable programs: a fifth choice spans the row; the code form sits under the rotation */
 .plan-styles .chip:nth-child(5) { grid-column: 1 / -1; }

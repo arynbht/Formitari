@@ -12,9 +12,6 @@
 .td-sub { font-size: var(--t-sm); color: rgb(255 255 255 / 0.82); }
 .td-meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin-top: var(--s3); font-size: var(--t-sm); color: rgb(255 255 255 / 0.78); }
 .td-meta b { font-size: var(--t-xl); font-weight: 720; color: #FFFFFF; letter-spacing: -0.02em; margin-right: 3px; }
-@media (min-width: 900px) {
-  .td-hero { margin: 0; border-radius: var(--r-hero); min-height: 280px; padding: var(--s6); }
-}
 
 .td-body { padding-top: var(--s5); }
 
@@ -33,9 +30,8 @@
 /* Session: the day's first choice spans the width; Circuit joins Lift and Stretch later. */
 .td-controls > .seg { display: flex; width: 100%; margin-bottom: var(--s1); }
 .td-controls > .seg button { flex: 1 1 0; }
-/* Four gear options sit two by two until a row has room for all of them */
+/* Four gear options sit two by two */
 .td-gear .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 600px) { .td-gear .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .td-ctl-note { grid-column: 2; font-size: var(--t-sm); color: var(--muted); }
 .td-areas { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
@@ -72,8 +68,6 @@
 .td-dock .td-start { min-height: 56px; font-size: 1.0625rem; border-radius: var(--r-ctl); }
 .td-dock.td-dock-idle { position: static; }
 .td-dock.td-dock-idle::before { display: none; }
-@media (min-width: 900px) { .td-dock { bottom: 0; } }
-@media (hover: hover) and (pointer: fine) { .td-row:hover .td-chev { color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .td-chev { transition: none; } }
 @media (max-width: 359px) {
   .td-muscles { grid-template-columns: minmax(0, 1fr); }
@@ -88,7 +82,6 @@
 .td-warm-list { display: grid; gap: var(--s2); margin: 0; padding: 0 var(--s4) var(--s4) calc(56px + var(--s3) + var(--s4)); list-style: none; font-size: var(--t-md); line-height: 1.4; }
 .td-warm-list > li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); min-width: 0; }
 .td-warm-list .num { flex: none; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .td-row.td-warm:hover { background: color-mix(in srgb, var(--raised) 70%, transparent); } }
 @media (max-width: 359px) {
   .td-row.td-warm { grid-template-columns: 48px minmax(0, 1fr) 20px; }
   .td-warm-list { padding-left: var(--s4); }
