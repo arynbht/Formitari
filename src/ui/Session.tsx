@@ -132,6 +132,24 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     }, 260)
     return () => clearTimeout(t)
   }, [activeEx, activeSet, done])
+  // A tap focuses the field before the keyboard opens, and nothing moves it again when the keyboard or the dock
+  // then covers it. Both publish their height on the root's style, so watch that.
+  useEffect(() => {
+    const root = document.documentElement
+    const heights = () => `${root.style.getPropertyValue('--kb')} ${root.style.getPropertyValue('--dock-h')}`
+    let last = heights()
+    const watch = new MutationObserver(() => {
+      const next = heights()
+      if (next === last) return
+      last = next
+      // Only with the keyboard up: closing it must leave the page where it is.
+      if (!(parseFloat(root.style.getPropertyValue('--kb')) > 0)) return
+      const field = document.activeElement
+      if (field?.matches('.ss-page input:not([type="checkbox"]), .ss-page select')) field.scrollIntoView({ block: 'nearest' })
+    })
+    watch.observe(root, { attributeFilter: ['style'] })
+    return () => watch.disconnect()
+  }, [])
   const liveEx = cur.exercises.filter(e => !e.skipped)
   const where = activeEx < 0 ? 'All sets done' : `exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length}`
   const nextSet = activeEx < 0 ? null : cur.exercises[activeEx].performed[activeSet]
