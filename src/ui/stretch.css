@@ -3,7 +3,6 @@
 /* ---- Runner ---- */
 .str { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .str-head { position: sticky; top: 0; z-index: 15; display: grid; gap: var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s-screen)) 0; padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s-screen) var(--s3); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px); border-bottom: 1px solid var(--line); }
-@media (min-width: 900px) { .str-head { margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) 0; padding-left: var(--s6); padding-right: var(--s6); } }
 .str-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; }
 .str-head-text { display: grid; gap: 1px; min-width: 0; }
 .str-head h1 { font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.02em; }
@@ -38,7 +37,6 @@
 .str-next b { font-weight: 620; }
 
 .str-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(640px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s2); padding: var(--s3) var(--s-screen) calc(var(--s3) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
-@media (min-width: 900px) { .str-dock { left: 232px; } }
 .str-dock .btn { min-height: 56px; }
 
 /* A new stretch, its cue and each change of label unroll the same way the rest of the app does */

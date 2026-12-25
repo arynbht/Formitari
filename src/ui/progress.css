@@ -1,6 +1,5 @@
 /* Progress screen. Classes are prog- namespaced; styles.css loads after this file. */
 .prog-cols { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 700px) { .prog-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 .prog-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: var(--s3); }
 .prog-nums > div { display: grid; gap: 2px; }
