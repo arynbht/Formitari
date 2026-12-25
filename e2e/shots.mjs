@@ -14,12 +14,15 @@ const CONTRACT = `Usage: node e2e/shots.mjs <url> [options]
   --names                  assert the stable accessible names and selectors (brief, section 5)
   --dark                   emulate a dark colour scheme (files get a -dark suffix)
   --full                   full-page screenshots instead of the top of the screen
-  --sizes WxH,...          viewports (default 390x844,768x1024)
+  --sizes WxH,...          viewports (default 390x664,360x640,430x739: phones, browser bars showing)
   --text-zoom N            text size in percent (200 = 200%) via the root font size
+  --reach                  assert each screen's main action is on screen and uncovered, unscrolled
   --help                   this text
 
+Pages open as a touch phone (isMobile, hasTouch).
 Checks, one PASS or FAIL line each: overflow, axe (wcag2a, wcag2aa, wcag21aa), target size under
-44px (48px in session), input font under 16px, stable names (with --names). Exit 1 on any FAIL.`
+44px (48px in session), input font under 16px, stable names (with --names), reach (with --reach).
+Exit 1 on any FAIL.`
 
 const argv = process.argv.slice(2)
 if (argv.includes('--help') || argv.includes('-h')) { console.log(CONTRACT); process.exit(0) }
@@ -30,9 +33,10 @@ const flag = name => argv.includes(name)
 const ALL = ['auth', 'onboarding','today', 'session', 'plan', 'progress', 'body', 'settings']
 const screens = (opt('--screens') ?? ALL.join(',')).split(',').map(s => s.trim()).filter(Boolean)
 for (const s of screens) if (!ALL.includes(s)) { console.error(`unknown screen: ${s}`); process.exit(2) }
-const sizes = (opt('--sizes') ?? '390x844,768x1024').split(',').map(s => s.split('x').map(Number))
+const sizes = (opt('--sizes') ?? '390x664,360x640,430x739').split(',').map(s => s.split('x').map(Number))
 const OUT = opt('--out'), PAIR = opt('--pair'), NAMES = flag('--names'), DARK = flag('--dark'), FULL = flag('--full')
 const ZOOM = opt('--text-zoom') ? Number(opt('--text-zoom')) : 0
+const REACH = flag('--reach')
 if (PAIR && !OUT) { console.error('--pair needs --out'); process.exit(2) }
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -104,6 +108,45 @@ async function smallInputs(page) {
     }
     return out
   })
+}
+
+// ---- reach: the main action is wholly on screen at scroll 0, with nothing over its centre
+const MAIN = {
+  today: p => p.locator('.td-start'),
+  session: p => p.locator('.set-go'),
+  body: p => p.getByRole('button', { name: 'Log weigh-in' }),
+  onboarding: p => p.getByRole('button', { name: 'Continue' }),
+  auth: p => p.getByRole('button', { name: 'Sign in', exact: true }),
+}
+async function reach(page, s, tag, w, h) {
+  if (!MAIN[s]) return line(true, `reach ${tag}`, 'no main action')
+  // ready() opens the session card's More drawer for the other checks; measure it closed, as first seen
+  if (s === 'session') for (const more of await page.locator('.ss-more[aria-expanded="true"]').all()) await more.click()
+  const main = MAIN[s](page).first()
+  if (!(await main.count())) return line(false, `reach ${tag}`, 'main action not found')
+  await page.evaluate(() => {
+    document.activeElement?.blur()
+    for (const el of document.querySelectorAll('*')) if (el.scrollTop || el.scrollLeft) el.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  })
+  await page.waitForTimeout(400)
+  const r = await main.evaluate(el => {
+    const b = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    const cls = hit && typeof hit.className === 'string' && hit.className ? '.' + hit.className.split(' ')[0] : ''
+    return {
+      left: b.left, top: b.top, right: b.right, bottom: b.bottom, empty: !b.width || !b.height,
+      cover: hit && !el.contains(hit) ? hit.tagName.toLowerCase() + cls : '',
+    }
+  })
+  const why = []
+  if (r.empty) why.push('main action is not rendered')
+  else {
+    if (r.bottom > h + 0.5) why.push(`ends ${Math.round(r.bottom - h)}px below the screen (bottom ${Math.round(r.bottom)}px of ${h}px)`)
+    if (r.top < -0.5) why.push(`starts ${Math.round(-r.top)}px above the screen`)
+    if (r.left < -0.5 || r.right > w + 0.5) why.push(`off the side (${Math.round(r.left)} to ${Math.round(r.right)}px of ${w}px)`)
+    if (r.cover) why.push(`centre covered by ${r.cover}`)
+  }
+  line(why.length === 0, `reach ${tag}`, why.join('; '))
 }
 
 // ---- stable names (brief, section 5). Each: [description, locator factory, min, max]
@@ -181,12 +224,17 @@ const NAMED = {
 }
 let nameTotal = 0, nameFailed = 0
 async function names(page, s, tag) {
+  // Upcoming exercises are folded, with their Swap and Skip: open them to count, then fold them again.
+  const folded = s === 'session' ? await page.locator('.ss-open[aria-expanded="false"]').all() : []
+  const opened = s === 'session' ? page.locator('.ss-open[aria-expanded="true"]') : null
+  for (let i = folded.length; i > 0; i--) await page.locator('.ss-open[aria-expanded="false"]').first().click()
   for (const [desc, mk, min, max] of NAMED[s]) {
     nameTotal++
     const n = await mk(page).count()
     const pass = n >= min && n <= max
     if (!pass) { nameFailed++; line(false, `names ${tag} ${desc}`, `found ${n}, expected ${min}${max === Infinity ? '+' : max === min ? '' : '..' + max}`) }
   }
+  if (opened) while (await opened.count()) await opened.first().click()
 }
 
 // ---- pair image: before | after, side by side, drawn in the browser (no image library)
@@ -207,7 +255,7 @@ const browser = await chromium.launch({ executablePath: EDGE, headless: true })
 for (const s of screens) {
   for (const [w, h] of sizes) {
     const tag = `${s}@${w}x${h}${DARK ? ' dark' : ''}`
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: DARK ? 'dark' : 'light', reducedMotion: 'reduce' })
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, colorScheme: DARK ? 'dark' : 'light', reducedMotion: 'reduce' })
     const page = await ctx.newPage()
     try {
       await page.goto(BASE + route(s))
@@ -232,6 +280,7 @@ for (const s of screens) {
           else line(false, `pair ${tag}`, `no baseline ${before}`)
         }
       }
+      if (REACH) await reach(page, s, tag, w, h) // last: it closes drawers and resets scroll
     } catch (e) {
       line(false, `run ${tag}`, String(e.message).split('\n')[0])
     }
