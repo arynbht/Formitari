@@ -138,6 +138,9 @@ ok('plan advanced to the next day', true)
 await page.getByRole('button', { name: 'Plan' }).last().click()
 await page.getByRole('heading', { name: 'Plan', exact: true }).waitFor()
 await axe(page, 'plan')
+// The library is behind the Exercises segment.
+await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+await axe(page, 'plan exercises')
 await page.getByRole('button', { name: 'Show all' }).click()
 ok('library expands', (await page.locator('section[aria-label="Exercise library"] li').count()) > 100)
 
@@ -201,6 +204,11 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
     await p.getByRole('button', { name: tab }).last().click()
     const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     ok(`no horizontal overflow: ${tab} @${w}x${h}`, over <= 0, over > 0 ? `${over}px` : '')
+    if (tab === 'Plan') {
+      await p.getByRole('button', { name: 'Exercises', exact: true }).click()
+      const lib = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      ok(`no horizontal overflow: Plan exercises @${w}x${h}`, lib <= 0, lib > 0 ? `${lib}px` : '')
+    }
   }
   await c.close()
 }
