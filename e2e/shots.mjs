@@ -44,7 +44,7 @@ const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', impor
 const results = []
 const line = (pass, name, detail = '') => { results.push(pass); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
 
-const route = s => s === 'auth' ? '/' : s === 'onboarding' ? '/?noauth' : s === 'session' ? '/?demo=session' : `/?demo#${s === 'today' ? 'today' : s}`
+const route = s => s === 'auth' ? '/' : s === 'onboarding' ? '/?noauth' : s === 'session' ? '/?demo=session' : s === 'settings' ? '/?demo' : `/?demo#${s}`
 const ready = async (page, s) => {
   const h = (name, exact) => page.getByRole('heading', { name, exact }).first().waitFor({ timeout: 15000 })
   if (s === 'auth') await h('Know what to lift today')
@@ -56,7 +56,8 @@ const ready = async (page, s) => {
     await h(/Upper|Lower|Push|Pull|Legs/)
   }
   else if (s === 'plan') await h('Plan', true)
-  else await h(s === 'progress' ? 'Progress' : s === 'settings' ? 'Settings' : /Body|Weight/i)
+  else if (s === 'settings') { await page.getByRole('button', { name: 'Settings', exact: true }).click({ timeout: 15000 }); await h('Settings') }
+  else await h(s === 'progress' ? 'Progress' : /Body|Weight/i)
   // Settings sections open in place; open the ones whose controls are checked below.
   if (s === 'settings') for (const n of [/^Reminders/, /^Cloud sync/, /^Your data/]) await page.getByRole('button', { name: n }).click()
   await page.evaluate(() => document.fonts.ready)
@@ -150,8 +151,9 @@ async function reach(page, s, tag, w, h) {
 }
 
 // ---- stable names (brief, section 5). Each: [description, locator factory, min, max]
-const TABS = ['Today', 'Plan', 'Progress', 'Body', 'Settings']
+const TABS = ['Today', 'Plan', 'Progress', 'Body']
 const tabLocs = TABS.map(t => [`button ${t} (nav, last)`, p => p.getByRole('button', { name: t }).last(), 1, 1])
+const gearLoc = ['button Settings (gear)', p => p.getByRole('button', { name: 'Settings', exact: true }), 1, 1]
 const NAMED = {
   auth: [
     ['heading Know what to lift today', p => p.getByRole('heading', { name: 'Know what to lift today' }), 1, 1],
@@ -172,7 +174,7 @@ const NAMED = {
     ['section Today\'s exercises', p => p.locator('section[aria-label="Today\'s exercises"]'), 1, 1],
     ['.ex-row in Today\'s exercises', p => p.locator('section[aria-label="Today\'s exercises"] .ex-row'), 3, Infinity],
     ['.ex-row', p => p.locator('.ex-row'), 3, Infinity],
-    ...tabLocs,
+    ...tabLocs, gearLoc,
   ],
   session: [
     ['role progressbar', p => p.getByRole('progressbar'), 1, 1],
@@ -198,20 +200,20 @@ const NAMED = {
     ['button Show all', p => p.getByRole('button', { name: 'Show all' }), 1, 1],
     ['section Exercise library', p => p.locator('section[aria-label="Exercise library"]'), 1, 1],
     ['heading with progress (none)', p => p.getByRole('heading', { name: /progress/i }), 0, 0],
-    ...tabLocs,
+    ...tabLocs, gearLoc,
   ],
   progress: [
     ['heading Progress', p => p.getByRole('heading', { name: 'Progress' }), 1, 1],
     ['text History (one)', p => p.getByText('History'), 1, 1],
     ['text /history/i (one)', p => p.getByText(/history/i), 1, 1],
     ['section History li', p => p.locator('section[aria-label="History"] li'), 3, Infinity],
-    ...tabLocs,
+    ...tabLocs, gearLoc,
   ],
   body: [
     ['button Log weigh-in', p => p.getByRole('button', { name: 'Log weigh-in' }), 1, 1],
     ['button Start this plan', p => p.getByRole('button', { name: 'Start this plan' }), 0, 1],
     ['heading with settings (none)', p => p.getByRole('heading', { name: /settings/i }), 0, 0],
-    ...tabLocs,
+    ...tabLocs, gearLoc,
   ],
   settings: [
     ['heading Settings', p => p.getByRole('heading', { name: 'Settings' }), 1, 1],
@@ -219,6 +221,7 @@ const NAMED = {
     ['label /Sync key/', p => p.getByLabel(/Sync key/), 1, 1],
     ['button Connect', p => p.getByRole('button', { name: 'Connect' }), 1, 1],
     ['input[type=file][accept*=csv]', p => p.locator('input[type=file][accept*=csv]'), 1, 1],
+    ['button Back', p => p.getByRole('button', { name: 'Back', exact: true }), 1, 1],
     ...tabLocs,
   ],
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { CalendarDays, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
 import { localOwner, useAccount } from './lib/auth'
 import { useEntry } from './lib/entry'
@@ -19,7 +19,7 @@ import { Loading, Welcome } from './ui/Welcome'
 type Tab = 'today' | 'plan' | 'progress' | 'body' | 'settings'
 const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
   { id: 'today', label: 'Today', Icon: Dumbbell }, { id: 'plan', label: 'Plan', Icon: CalendarDays },
-  { id: 'progress', label: 'Progress', Icon: LineChart }, { id: 'body', label: 'Body', Icon: Scale }, { id: 'settings', label: 'Settings', Icon: Cog },
+  { id: 'progress', label: 'Progress', Icon: LineChart }, { id: 'body', label: 'Body', Icon: Scale },
 ]
 /** The Today tab's name while a session is open. */
 const CURRENT_LABEL = { lift: 'Workout', mobility: 'Stretch', circuit: 'Circuit' } as const
@@ -29,6 +29,10 @@ const NO_GATE = import.meta.env.DEV && typeof location !== 'undefined' && /[?&](
 export default function App() {
   const state = useAppState()
   const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV ? (location.hash.slice(1) as Tab | '') : '') || 'today')
+  // Where Settings' Back button returns to.
+  const [from, setFrom] = useState<Tab>('today')
+  // Braces matter: newer browsers return a Promise from scrollTo, which React would take for a cleanup.
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [tab])
   const { user } = useAccount()
   const entry = useEntry(!!state.profile)
   // Any device that signs in picks up the programs unlocked on the account.
@@ -42,15 +46,17 @@ export default function App() {
 
   const inSession = !!state.current && tab === 'today'
   const nav = TABS.map(t => (
-    <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+    <button key={t.id} className="tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => { if (tab === t.id) window.scrollTo(0, 0); else setTab(t.id) }}>
       <span className="tab-ic"><t.Icon size={24} strokeWidth={1.75} aria-hidden="true" /></span><span>{t.id === 'today' && state.current ? CURRENT_LABEL[state.current.kind ?? 'lift'] : t.label}</span>
     </button>
   ))
   return (
     <div className="shell">
       <OfflineBadge />
-      <nav className="rail" aria-label="Main"><div className="brand">WorkStep</div>{nav}</nav>
-      <main className="main" key={inSession ? 'session' : tab}>
+      <main className={inSession ? 'main' : 'main main-page'} key={inSession ? 'session' : tab}>
+        {!inSession && tab !== 'settings' && (
+          <button type="button" className="icon-btn gear" aria-label="Settings" onClick={() => { setFrom(tab); setTab('settings') }}><Cog size={22} strokeWidth={1.75} aria-hidden="true" /></button>
+        )}
         {tab === 'today' && (inSession && state.current
           ? state.current.kind === 'mobility'
             ? <Stretch state={state} onDone={saved => setTab(saved ? 'progress' : 'today')} />
@@ -61,7 +67,7 @@ export default function App() {
         {tab === 'plan' && <Plan state={state} profile={profile} />}
         {tab === 'progress' && <Progress state={state} profile={profile} />}
         {tab === 'body' && <Body state={state} profile={profile} />}
-        {tab === 'settings' && <Settings profile={profile} />}
+        {tab === 'settings' && <Settings profile={profile} onBack={() => setTab(from)} />}
       </main>
       {!inSession && <nav className="tabbar" aria-label="Main">{nav}</nav>}
     </div>
