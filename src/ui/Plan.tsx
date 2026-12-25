@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Ban, Check, CircleDot, Minus, PersonStanding, Search, ThumbsDown, ThumbsUp } from 'lucide-react'
-import type { AppState, Muscle, Profile, SplitStyle } from '../types'
+import { Ban, Check, ChevronDown, ChevronRight, CircleDot, Minus, PersonStanding, Search, ThumbsDown, ThumbsUp } from 'lucide-react'
+import type { AppState, Exercise, Muscle, Profile, SplitStyle } from '../types'
 import { EXERCISES } from '../data/exercises'
 import { canPerform, capabilities } from '../lib/kit'
 import { useAccount } from '../lib/auth'
@@ -9,7 +9,7 @@ import { DOW, trainingDays, weekStrip, type WeekCell } from '../lib/schedule'
 import { actions } from '../lib/store'
 import { todayISO } from '../lib/units'
 import { redeemCode } from '../lib/unlocks'
-import { Chip, Notice, ScreenHeader } from './kit'
+import { Chip, Notice, ScreenHeader, Seg, Sheet } from './kit'
 import { MuscleThumb } from './MuscleMap'
 import './plan.css'
 
@@ -26,6 +26,7 @@ const initials = (name: string) => ABBR[name] ?? name.split(/\s+/).map(w => w[0]
 const GLYPH = { done: Check, today: CircleDot, missed: Minus, upcoming: null, rest: null } as const
 const STATE_WORD = { done: 'done', today: 'today', missed: 'missed', upcoming: 'upcoming', rest: 'rest day' } as const
 const PREVIEW = 6
+const VIEWS: { value: 'week' | 'exercises'; label: string }[] = [{ value: 'week', label: 'Week' }, { value: 'exercises', label: 'Exercises' }]
 /** How a day reads, in its label and the line under the week. A stretch session or a circuit adds to a day without filling it. */
 const circuitWord = (c: WeekCell) => (c.circuit ? (c.name || c.stretched ? ', plus a circuit' : ', circuit done') : '')
 const stretchWord = (c: WeekCell) => (c.stretched ? (c.name ? ', plus a stretch' : ', stretched') : '') + circuitWord(c)
@@ -79,10 +80,16 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
   const [muscle, setMuscle] = useState<Muscle | 'All'>('All')
   const [q, setQ] = useState('')
   const [all, setAll] = useState(false)
+  const [view, setView] = useState<'week' | 'exercises'>('week')
+  const [sheet, setSheet] = useState<'split' | 'exercise' | null>(null)
+  // Kept after the sheet closes, so its title stays put while it slides away.
+  const [picked, setPicked] = useState<Exercise | null>(null)
   const caps = useMemo(() => capabilities(profile), [profile])
   const list = useMemo(() => EXERCISES.filter(e =>
     (muscle === 'All' || e.muscle === muscle) && e.name.toLowerCase().includes(q.trim().toLowerCase())), [muscle, q])
   const nextIdx = state.cursor % slots.length
+  // The rotation reads from the next day on, so what is next is never below the screen.
+  const upcoming = [...slots.slice(nextIdx), ...slots.slice(0, nextIdx)]
   const days = new Set(trainingDays(profile))
   const selected = week.find(c => c.date === today) ?? week[0]
   const filtered = !!q || muscle !== 'All'
@@ -90,52 +97,90 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
   const unlocked = new Set(state.unlocks ?? [])
   const styles = STYLES.filter(s => !LOCKED[s] || unlocked.has(LOCKED[s]!) || s === split)
   const autoNames = [...new Set(SPLITS[profile.daysPerWeek].map(d => d.name.replace(/ [AB]$/, '')))].join(' / ')
+  const closeSheet = () => setSheet(null)
 
   return (
-    <div className="stack-lg">
+    <div className="plan">
       <ScreenHeader title="Plan" sub={<p>{profile.daysPerWeek} days a week · next up {slots[nextIdx].name}</p>} />
 
-      <section className="panel plan-card" aria-label="Your split">
-        <h2 className="plan-h">Your split</h2>
-        <div className="plan-styles" role="group" aria-label="Split">
-          {styles.map(s => <Chip key={s} on={split === s} onClick={() => { if (s !== split) actions.patchProfile({ split: s }) }}>{SPLIT_LABEL[s]}</Chip>)}
-        </div>
-        <p className="muted xs">{split === 'auto' ? `Auto uses ${autoNames} for ${profile.daysPerWeek} days a week.` : ABOUT[split] ?? 'Your days rotate through this split whatever the days per week.'} Changing it starts the split at day 1.</p>
-        <ol className="plan-rot">
-          {slots.map((s, i) => (
-            <li key={s.name + i} data-next={i === nextIdx}>
-              <span className="plan-rot-name">{s.name}</span>
-              <span className="plan-focus">{s.focus.slice(0, 3).join(' · ')}</span>
-              {i === nextIdx && <span className="plan-next">Next</span>}
-            </li>
-          ))}
-        </ol>
-        <ProgramCode />
-      </section>
+      <div className="plan-seg"><Seg label="Plan view" value={view} options={VIEWS} onChange={setView} /></div>
 
-      <section className="panel plan-card" aria-label="This week">
-        <h2 className="plan-h">This week</h2>
-        <div className="plan-week">
-          {week.map(c => {
-            const Glyph = GLYPH[c.state]
-            return (
-              <div key={c.date} className="plan-day" data-state={c.state} data-stretch={c.stretch && !c.name ? (c.stretched ? 'done' : 'planned') : undefined}
-                role="img" aria-label={`${DOW[c.dow]}: ${dayLabel(c)}`}>
-                <span className="plan-dow">{DOW[c.dow]}</span>
-                <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : c.stretch ? <PersonStanding size={16} /> : ''}</span>
-                <span className="plan-glyph" aria-hidden="true">
-                  {Glyph ? <Glyph size={14} /> : c.stretched || c.circuit ? <Check className="plan-ok" size={14} /> : <span className="plan-dot" />}
-                  {c.stretched && Glyph && <PersonStanding className="plan-also" size={12} />}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-        {selected && <p className="plan-selected">{DOW[selected.dow]}: {dayLabel(selected)}</p>}
-        {week.some(c => c.stretch) && <p className="plan-key muted xs"><PersonStanding size={14} aria-hidden="true" /> Stretch day. Pick them in Settings, under Schedule.</p>}
-        <details className="plan-days">
-          <summary className="plan-summary">Choose training weekdays</summary>
-          <div className="plan-days-pick">
+      {view === 'week' ? (<>
+        <section className="panel plan-card" aria-label="This week">
+          <h2 className="plan-h">This week</h2>
+          <div className="plan-week">
+            {week.map(c => {
+              const Glyph = GLYPH[c.state]
+              return (
+                <div key={c.date} className="plan-day" data-state={c.state} data-stretch={c.stretch && !c.name ? (c.stretched ? 'done' : 'planned') : undefined}
+                  role="img" aria-label={`${DOW[c.dow]}: ${dayLabel(c)}`}>
+                  <span className="plan-dow">{DOW[c.dow]}</span>
+                  <span className="plan-abbr" aria-hidden="true">{c.name ? initials(c.name) : c.stretch ? <PersonStanding size={16} /> : ''}</span>
+                  <span className="plan-glyph" aria-hidden="true">
+                    {Glyph ? <Glyph size={14} /> : c.stretched || c.circuit ? <Check className="plan-ok" size={14} /> : <span className="plan-dot" />}
+                    {c.stretched && Glyph && <PersonStanding className="plan-also" size={12} />}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          {selected && <p className="plan-selected">{DOW[selected.dow]}: {dayLabel(selected)}</p>}
+          {week.some(c => c.stretch) && <p className="plan-key muted xs"><PersonStanding size={14} aria-hidden="true" /> Stretch day. Pick them in Settings, under Schedule.</p>}
+        </section>
+
+        <section className="panel plan-card" aria-label="Your split">
+          <div className="plan-head">
+            <h2 className="plan-h">Your split</h2>
+            <button type="button" className="plan-pill" aria-haspopup="dialog" aria-label={`Split and weekdays: ${SPLIT_LABEL[split]}`} onClick={() => setSheet('split')}>
+              <span>{SPLIT_LABEL[split]}</span><ChevronDown size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <ol className="plan-rot">
+            {upcoming.map((s, i) => (
+              <li key={s.name + i} data-next={i === 0}>
+                <span className="plan-rot-name">{s.name}</span>
+                <span className="plan-focus">{s.focus.slice(0, 3).join(' · ')}</span>
+                {i === 0 && <span className="plan-next">Next</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </>) : (
+        <section className="stack-sm" aria-label="Exercise library">
+          <label className="plan-search"><Search size={18} aria-hidden="true" /><input type="search" placeholder="Search exercises" aria-label="Search exercises" value={q} onChange={e => setQ(e.target.value)} /></label>
+          <div className="plan-chips" role="group" aria-label="Muscle">
+            <Chip on={muscle === 'All'} onClick={() => setMuscle('All')}>All</Chip>
+            {MUSCLES.map(m => <Chip key={m} on={muscle === m} onClick={() => setMuscle(m)}>{m}</Chip>)}
+          </div>
+          {list.length === 0
+            ? <div className="panel empty"><h3>No match</h3><p>Try a different name or muscle.</p></div>
+            : <ul className="panel list plan-lib">
+              {shown.map(e => {
+                const excluded = profile.exclusions.includes(e.id); const pref = excluded ? 'never' : profile.prefs[e.id]
+                return (
+                  <li key={e.id} data-excluded={excluded}>
+                    <button type="button" className="plan-ex" aria-haspopup="dialog" onClick={() => { setPicked(e); setSheet('exercise') }}>
+                      <MuscleThumb className="plan-thumb" muscle={e.muscle} secondary={e.secondary} />
+                      <span className="plan-ex-text"><span className="ex-name">{e.name}</span>
+                        <span className="ex-meta">{e.equipment}{canPerform(e, caps) ? '' : ' · needs gear you don’t have'}{pref ? ` · ${pref}` : ''}</span></span>
+                      <ChevronRight className="plan-chev" size={18} aria-hidden="true" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>}
+          {!all && !filtered && list.length > PREVIEW && <button className="btn block" onClick={() => setAll(true)}>Show all {list.length} exercises</button>}
+        </section>
+      )}
+
+      <Sheet open={sheet === 'split'} onClose={closeSheet} title="Split and weekdays">
+        <div className="plan-sheet">
+          <div className="plan-styles" role="group" aria-label="Split">
+            {styles.map(s => <Chip key={s} on={split === s} onClick={() => { if (s !== split) actions.patchProfile({ split: s }) }}>{SPLIT_LABEL[s]}</Chip>)}
+          </div>
+          <p className="muted xs">{split === 'auto' ? `Auto uses ${autoNames} for ${profile.daysPerWeek} days a week.` : ABOUT[split] ?? 'Your days rotate through this split whatever the days per week.'} Changing it starts the split at day 1.</p>
+          <h3 className="plan-h">Training weekdays</h3>
+          <div className="plan-days-pick" role="group" aria-label="Training weekdays">
             {DOW.map((d, i) => (
               <Chip key={d} on={days.has(i)} onClick={() => {
                 const next = new Set(days); if (next.has(i)) next.delete(i); else next.add(i)
@@ -144,38 +189,31 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
             ))}
           </div>
           {days.size !== profile.daysPerWeek && <p className="muted xs">Pick exactly {profile.daysPerWeek} days; until then the default spread is used.</p>}
-        </details>
-      </section>
-
-      <section className="stack-sm" aria-label="Exercise library">
-        <div className="k-section-head"><h2 className="plan-h">Exercise library</h2><span className="muted small">{list.length}</span></div>
-        <p className="muted small">Mark what you like and the generator follows it.</p>
-        <label className="plan-search"><Search size={18} aria-hidden="true" /><input type="search" placeholder="Search exercises" aria-label="Search exercises" value={q} onChange={e => setQ(e.target.value)} /></label>
-        <div className="plan-chips">
-          <Chip on={muscle === 'All'} onClick={() => setMuscle('All')}>All</Chip>
-          {MUSCLES.map(m => <Chip key={m} on={muscle === m} onClick={() => setMuscle(m)}>{m}</Chip>)}
+          <ProgramCode />
         </div>
-        {list.length === 0
-          ? <div className="panel empty"><h3>No match</h3><p>Try a different name or muscle.</p></div>
-          : <ul className="panel list plan-lib">
-            {shown.map(e => {
-              const pref = profile.prefs[e.id]; const excluded = profile.exclusions.includes(e.id); const can = canPerform(e, caps)
-              return (
-                <li key={e.id} className="plan-ex" data-excluded={excluded}>
-                  <MuscleThumb className="plan-thumb" muscle={e.muscle} secondary={e.secondary} />
-                  <span className="plan-ex-text"><span className="ex-name">{e.name}</span>
-                    <span className="ex-meta">{e.equipment}{can ? '' : ' · needs gear you don’t have'}{excluded ? ' · never' : pref ? ` · ${pref}` : ''}</span></span>
-                  <span className="plan-pref">
-                    <button className="plan-btn" aria-pressed={pref === 'more'} aria-label={`More ${e.name}`} onClick={() => actions.setPref(e.id, pref === 'more' ? null : 'more')}><ThumbsUp size={18} aria-hidden="true" /></button>
-                    <button className="plan-btn" aria-pressed={pref === 'less'} aria-label={`Less ${e.name}`} onClick={() => actions.setPref(e.id, pref === 'less' ? null : 'less')}><ThumbsDown size={18} aria-hidden="true" /></button>
-                    <button className="plan-btn never" aria-pressed={excluded} aria-label={`Never program ${e.name}`} onClick={() => actions.toggleExclusion(e.id)}><Ban size={18} aria-hidden="true" /></button>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>}
-        {!all && !filtered && list.length > PREVIEW && <button className="btn block" onClick={() => setAll(true)}>Show all {list.length} exercises</button>}
-      </section>
+      </Sheet>
+
+      <Sheet open={sheet === 'exercise'} onClose={closeSheet} title={picked?.name ?? 'Exercise'}>
+        {picked && (
+          <div className="plan-sheet">
+            <div className="plan-muscles">
+              <MuscleThumb className="plan-thumb-lg" muscle={picked.muscle} secondary={picked.secondary} />
+              <dl>
+                <div><dt>Works</dt><dd>{picked.muscle}</dd></div>
+                {picked.secondary.length > 0 && <div><dt>Also</dt><dd>{picked.secondary.join(', ')}</dd></div>}
+                <div><dt>Gear</dt><dd>{picked.equipment}{canPerform(picked, caps) ? '' : ', which you don’t have'}</dd></div>
+              </dl>
+            </div>
+            <div><h3 className="plan-h">How to</h3><p>{picked.cue}</p></div>
+            <div className="plan-pref" role="group" aria-label="How often to program it">
+              <button type="button" className="plan-choice" aria-pressed={profile.prefs[picked.id] === 'more'} aria-label={`More ${picked.name}`} onClick={() => actions.setPref(picked.id, profile.prefs[picked.id] === 'more' ? null : 'more')}><ThumbsUp size={18} aria-hidden="true" />More</button>
+              <button type="button" className="plan-choice" aria-pressed={profile.prefs[picked.id] === 'less'} aria-label={`Less ${picked.name}`} onClick={() => actions.setPref(picked.id, profile.prefs[picked.id] === 'less' ? null : 'less')}><ThumbsDown size={18} aria-hidden="true" />Less</button>
+              <button type="button" className="plan-choice never" aria-pressed={profile.exclusions.includes(picked.id)} aria-label={`Never program ${picked.name}`} onClick={() => actions.toggleExclusion(picked.id)}><Ban size={18} aria-hidden="true" />Never</button>
+            </div>
+            <p className="muted xs">Workouts follow your choice. Never wins over More or Less.</p>
+          </div>
+        )}
+      </Sheet>
     </div>
   )
 }

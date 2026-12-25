@@ -168,7 +168,9 @@ async function rows(page, tag, h) {
 const inSheet = name => p => p.locator('dialog.sheet[open]').getByRole('button', { name })
 const TABS = ['Today', 'Plan', 'Progress', 'Body']
 const tabLocs = TABS.map(t => [`button ${t} (nav, last)`, p => p.getByRole('button', { name: t }).last(), 1, 1])
-const gearLoc = ['button Settings (gear)', p => p.getByRole('button', { name: 'Settings', exact: true }), 1, 1]
+// Plan opens on Week; an entry that lives behind the other segment names it last.
+const segment = (page, name) => page.getByRole('group', { name: 'Plan view' }).getByRole('button', { name, exact: true }).click()
+const gearLoc =['button Settings (gear)', p => p.getByRole('button', { name: 'Settings', exact: true }), 1, 1]
 const NAMED = {
   auth: [
     ['heading Know what to lift today', p => p.getByRole('heading', { name: 'Know what to lift today' }), 1, 1],
@@ -212,8 +214,9 @@ const NAMED = {
   ],
   plan: [
     ['heading Plan (exact)', p => p.getByRole('heading', { name: 'Plan', exact: true }), 1, 1],
-    ['button Show all', p => p.getByRole('button', { name: 'Show all' }), 1, 1],
-    ['section Exercise library', p => p.locator('section[aria-label="Exercise library"]'), 1, 1],
+    ['button Show all', p => p.getByRole('button', { name: 'Show all' }), 1, 1, null, 'Exercises'],
+    ['section Exercise library', p => p.locator('section[aria-label="Exercise library"]'), 1, 1, null, 'Exercises'],
+    ['button split and weekdays (pill)', p => p.getByRole('button', { name: /^Split and weekdays:/ }), 1, 1],
     ['heading with progress (none)', p => p.getByRole('heading', { name: /progress/i }), 0, 0],
     ...tabLocs, gearLoc,
   ],
@@ -246,15 +249,48 @@ async function names(page, s, tag) {
   const folded = s === 'session' ? await page.locator('.ss-open[aria-expanded="false"]').all() : []
   const opened = s === 'session' ? page.locator('.ss-open[aria-expanded="true"]') : null
   for (let i = folded.length; i > 0; i--) await page.locator('.ss-open[aria-expanded="false"]').first().click()
-  for (const [desc, mk, min, max, pill] of NAMED[s]) {
+  for (const [desc, mk, min, max, pill, seg] of NAMED[s]) {
     nameTotal++
+    if (seg) await segment(page, seg)
     if (pill) await page.getByRole('button', { name: pill }).click()
     const n = await mk(page).count()
     if (pill) await page.locator('dialog.sheet[open]').getByRole('button', { name: 'Close' }).click()
+    if (seg) await segment(page, 'Week')
     const pass = n >= min && n <= max
     if (!pass) { nameFailed++; line(false, `names ${tag} ${desc}`, `found ${n}, expected ${min}${max === Infinity ? '+' : max === min ? '' : '..' + max}`) }
   }
   if (opened) while (await opened.count()) await opened.first().click()
+}
+
+// ---- the per-page checks
+async function checks(page, s, tag) {
+  const over = await overflow(page)
+  line(over <= 0, `overflow ${tag}`, over > 0 ? `${over}px` : '')
+  const ax = await axeCheck(page)
+  line(ax.length === 0, `axe ${tag}`, ax.join('; '))
+  const small = await smallTargets(page, s === 'session' ? 48 : 44)
+  line(small.length === 0, `target size ${tag} (min ${s === 'session' ? 48 : 44}px)`, small.length ? `${small.length}: ` + small.slice(0, 6).join('; ') : '')
+  const inputs = await smallInputs(page)
+  line(inputs.length === 0, `input font ${tag} (min 16px)`, inputs.slice(0, 6).join('; '))
+}
+
+// Plan's Exercises segment and its two sheets get the same checks (and a screenshot each) as the screen itself.
+async function planParts(page, tag, w) {
+  const part = async name => {
+    await page.waitForTimeout(400)
+    await checks(page, 'plan', `${tag} ${name}`)
+    if (OUT) await page.screenshot({ path: join(OUT, `plan-${name}-${w}${DARK ? '-dark' : ''}.png`), fullPage: FULL })
+  }
+  const close = () => page.locator('dialog.sheet[open]').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: /^Split and weekdays:/ }).click()
+  await part('split-sheet')
+  await close()
+  await segment(page, 'Exercises')
+  await part('exercises')
+  await page.locator('section[aria-label="Exercise library"] li button').first().click()
+  await part('exercise-sheet')
+  await close()
+  await segment(page, 'Week')
 }
 
 // ---- pair image: before | after, side by side, drawn in the browser (no image library)
@@ -281,14 +317,7 @@ for (const s of screens) {
       await page.goto(BASE + route(s))
       await ready(page, s)
       if (ZOOM) { await page.addStyleTag({ content: `html{font-size:${ZOOM}% !important}` }); await page.waitForTimeout(200) }
-      const over = await overflow(page)
-      line(over <= 0, `overflow ${tag}`, over > 0 ? `${over}px` : '')
-      const ax = await axeCheck(page)
-      line(ax.length === 0, `axe ${tag}`, ax.join('; '))
-      const small = await smallTargets(page, s === 'session' ? 48 : 44)
-      line(small.length === 0, `target size ${tag} (min ${s === 'session' ? 48 : 44}px)`, small.length ? `${small.length}: ` + small.slice(0, 6).join('; ') : '')
-      const inputs = await smallInputs(page)
-      line(inputs.length === 0, `input font ${tag} (min 16px)`, inputs.slice(0, 6).join('; '))
+      await checks(page, s, tag)
       if (NAMES && w === sizes[0][0]) await names(page, s, tag)
       if (OUT) {
         const file = join(OUT, `${s}-${w}${DARK ? '-dark' : ''}.png`)
@@ -300,6 +329,7 @@ for (const s of screens) {
           else line(false, `pair ${tag}`, `no baseline ${before}`)
         }
       }
+      if (s === 'plan') await planParts(page, tag, w)
       if (REACH) await reach(page, s, tag, w, h) // last: it closes drawers and resets scroll
     } catch (e) {
       line(false, `run ${tag}`, String(e.message).split('\n')[0])
