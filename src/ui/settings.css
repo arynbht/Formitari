@@ -14,7 +14,6 @@
 .st-actions { display: grid; gap: var(--s2); }
 .st-actions .btn { justify-content: flex-start; }
 .st-danger .st-fold-title { color: var(--bad); }
-@media (hover: hover) and (pointer: fine) { .st-fold-btn:hover { background: color-mix(in srgb, var(--raised) 60%, transparent); } }
 @media (max-width: 359px) { .st-fold-btn { grid-template-columns: minmax(0, 1fr) 20px; } .st-fold-sum { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; } .st-fold-chev { grid-row: 1 / span 2; grid-column: 2; } }
 
 /* Choice tiles inside a section sit flat on the card */

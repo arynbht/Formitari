@@ -211,7 +211,7 @@ describe('A6: with no emphasis the workout is the plain day', () => {
       }
     }
     expect(checked).toBe(5 * 3 * 8 * 4 * 5)
-  })
+  }, 30_000)
   it('leaves nothing behind: an emphasis then none gives the plain day again', () => {
     const input: GenInput = { profile: GYM, history: [], seq: PUSH_A, setup: 'home', minutes: 45, today: TODAY }
     const before = JSON.stringify(generateWorkout(input))

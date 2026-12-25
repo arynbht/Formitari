@@ -20,7 +20,6 @@
 .body-form .body-dock { position: sticky; bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: var(--s2); }
 .body-form .body-dock .notice { box-shadow: var(--elev-2); }
 .body-form .btn.body-start { min-height: 56px; border-radius: var(--r-ctl); }
-@media (min-width: 900px) { .body-form .body-dock { bottom: var(--s3); } }
 
 .body-card .body-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .body-card .body-facts > div { background: var(--raised); border-radius: var(--r-card); padding: var(--s3) var(--s4); }
@@ -31,6 +30,5 @@
 
 /* Keep the focused field clear of the sticky dock; stack the weigh-in at large text */
 .body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom) + 8rem); }
-@media (min-width: 900px) { .body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--s3) + 6rem); } }
 .body-form .body-dock:has(.notice.bad) { position: static; }
 @container (max-width: 12rem) { .body-card .body-adj { grid-template-columns: 1fr 1fr; } .body-card .body-val { grid-column: 1 / -1; grid-row: 1; } .body-card .body-step { justify-self: center; } }
