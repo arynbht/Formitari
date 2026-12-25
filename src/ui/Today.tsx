@@ -17,7 +17,7 @@ import { lastNote, weekStreak } from '../lib/stats'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EMPHASES } from '../lib/emphasis'
-import { Chip, Dock, EmptyState, minutesLabel, Notice, Section, Seg } from './kit'
+import { Chip, Dock, EmptyState, minutesLabel, Notice, Section, Seg, Sheet } from './kit'
 import { EmphasisPick } from './EmphasisPick'
 import { CircuitStations } from './Circuit'
 import { setupPhoto } from './media'
@@ -53,7 +53,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
   const emphasis = emphasisFor(state.todayMinutes, today)
   const [open, setOpen] = useState<string | null>(null)
-  const [tune, setTune] = useState(false)
+  const [sheet, setSheet] = useState<'time' | 'gear' | 'focus' | 'kind' | null>(null)
   const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
   const [areas, setAreas] = useState<Area[]>([])
   const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
@@ -123,6 +123,18 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     </button>
   )
 
+  const closeSheet = () => setSheet(null)
+  const gearLabel = SETUPS.find(o => o.value === setup)?.label ?? 'My gear'
+  const emphasisLabel = !circuit && emphasis !== 'none' ? EMPHASES.find(e => e.id === emphasis)?.label : undefined
+  const pills: { id: 'time' | 'gear' | 'focus' | 'kind'; name: string; value: string }[] = [
+    { id: 'time', name: 'Time', value: `${stretch ? stretchMinutes : circuit ? circuitMinutes : minutes} min` },
+    // A stretch day has never offered gear; its focus areas take that place.
+    stretch
+      ? { id: 'focus', name: 'Focus', value: areas.length ? areas.join(', ') : 'Any focus' }
+      : { id: 'gear', name: 'Gear', value: emphasisLabel ? `${gearLabel} · ${emphasisLabel}` : gearLabel },
+    { id: 'kind', name: 'Session', value: SESSIONS.find(o => o.value === kind)?.label ?? 'Lift' },
+  ]
+
   return (
     <div className="td">
       <header className="td-hero">
@@ -133,9 +145,6 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
             {streak > 0 && <span className="td-streak"><Flame size={14} aria-hidden="true" />{streak} wk streak</span>}
           </p>
           <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : circuit ? 'Circuit' : gen.day.name}</h1>
-          {!lift
-            ? <p className="td-sub">Your plan stays on {gen.day.name}</p>
-            : <p className="td-sub">Day {slotNo} of {profile.daysPerWeek} · then {next.name}</p>}
           {stretch && (
             <p className="td-meta">
               <span><b className="num">{Math.round(stretchTotal(stretches) / 60)}</b> min</span>
@@ -160,39 +169,14 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       </header>
 
       <div className="stack-lg td-body">
-        <div className="td-controls">
-          <Seg label="Session" value={kind} options={SESSIONS} onChange={k => actions.setToday(minutes, setup, k)} />
-          {stretch ? (<>
-            <div className="td-ctl"><span className="td-ctl-label">Time</span>
-              <Seg label="Stretch length" value={stretchMinutes} options={STRETCH_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setStretchMinutes} />
-            </div>
-            <div className="td-ctl"><span className="td-ctl-label">Focus</span>
-              <div className="td-areas" role="group" aria-label="Areas to focus on">
-                {(Object.keys(AREAS) as Area[]).map(a => <Chip key={a} on={areas.includes(a)} onClick={() => toggleArea(a)}>{a}</Chip>)}
-              </div>
-              <p className="td-ctl-note">Optional. With nothing picked, it follows what you trained in the last two days.</p>
-            </div>
-          </>) : (<>
-            <div className="td-ctl"><span className="td-ctl-label">Time</span>
-              {circuit
-                ? <Seg label="Circuit length" value={circuitMinutes} options={CIRCUIT_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={setCircuitMinutes} />
-                : <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup, kind)} />}
-            </div>
-            <button type="button" className="td-sum" aria-expanded={tune} aria-controls="td-tune" onClick={() => setTune(t => !t)}>
-              <span className="td-sum-text">Gear: {SETUPS.find(o => o.value === setup)?.label ?? 'My gear'}{!circuit && emphasis !== 'none' ? ` · Emphasis: ${EMPHASES.find(e => e.id === emphasis)?.label ?? ''}` : ''}</span>
-              <span className="td-sum-act">{tune ? 'Done' : 'Change'}<ChevronDown size={16} aria-hidden="true" className={tune ? 'td-sum-up' : undefined} /></span>
+        <div className="td-pills">
+          {pills.map(p => (
+            <button key={p.id} type="button" className={`td-pill td-pill-${p.id}`} aria-haspopup="dialog" aria-label={`${p.name}: ${p.value}`} onClick={() => setSheet(p.id)}>
+              <span className="td-pill-value">{p.value}</span>
+              <ChevronDown size={16} aria-hidden="true" />
             </button>
-            {tune && <div id="td-tune" className="td-tune">
-            <div className="td-ctl td-gear"><span className="td-ctl-label">Gear</span>
-              <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
-              {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
-            </div>
-            {!circuit && !gen.day.gentle && <EmphasisPick value={emphasis} note={gen.emphasisNote} onChange={e => actions.setToday(minutes, setup, kind, e)} />}
-            </div>}
-          </>)}
+          ))}
         </div>
-
-        {profile.split === 'special' && <Movement state={state} />}
 
         {stretch ? (
           <Section title="Stretches" action={<span className="td-fit">{warmMoves} warm-up moves first</span>}>
@@ -216,13 +200,6 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}
               {dumbbellsHelp && <span><button className="btn sm" onClick={() => actions.setToday(minutes, 'dumbbells', kind)}>Use dumbbells only</button></span>}</Notice>
           )}
-          {offer && (
-            <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
-              <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
-              <span><button className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
-          )}
-          {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
-
           {gen.exercises.length > 0 ? (
             <Section title="Exercises" action={gen.trimmed ? <span className="td-fit">Fitted to {minutes} min</span> : undefined}>
               <section className="panel td-list" aria-label="Today's exercises">
@@ -268,13 +245,13 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                               <span className="num">{e.planned.length} × {first.reps}{ex.hold ? ' s' : ''}</span>
                               <span className="td-dot" aria-hidden="true">·</span>
                               <span className="num td-load">{loadTxt}</span>
+                              {(e.pair || basis) && (
+                                <span className="td-tags">
+                                  {basis && <span className="td-basis">{basis}</span>}
+                                  {e.pair && <span className="td-pair"><Link2 size={13} aria-hidden="true" /> Superset</span>}
+                                </span>
+                              )}
                             </span>
-                            {(e.pair || basis) && (
-                              <span className="td-tags">
-                                {basis && <span className="td-basis">{basis}</span>}
-                                {e.pair && <span className="td-pair"><Link2 size={13} aria-hidden="true" /> Superset</span>}
-                              </span>
-                            )}
                           </span>
                           <ChevronDown className="td-chev" size={20} aria-hidden="true" />
                         </button>
@@ -296,6 +273,13 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
               </section>
             </Section>
           ) : null}
+          {offer && (
+            <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
+              <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
+              <span><button className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
+          )}
+          {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
+
           {gen.exercises.length > 0 && (
             <section className="panel td-muscles" aria-label="Muscles worked today">
               <MuscleMap load={load} />
@@ -330,10 +314,43 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
           )}
         </>)}
 
+        {profile.split === 'special' && <Movement state={state} />}
+
         <div className="td-end">
+          <p className="td-plan">{lift ? `Day ${slotNo} of ${profile.daysPerWeek} · then ${next.name}` : `Your plan stays on ${gen.day.name}`}</p>
           <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
         </div>
       </div>
+
+      <Sheet open={sheet === 'time'} onClose={closeSheet} title="Time">
+        <div className="td-sheet">
+          {stretch
+            ? <Seg label="Stretch length" value={stretchMinutes} options={STRETCH_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={m => { setStretchMinutes(m); closeSheet() }} />
+            : circuit
+              ? <Seg label="Circuit length" value={circuitMinutes} options={CIRCUIT_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={m => { setCircuitMinutes(m); closeSheet() }} />
+              : <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => { actions.setToday(m, setup, kind); closeSheet() }} />}
+        </div>
+      </Sheet>
+      <Sheet open={sheet === 'gear'} onClose={closeSheet} title="Gear">
+        <div className="td-sheet td-gear">
+          <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={s => actions.setToday(minutes, s, kind)} />
+          {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
+        </div>
+        {!circuit && !gen.day.gentle && <EmphasisPick value={emphasis} note={gen.emphasisNote} onChange={e => actions.setToday(minutes, setup, kind, e)} />}
+      </Sheet>
+      <Sheet open={sheet === 'focus'} onClose={closeSheet} title="Focus">
+        <div className="td-sheet">
+          <div className="td-areas" role="group" aria-label="Areas to focus on">
+            {(Object.keys(AREAS) as Area[]).map(a => <Chip key={a} on={areas.includes(a)} onClick={() => toggleArea(a)}>{a}</Chip>)}
+          </div>
+          <p className="td-ctl-note">Optional. With nothing picked, it follows what you trained in the last two days.</p>
+        </div>
+      </Sheet>
+      <Sheet open={sheet === 'kind'} onClose={closeSheet} title="Kind of session">
+        <div className="td-sheet">
+          <Seg label="Session" value={kind} options={SESSIONS} onChange={k => { actions.setToday(minutes, setup, k); closeSheet() }} />
+        </div>
+      </Sheet>
 
       {!lift || gen.exercises.length ? <Dock>{start}</Dock> : <div className="td-idle">{start}</div>}
     </div>
