@@ -44,7 +44,7 @@
 @media (max-width: 340px) { :root { --s-screen: 16px; } }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s4)); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s4) + var(--dock-h, 0px) + var(--kb, 0px)); }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 400 var(--t-md)/1.5 'Geist Variable', system-ui, sans-serif;
@@ -65,7 +65,9 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 
 /* ---------- Layout ---------- */
 .shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
-.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom)); }
+.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom) + var(--dock-h, 0px) + var(--kb, 0px)); }
+/* The keyboard takes the tab bar's place */
+:root[data-kb] .tabbar { visibility: hidden; }
 .tabbar {
   position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--tabbar); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px);
@@ -169,7 +171,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .ex-skipped { opacity: 0.5; }
 
 /* ---------- Sheet (native dialog) ---------- */
-dialog.sheet { border: 0; padding: 0; background: var(--surface); color: var(--ink); width: min(560px, 100vw); max-height: 86dvh; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--elev-3); overflow: auto; overscroll-behavior: contain; transition: transform var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; transform: translateY(0); }
+dialog.sheet { border: 0; padding: 0; background: var(--surface); color: var(--ink); width: min(560px, 100vw); max-height: 85dvh; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--elev-3); overflow: auto; overscroll-behavior: contain; transition: transform var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; transform: translateY(0); }
 dialog.sheet::backdrop { background: var(--scrim); opacity: 1; transition: opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; }
 dialog.sheet:not([open]) { transform: translateY(100%); opacity: 0; }
 dialog.sheet:not([open])::backdrop { opacity: 0; }
@@ -178,7 +180,10 @@ dialog.sheet:not([open])::backdrop { opacity: 0; }
 .sheet-in > p { padding: 0 var(--s4); }
 dialog.sheet .k-sheet-handle { width: 36px; height: 5px; margin: var(--s2) auto 0; border-radius: var(--r-pill); background: var(--line-strong); }
 dialog.sheet .k-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); min-height: 56px; }
-dialog.sheet .k-sheet-close { width: 44px; height: 44px; flex: none; }
+dialog.sheet .k-sheet-close { width: 48px; height: 48px; flex: none; }
+/* The page behind a sheet stays put; the sheet scrolls under its own head */
+html:has(dialog.sheet[open]) { overflow: hidden; }
+dialog.sheet .k-sheet-head { position: sticky; top: 0; z-index: 1; background: var(--surface); }
 dialog.sheet .k-swap-row { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; min-height: 72px; padding: var(--s2) var(--s4); }
 dialog.sheet .k-swap-text { display: grid; gap: 2px; min-width: 0; }
 dialog.sheet .k-swap-text .ex-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: break-word; }
