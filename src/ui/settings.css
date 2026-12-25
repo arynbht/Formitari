@@ -5,6 +5,11 @@
 .st-list { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-1); overflow: hidden; }
 .st-fold + .st-fold { border-top: 1px solid var(--line); }
 .st-fold-h { margin: 0; font-size: inherit; }
+.st-fold { scroll-margin-top: calc(env(safe-area-inset-top) + var(--s2)); }
+/* Opening is instant, so the section that closes has already given up its height when we scroll */
+.st-page[data-switch] .st-fold-body { transition: none; }
+/* iOS sizes a time field to its text unless its own look is off */
+.st-time { appearance: none; -webkit-appearance: none; display: block; min-width: 0; text-align: left; }
 .st-fold-btn { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) 20px; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s4); border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: background-color var(--dur-press) ease; }
 .st-fold-title { font-size: var(--t-md); font-weight: 620; letter-spacing: -0.01em; white-space: nowrap; }
 .st-fold-sum { justify-self: end; max-width: 100%; color: var(--muted); font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }

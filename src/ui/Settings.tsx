@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarPlus, ChevronDown, ChevronLeft, Download, FileUp, Upload } from 'lucide-react'
 import type { Profile } from '../types'
 import { authClient, useAccount } from '../lib/auth'
@@ -11,7 +11,7 @@ import { fmtWeight } from '../lib/units'
 import { Notice } from './kit'
 import { Account } from './Account'
 import './settings.css'
-import { Choices, EQUIPMENT, EXPERIENCE, FAVOR, Gear, GOALS, Schedule, TIGHT_SPOTS, TightSpots, TrainingStyle, UnitAndBody } from './ProfileFields'
+import { Choices, EQUIPMENT, EXPERIENCE, Gear, GOALS, Schedule, TIGHT_SPOTS, TightSpots, TrainingStyle, UnitAndBody } from './ProfileFields'
 
 /** One settings section: a row with its name and current value, opening in place. */
 function Fold({ id, title, summary, open, onToggle, danger, children }: { id: string; title: string; summary: ReactNode; open: boolean; onToggle: () => void; danger?: boolean; children: ReactNode }) {
@@ -37,11 +37,25 @@ export function Settings({ profile, onBack }: { profile: Profile; onBack: () => 
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [syncKey, setSyncKey] = useState('')
-  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const [open, setOpen] = useState<string | null>(null)
+  const page = useRef<HTMLDivElement>(null)
   const sync = useSyncStatus()
   const { user } = useAccount()
   const syncLine = sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'
-  const fold = (id: string) => ({ id, open: !!open[id], onToggle: () => setOpen(o => ({ ...o, [id]: !o[id] })) })
+  const fold = (id: string) => ({ id, open: open === id, onToggle: () => setOpen(o => (o === id ? null : id)) })
+
+  // Bring the opened section's heading to the top. The last sections have too little under them
+  // to scroll that far, so the page gets the missing room.
+  useLayoutEffect(() => {
+    const el = open ? document.getElementById(open) : null
+    const root = page.current
+    if (!el || !root) return
+    root.style.paddingBottom = ''
+    const main = root.parentElement!
+    const below = root.getBoundingClientRect().bottom + parseFloat(getComputedStyle(main).paddingBottom) - el.getBoundingClientRect().top
+    root.style.paddingBottom = `${Math.max(0, Math.ceil(window.innerHeight - below))}px`
+    el.scrollIntoView({ block: 'start' })
+  }, [open])
 
   const exportData = () => {
     const url = URL.createObjectURL(new Blob([actions.exportJSON()], { type: 'application/json' }))
@@ -65,20 +79,21 @@ export function Settings({ profile, onBack }: { profile: Profile; onBack: () => 
     setMsg({ tone: 'ok', text: `Imported ${r.imported} sets across ${added} workout days.${r.skipped ? ` ${r.skipped} rows skipped.` : ''}${r.unmatched.length ? ` Not recognised: ${r.unmatched.join(', ')}.` : ''}` })
   }
 
+  // A row has room for about two names; longer lists are counted.
   const gearSummary = EQUIPMENT.every(e => profile.equipment.includes(e)) ? 'Full gym'
-    : profile.equipment.length === 0 ? 'Bodyweight only' : profile.equipment.join(', ')
-  const favor = profile.favor && profile.favor !== 'any' ? FAVOR.find(f => f.v === profile.favor)?.label : undefined
-  const tightSummary = (profile.tightSpots ?? []).map(r => TIGHT_SPOTS.find(t => t.v === r)?.label ?? r).join(', ') || 'None'
+    : profile.equipment.length === 0 ? 'Bodyweight only' : profile.equipment.length > 2 ? `${profile.equipment.length} kinds` : profile.equipment.join(', ')
+  const spots = (profile.tightSpots ?? []).map(r => TIGHT_SPOTS.find(t => t.v === r)?.label ?? r)
+  const tightSummary = spots.length > 1 ? `${spots.length} areas` : spots.join(', ') || 'None'
   const stretchCount = stretchDays(profile).length
   const syncSummary = !hasSyncKey() ? 'Off' : sync.phase === 'error' ? 'Needs attention' : sync.phase === 'synced' ? 'On, up to date' : 'On'
 
   return (
-    <div className="st-page">
+    <div className="st-page" ref={page} data-switch={open ? true : undefined}>
       <button type="button" className="btn quiet sm st-back" onClick={onBack}><ChevronLeft size={20} aria-hidden="true" /> Back</button>
       <div className="page-head"><h1>Settings</h1></div>
 
       <div className="st-list">
-        <Fold {...fold('training')} title="Training" summary={`${profile.goal} · ${profile.experience}${favor ? ` · ${favor} first` : ''}`}>
+        <Fold {...fold('training')} title="Training" summary={profile.goal}>
           <div className="stack-sm"><span className="small st-label">Goal</span><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></div>
           <div className="stack-sm"><span className="small st-label">Experience</span><Choices label="Experience" items={EXPERIENCE} value={profile.experience} onPick={experience => set({ experience })} /></div>
           <div className="stack-sm"><span className="small st-label">Training style</span><TrainingStyle p={profile} set={set} /></div>
@@ -98,9 +113,9 @@ export function Settings({ profile, onBack }: { profile: Profile; onBack: () => 
       </div>
 
       <div className="st-list">
-        <Fold {...fold('reminders')} title="Reminders" summary={stretchCount ? 'Training and stretch days in your calendar' : 'Training days in your calendar'}>
+        <Fold {...fold('reminders')} title="Reminders" summary="Calendar alerts">
           <p className="muted small">A calendar file that repeats weekly and alerts you 15 minutes before{stretchCount ? ', with your stretch days as their own shorter events' : ''}. Works offline, no account needed.</p>
-          <label className="field">Usual start time<input type="text" className="input" inputMode="numeric" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time (24-hour, HH:MM)" /></label>
+          <label className="field">Usual start time<input type="time" className="input st-time" value={time} onChange={e => setTime(e.target.value)} /></label>
           <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
         </Fold>
         <Fold {...fold('account')} title="Account" summary={user ? user.email : 'Offline'}>
