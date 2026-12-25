@@ -1,0 +1,355 @@
+{
+  "v": 1,
+  "runId": "run-1798166450445",
+  "startedAt": 1798166450445,
+  "status": "complete",
+  "usage": {
+    "cards": 1,
+    "reviewableLines": 57,
+    "agentRamGb": 2.2069129943847656
+  },
+  "cards": [
+    {
+      "card": {
+        "cardId": "T-0054",
+        "cardPath": "cards/T-0054.md",
+        "cardText": "---\nformat: 2\nid: T-0054\nstatus: ready\nrisk: low\nbranch: card/T-0054\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\n---\n# T-0054 · test(e2e): check the app at real phone sizes\n\n## Why\n\nThe harness passes screens whose main button is below the visible area. It tests 844px high, but Safari leaves about 664px on the same iPhone. \"Complete set\" ends at 789px there and every check still passed.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: The default sizes are 390x664, 360x640 and 430x739, and pages open as a touch phone (`isMobile`, `hasTouch`). `--sizes` still overrides them. · check: `node e2e/shots.mjs --help` shows the new default; a run without `--sizes` prints lines for those three\n- [ ] A2: A new `--reach` flag adds one line per screen and size, such as `reach session@390x664`. It passes only when the main action's whole box is inside the viewport at scroll 0 and nothing covers its centre. Main actions: Today `.td-start`, Session `.set-go`, Body Log weigh-in, onboarding Continue, auth Sign in. The others print PASS with `no main action`. · check: read the function, and the lines in the A3 run\n- [ ] A3: It catches the known fault: `reach session@390x664` is FAIL and gives the pixels; `reach body@390x664` is PASS. · check: `node e2e/shots.mjs http://localhost:<port> --screens session,body --sizes 390x664 --reach` (exit 1 is expected; paste the lines)\n- [ ] A4: Every existing check passes at the new default sizes without `--reach`. · check: `node e2e/shots.mjs http://localhost:<port> --names` exits 0\n\n## Files in scope\n\n- `e2e/shots.mjs`\n\n## Out of scope\n\n- Fixing the screens it fails: later cards do that.\n- `e2e/run.mjs`\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n- Add to the harness. Do not change or loosen an existing check.\n\n## Skills\n\n- none\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "e2e/shots.mjs"
+        ],
+        "gate": "low"
+      },
+      "status": "done",
+      "step": "done",
+      "leftovers": [
+        {
+          "pid": 19476,
+          "cmd": "\"C:\\Users\\arynb\\AppData\\Local\\AnthropicClaude\\app-20.3155.1\\claude.exe\" --type=utility --utility-sub-type=audio.mojom.AudioService --lang=en-US --service-sandbox-type=audio --video-capture-use-gpu-mem",
+          "ports": []
+        }
+      ],
+      "sweep": {
+        "killed": 1,
+        "stillRunning": [],
+        "busyPorts": []
+      },
+      "outcome": {
+        "kind": "merged",
+        "sha": "5df1c6a6bde3c4cea57a2f8e1a7ec04e02d7e18a"
+      },
+      "costUsd": 0.5555076,
+      "fixRounds": 0,
+      "notes": [
+        "e2e/shots.mjs:36: A1 and A4 are met. isMobile and hasTouch are set on the context at line 258. A separate probe under phone emulation added a 600px wide element and the overflow measure still read 210px, so emulation does not blind that check. (node e2e/shots.mjs --help shows default 390x664,360x640,430x739; --names over all eight screens (run in two halves without --sizes): 49/49 and 49/49 passed, 71 locators, 0 failed; --sizes 390x664 printed only that size)",
+        "e2e/shots.mjs:121: A2 and A3 are met. Plan, Progress and Settings print PASS with 'no main action'. Session also fails at 360x640 (149px) and 430x739 (24px), as the card expects. No real screen triggers the covered-centre branch; in a separate probe, the same elementFromPoint lookup returned an overlay placed over .td-start. (--screens session,body --sizes 390x664 --reach exits 1: 'FAIL reach session@390x664 ends 125px below the screen (bottom 789px of 664px)', 'PASS reach body@390x664')",
+        "e2e/shots.mjs:226: names() now opens the folded 'Show sets' rows before counting, then folds them again. This changes the setup of an existing check but loosens no locator or count, and docs/mobile-brief.md section 8 says to open moved controls first. The commit message names the change. (--screens session --reach --names: 'stable names: 16 locators, 0 failed'; the diff leaves the NAMED locators and counts untouched)",
+        "src/lib/emphasis.test.ts:190: The full suite is red on this machine because this test exceeds the 5s limit. The commit changes only e2e/shots.mjs and the card file, so it is not the cause. The runner's command, npm test -- --changed develop --passWithNoTests, exits 0 with no affected test files, and typecheck passes. (npm test: 1 failed, 306 passed; alone it failed again with 'Test timed out in 5000ms' (6093ms); with --testTimeout 60000 it passed)"
+      ],
+      "lines": 57,
+      "cleanup": {
+        "status": "cleaned",
+        "steps": [
+          "verify-merge",
+          "worktree-remove",
+          "worktree-prune",
+          "branch-delete",
+          "remote-delete"
+        ],
+        "detail": "card/T-0054 merged into develop and removed"
+      }
+    },
+    {
+      "card": {
+        "cardId": "T-0057",
+        "cardPath": "cards/T-0057.md",
+        "cardText": "---\nformat: 2\nid: T-0057\nstatus: ready\nrisk: low\nbranch: card/T-0057\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0054]\n---\n# T-0057 · refactor(ui): drop laptop, tablet and mouse styles\n\n## Why\n\nThe owner wants no consideration for laptops, tablets or websites. The stylesheets carry a second layout from 900px, tweaks at 560 to 700px, and hover styles that phones do not use.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: No stylesheet in `src/ui` has a `min-width` media query or a `hover: hover` one, and rules left unused by that are gone. `max-width: 359px`, `max-height` and reduced-motion queries stay. · check: `node -e` over `src/ui/*.css` that exits 1 on a match\n- [ ] A2: Nothing changes on a phone: Today, Plan, Progress, Body and Settings look the same before and after at the three default sizes. · check: `e2e/shots.mjs --screens today,plan,progress,body,settings --full --out <dir>` before and after, then compare the PNG files byte for byte with `node`; paste the result per file\n- [ ] A3: The checks still pass. · check: `node e2e/shots.mjs http://localhost:<port> --names` exits 0\n\n## Files in scope\n\n- `src/ui/styles.css`\n- `src/ui/body.css`\n- `src/ui/emphasis.css`\n- `src/ui/onboarding.css`\n- `src/ui/plan.css`\n- `src/ui/progress.css`\n- `src/ui/session.css`\n- `src/ui/settings.css`\n- `src/ui/stretch.css`\n- `src/ui/today.css`\n\n## Out of scope\n\n- `src/App.tsx` and its `.rail` element: T-0058 removes it. Keep `.rail { display: none; }` until then.\n- Any visual change on phones.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- none\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/styles.css",
+          "src/ui/body.css",
+          "src/ui/emphasis.css",
+          "src/ui/onboarding.css",
+          "src/ui/plan.css",
+          "src/ui/progress.css",
+          "src/ui/session.css",
+          "src/ui/settings.css",
+          "src/ui/stretch.css",
+          "src/ui/today.css"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0054"
+        ]
+      },
+      "status": "done",
+      "step": "done",
+      "retries": 1,
+      "recovered": [
+        "swept leftover processes",
+        "dropped the card's worktree and branch"
+      ],
+      "outcome": {
+        "kind": "held",
+        "reason": "worktree-failed",
+        "detail": "Preparing worktree (new branch 'card/T-0057')\nfatal: 'C:/Users/arynb/AppData/Local/Temp/claude/s/865600110489/scratchpad/overhaul.wt/T-0057' already exists"
+      },
+      "costUsd": 0,
+      "fixRounds": 0,
+      "lines": 0
+    },
+    {
+      "card": {
+        "cardId": "T-0058",
+        "cardPath": "cards/T-0058.md",
+        "cardText": "---\nformat: 2\nid: T-0058\nstatus: ready\nrisk: low\nbranch: card/T-0058\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0057]\n---\n# T-0058 · feat(nav): four tabs, with Settings behind a gear\n\n## Why\n\nSettings is opened rarely but takes a fifth of the tab bar. Hevy and Strong keep it as a gear in a top corner, and Fitbod has four tabs. `docs/mobile-brief.md` section 3.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: The bottom bar has exactly four tabs: Today, Plan, Progress, Body. The `.rail` and its styles are gone, so there is one `nav` named Main, still last in the DOM. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: counts of tabs, navs and `.rail`\n- [ ] A2: A gear button named Settings, at least 44px, is at the top right of all four tabs, clear of the notch and of every other control. It scrolls away with the page. · check: `node e2e/shots.mjs http://localhost:<port> --screens today,plan,progress,body --names --reach` exits 0, and the screenshots looked at\n- [ ] A3: Settings has a Back button at the top left that returns to the tab it was opened from. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: Plan, gear, Back shows the Plan heading\n- [ ] A4: Switching tab opens it at the top, and tapping the current tab scrolls to the top. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: `scrollY` is 0 after each\n- [ ] A5: The harness finds Settings through the gear, and every check passes. · check: `node e2e/shots.mjs http://localhost:<port> --screens today,plan,progress,body,settings --names --reach` exits 0\n\n## Files in scope\n\n- `src/App.tsx`\n- `src/ui/styles.css`\n- `src/ui/kit.tsx`\n- `src/ui/kit.css`\n- `src/ui/today.css`\n- `src/ui/Settings.tsx`\n- `src/ui/settings.css`\n- `e2e/shots.mjs`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/App.tsx",
+          "src/ui/styles.css",
+          "src/ui/kit.tsx",
+          "src/ui/kit.css",
+          "src/ui/today.css",
+          "src/ui/Settings.tsx",
+          "src/ui/settings.css",
+          "e2e/shots.mjs"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0057"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0057, which is held (infra)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0059",
+        "cardPath": "cards/T-0059.md",
+        "cardText": "---\nformat: 2\nid: T-0059\nstatus: ready\nrisk: low\nbranch: card/T-0059\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0058]\n---\n# T-0059 · feat(ui): a dock that stays above the keyboard, and Back closes a sheet\n\n## Why\n\nEach screen has its own fixed bar with its own rules, and the keyboard covers them: CSS `dvh` does not shrink for it. The phone's Back button leaves the app when a sheet is open, where people expect it to close the sheet.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: `kit.tsx` exports `Dock`, fixed at the bottom above the tab bar when there is one, with the home-bar inset. Its height is published as a CSS variable so the page can leave room. Today's Start uses it and `.td-dock` is gone. · check: `node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0\n- [ ] A2: `viewport.ts` works out the keyboard height from `visualViewport` (window height, minus its height, minus its offset, never below 0) and sets `--kb` on the root. The dock rises by `--kb`, and the tab bar hides while the keyboard is up. · check: `npx vitest run src/ui/viewport.test.ts` covers closed, open, and open with an offset\n- [ ] A3: With `--kb` set to 300px at 390x664, the dock's bottom edge is at 364px. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n- [ ] A4: Back (`page.goBack()`) closes an open sheet and leaves the screen as it was. Closing it with its button, or by tapping outside, leaves no extra history entry. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: open Swap in `?demo=session`, both ways, with `history.length` and the open dialogs printed\n- [ ] A5: A sheet is at most 85% of the screen, scrolls inside itself, keeps its close button (48px) in view, and the page behind does not scroll. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n\n## Files in scope\n\n- `src/ui/viewport.ts`\n- `src/ui/viewport.test.ts`\n- `src/ui/backclose.ts`\n- `src/ui/kit.tsx`\n- `src/ui/kit.css`\n- `src/ui/styles.css`\n- `src/main.tsx`\n- `src/ui/Today.tsx`\n- `src/ui/today.css`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/viewport.ts",
+          "src/ui/viewport.test.ts",
+          "src/ui/backclose.ts",
+          "src/ui/kit.tsx",
+          "src/ui/kit.css",
+          "src/ui/styles.css",
+          "src/main.tsx",
+          "src/ui/Today.tsx",
+          "src/ui/today.css"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0058"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0058, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0060",
+        "cardPath": "cards/T-0060.md",
+        "cardText": "---\nformat: 2\nid: T-0060\nstatus: ready\nrisk: low\nbranch: card/T-0060\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0059]\n---\n# T-0060 · feat(today): put the exercises on the first screen\n\n## Why\n\nOn an iPhone in Safari, Today shows no exercise until you scroll: a photo header, three rows of controls and two bars fill the screen. `docs/mobile-brief.md` section 4 gives the order.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: At 390x664, without scrolling, at least three exercise rows (the warm-up row counts as one) are fully visible above the Start dock; at 360x640, at least two. `--reach` on Today checks this. · check: `node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0\n- [ ] A2: Time, gear and kind of session are pills that show their current value. Each opens one sheet with the choices that exist now (emphasis and the no-dumbbells reason sit with gear). Picking a time or a kind applies it and closes the sheet. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: change each and print the pill and the header line\n- [ ] A3: Stretch and Circuit days have the same header, pills and dock, and their lengths and focus areas are still there. · check: screenshots of both at 390x664, looked at\n- [ ] A4: The muscle map, \"After the lifting\", notices and \"Skip this day\" are still there, below the list; a notice that blocks or limits the workout is above it. · check: read the diff; a full-page screenshot, looked at\n- [ ] A5: Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why. · check: `node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0\n\n## Files in scope\n\n- `src/ui/Today.tsx`\n- `src/ui/today.css`\n- `src/ui/EmphasisPick.tsx`\n- `src/ui/emphasis.css`\n- `e2e/shots.mjs`\n- `e2e/run.mjs`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Today.tsx",
+          "src/ui/today.css",
+          "src/ui/EmphasisPick.tsx",
+          "src/ui/emphasis.css",
+          "e2e/shots.mjs",
+          "e2e/run.mjs"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0059"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0059, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0055",
+        "cardPath": "cards/T-0055.md",
+        "cardText": "---\nformat: 2\nid: T-0055\nstatus: ready\nrisk: low\nbranch: card/T-0055\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0059]\n---\n# T-0055 · feat(session): Complete set and the rest timer in one dock\n\n## Why\n\nThe button used on every set ends 125px below the screen on an iPhone in Safari, so each set needs a scroll. `docs/mobile-brief.md` section 5.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: With two sets done, the name of the exercise, the weight and reps steppers and \"Complete set 3\" are all fully visible without scrolling at 390x664 and 360x640. · check: `node e2e/shots.mjs http://localhost:<port> --screens session --names --reach` exits 0, and a screenshot at each size, looked at\n- [ ] A2: \"Complete set N\" is in the shared `Dock`. While resting, the same dock also has one row with the time left (role timer), minus 15 and plus 15 seconds, and \"Dismiss rest timer\". Neither covers the steppers at 390x664. · check: a screenshot while resting, looked at\n- [ ] A3: Three sets in a row can be completed as planned with one tap each and no scroll or movement of the button. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: the button's box before and after each tap\n- [ ] A4: Sets already done fold to one line, with Undo for each still reachable. Reps left in the tank, plates, notes, Add set, swap and skip all still work. · check: `node e2e/shots.mjs http://localhost:<port> --screens session --names --reach` exits 0\n- [ ] A5: With a number field focused and `--kb` set to 300px, the field is visible above the dock. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n\n## Files in scope\n\n- `src/ui/Session.tsx`\n- `src/ui/session.css`\n- `src/ui/stretch.css`\n\n## Out of scope\n\n- Leaving the workout running (T-0061).\n- The swap sheet and the wrap-up.\n- `stretch.css` only if a shared `.ss-dock` rule has to move.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n- Targets here are at least 48px.\n- Exactly one element per set keeps `.check` with `aria-pressed`.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Session.tsx",
+          "src/ui/session.css",
+          "src/ui/stretch.css"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0059"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0059, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0064",
+        "cardPath": "cards/T-0064.md",
+        "cardText": "---\nformat: 2\nid: T-0064\nstatus: ready\nrisk: low\nbranch: card/T-0064\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0059]\n---\n# T-0064 · feat(settings): one section at a time, with the phone's own pickers\n\n## Why\n\nOpening several sections makes a very long page, and the reminder time has to be typed as HH:MM.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: Opening a section closes the one that was open and brings its heading to the top of the screen. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: open Training, then Gear; print the open sections and the heading's top\n- [ ] A2: The reminder time is a native time field, and the downloaded calendar still uses it. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: set 07:30, download, print the DTSTART lines\n- [ ] A3: Number fields open the number keyboard, and text that was cut off in the section list (\"Training and stretch days i…\") is shortened to fit at 360px. · check: read the diff; a screenshot at 360x640, looked at\n- [ ] A4: The checks pass. · check: `node e2e/shots.mjs http://localhost:<port> --screens settings --names --reach` exits 0\n\n## Files in scope\n\n- `src/ui/Settings.tsx`\n- `src/ui/settings.css`\n- `src/ui/ProfileFields.tsx`\n\n## Out of scope\n\n- `src/ui/Account.tsx`, sign-in and sync.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Settings.tsx",
+          "src/ui/settings.css",
+          "src/ui/ProfileFields.tsx"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0059"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0059, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0062",
+        "cardPath": "cards/T-0062.md",
+        "cardText": "---\nformat: 2\nid: T-0062\nstatus: ready\nrisk: low\nbranch: card/T-0062\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0060]\n---\n# T-0062 · feat(plan): Week and Exercises, with one tap per exercise\n\n## Why\n\nThe exercise search is 315px below the screen, and every row has three small buttons beside a squeezed name. `docs/mobile-brief.md` section 7.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: Plan has a segmented control: Week (first) and Exercises. At 390x664 Week shows this week and what is next without scrolling; Exercises shows the search, the muscle filter and at least five rows. · check: a screenshot of each, looked at\n- [ ] A2: An exercise row shows its name, gear and any preference, and the whole row is one button. It opens a sheet with the how-to, the muscles, and More, Less and Never, with the current one marked. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: set Less on one exercise, close, print the row\n- [ ] A3: Changing the split and the training weekdays opens a sheet. The program code form still works. · check: screenshots, looked at\n- [ ] A4: Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why. · check: `node e2e/shots.mjs http://localhost:<port> --screens plan --names --reach` exits 0\n\n## Files in scope\n\n- `src/ui/Plan.tsx`\n- `src/ui/plan.css`\n- `e2e/shots.mjs`\n- `e2e/run.mjs`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Plan.tsx",
+          "src/ui/plan.css",
+          "e2e/shots.mjs",
+          "e2e/run.mjs"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0060"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0060, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0061",
+        "cardPath": "cards/T-0061.md",
+        "cardText": "---\nformat: 2\nid: T-0061\nstatus: ready\nrisk: low\nbranch: card/T-0061\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0055, T-0060]\n---\n# T-0061 · feat(session): leave a workout running and come back to it\n\n## Why\n\nDuring a workout the tabs are gone, so you cannot check your last session or your plan without finishing. Strong and Hevy let you put the workout away and keep it running. `docs/mobile-brief.md` section 6.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: A button named \"Put workout away\" at the top left of a lifting session shows the tabs again without ending it. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n- [ ] A2: On every tab a bar above the tabs then shows the workout's name, the set in hand and the rest time left. Tapping it opens the workout at the set in hand. It covers no other dock. · check: screenshots of the four tabs at 390x664, looked at\n- [ ] A3: The rest timer keeps its end time while the workout is away (`rest.ts`, in memory only, like `busy.ts`), and is cleared when the workout ends. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: complete a set, put it away, wait 3 seconds, open it, print the timer\n- [ ] A4: Loading the app with a workout in progress opens the workout. The phone's Back puts it away instead of leaving the app. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n- [ ] A5: The checks pass. · check: `node e2e/shots.mjs http://localhost:<port> --screens today,session,plan,progress,body --names --reach` exits 0\n\n## Files in scope\n\n- `src/App.tsx`\n- `src/ui/Session.tsx`\n- `src/ui/session.css`\n- `src/ui/Today.tsx`\n- `src/ui/rest.ts`\n- `src/ui/WorkoutBar.tsx`\n- `src/ui/workoutbar.css`\n\n## Out of scope\n\n- Stretch and Circuit sessions (T-0065).\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/App.tsx",
+          "src/ui/Session.tsx",
+          "src/ui/session.css",
+          "src/ui/Today.tsx",
+          "src/ui/rest.ts",
+          "src/ui/WorkoutBar.tsx",
+          "src/ui/workoutbar.css"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0055",
+          "T-0060"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0055, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0063",
+        "cardPath": "cards/T-0063.md",
+        "cardText": "---\nformat: 2\nid: T-0063\nstatus: ready\nrisk: low\nbranch: card/T-0063\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0062]\n---\n# T-0063 · feat(progress): Week, Strength and History\n\n## Why\n\nProgress stacks four sections into 3.1 screens, so the last workout is the furthest thing away. `docs/mobile-brief.md` section 7.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: Progress has a segmented control: Week (the review and the muscle map), Strength (the lift chart, then strength by muscle) and History. Week is first. · check: a screenshot of each at 390x664, looked at\n- [ ] A2: Each segment shows its main content at 390x664 without scrolling: the week's numbers and both body maps; the chart; at least five workouts. · check: the same screenshots\n- [ ] A3: Before the first workout there is only the empty state, with no segmented control. · check: read the diff; screenshot from a fresh `?noauth` setup\n- [ ] A4: Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why. · check: `node e2e/shots.mjs http://localhost:<port> --screens progress --names --reach` exits 0\n\n## Files in scope\n\n- `src/ui/Progress.tsx`\n- `src/ui/progress.css`\n- `e2e/shots.mjs`\n- `e2e/run.mjs`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Progress.tsx",
+          "src/ui/progress.css",
+          "e2e/shots.mjs",
+          "e2e/run.mjs"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0062"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0062, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0056",
+        "cardPath": "cards/T-0056.md",
+        "cardText": "---\nformat: 2\nid: T-0056\nstatus: ready\nrisk: low\nbranch: card/T-0056\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0063]\n---\n# T-0056 · feat(body): Weight and Plan\n\n## Why\n\nThe calorie preview sticks over the weight-loss form and hides its fields, and the trend, the reason to weigh in, is below the form. `docs/mobile-brief.md` section 7.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: Body has a segmented control: Weight (first) and Plan. At 390x664 Weight shows the number, its steppers, Log weigh-in and the start of the trend without scrolling. · check: `node e2e/shots.mjs http://localhost:<port> --screens body --names --reach` exits 0\n- [ ] A2: On Plan, no field of the form is ever covered by the preview or a button, at any scroll position, at 390x664 and 360x640. \"Start this plan\" is in the shared `Dock`, with the preview line in it. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: scroll each field into view and test the element at its centre\n- [ ] A3: With a plan running, Plan shows its numbers first, then the check-in, with Edit and Stop. · check: a screenshot, looked at\n- [ ] A4: Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why. · check: `node e2e/shots.mjs http://localhost:<port> --screens body --names --reach` exits 0\n\n## Files in scope\n\n- `src/ui/Body.tsx`\n- `src/ui/body.css`\n- `e2e/shots.mjs`\n- `e2e/run.mjs`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Body.tsx",
+          "src/ui/body.css",
+          "e2e/shots.mjs",
+          "e2e/run.mjs"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0063"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0063, which is held (blocked)"
+      },
+      "step": "done"
+    },
+    {
+      "card": {
+        "cardId": "T-0065",
+        "cardPath": "cards/T-0065.md",
+        "cardText": "---\nformat: 2\nid: T-0065\nstatus: ready\nrisk: low\nbranch: card/T-0065\nheld_by: nobody\ncreated: 2026-12-24\nsource: days/2026-12-24-plan.md\ndepends_on: [T-0061]\n---\n# T-0065 · feat(session): the same dock and way out for stretch and circuit\n\n## Why\n\nStretch and circuit sessions have their own fixed bars and no way to leave them running, so they work differently from a lifting session.\n\n## Assumptions\n\n- Read `docs/mobile-brief.md` first; it is the design.\n- Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish.\n\n## Acceptance criteria\n\n- [ ] A1: Both use the shared `Dock` for their main button and timer, fully visible without scrolling at 390x664 and 360x640. · check: screenshots of both at both sizes, looked at\n- [ ] A2: Both have \"Put workout away\", and the bar above the tabs names the session and its current step. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n- [ ] A3: A stretch hold's countdown carries on correctly after being put away and opened again. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence\n- [ ] A4: A full stretch session and a full circuit can still be finished and saved to History. · check: a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: finish each and print the History rows\n\n## Files in scope\n\n- `src/ui/Stretch.tsx`\n- `src/ui/stretch.css`\n- `src/ui/Circuit.tsx`\n- `src/ui/circuit.css`\n- `src/App.tsx`\n- `src/ui/WorkoutBar.tsx`\n\n## Out of scope\n\n- Every other screen.\n\n## Constraints\n\n- No new dependencies.\n- Phones only, 320 to 480px wide: add no layout or hover style for anything wider.\n- Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.\n- Targets at least 44px; text inputs at least 16px.\n\n## Skills\n\n- ui/frontend-design\n\n## Stop and ask\n\n- A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.\n- Stored data or a file outside \"Files in scope\" would have to change.\n\n## Next step\n\nStart at A1.\n\n## Decisions\n\n- none\n\n## Questions for me\n\n- none\n\n## Parked\n\n- none\n\n## Done\n\n- [ ] Every criterion ticked, with the command run and its result pasted below\n- [ ] Tests, lint and typecheck run; output below\n- [ ] No edits outside \"Files in scope\"\n- [ ] Anything not run is marked UNTESTED, never \"verified\"\n\n### Evidence\n",
+        "filesInScope": [
+          "src/ui/Stretch.tsx",
+          "src/ui/stretch.css",
+          "src/ui/Circuit.tsx",
+          "src/ui/circuit.css",
+          "src/App.tsx",
+          "src/ui/WorkoutBar.tsx"
+        ],
+        "gate": "low",
+        "dependsOn": [
+          "T-0061"
+        ]
+      },
+      "status": "done",
+      "outcome": {
+        "kind": "held",
+        "reason": "parent-held",
+        "detail": "depends on T-0061, which is held (blocked)"
+      },
+      "step": "done"
+    }
+  ]
+}
