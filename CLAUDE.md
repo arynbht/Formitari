@@ -44,3 +44,11 @@ Commands: `/card <request>` drafts a card, `/park <note>` parks a line, `/done` 
 done check, `/handoff` saves and releases the card (or `NOW.md`) for another machine, and
 `/pickup` starts from the last resume point on any machine. `/no-comments <files>` sweeps
 out comments that narrate or excuse code.
+
+## The overhaul (until it is merged into `develop`)
+
+- The integration branch is `overhaul` (`rachetari.json`). Cut from it, never from `develop`.
+- The job is `days/2026-12-26.md`, the plan `days/2026-12-26-plan.md`, the look `DESIGN.md` with
+  `design/look.html`.
+- Check a screen with `node e2e/check.mjs --only <area>`. It starts and stops the app itself. Don't
+  start the dev server to check something, and never read `.env.local`.
