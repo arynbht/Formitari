@@ -1,0 +1,63 @@
+rachetari run --go
+repo: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\overhaul
+base: develop
+limits: none card(s), none minute(s)
+review: at the end (build and pre-check every card first); low cards: merge into the base
+cards (4):
+  T-0060  low  cards/T-0060.md  [src/ui/Today.tsx, src/ui/today.css, src/ui/EmphasisPick.tsx, src/ui/emphasis.css, e2e/shots.mjs, e2e/run.mjs]  after T-0059
+  T-0062  low  cards/T-0062.md  [src/ui/Plan.tsx, src/ui/plan.css, e2e/shots.mjs, e2e/run.mjs]  after T-0060
+  T-0063  low  cards/T-0063.md  [src/ui/Progress.tsx, src/ui/progress.css, e2e/shots.mjs, e2e/run.mjs]  after T-0062
+  T-0056  low  cards/T-0056.md  [src/ui/Body.tsx, src/ui/body.css, e2e/shots.mjs, e2e/run.mjs]  after T-0063
+preflight:
+  T-0060  pass  drive: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\overhaul is reachable
+  T-0060  pass  clean-checkout: main checkout is clean
+  T-0060  pass  installed: packages match package-lock.json
+  T-0060  pass  review-budget: 12 card(s) and 3000 line(s) left
+  T-0060  pass  card: card is valid, approved and outside the risk paths
+  T-0060  pass  slots: 1 of 1 slot(s) free; CPU 50%, RAM 4.3 GB free
+  T-0062  pass  drive: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\overhaul is reachable
+  T-0062  pass  clean-checkout: main checkout is clean
+  T-0062  pass  installed: packages match package-lock.json
+  T-0062  pass  review-budget: 12 card(s) and 3000 line(s) left
+  T-0062  pass  card: card is valid, approved and outside the risk paths
+  T-0062  pass  slots: 1 of 1 slot(s) free; CPU 26%, RAM 4.3 GB free
+  T-0063  pass  drive: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\overhaul is reachable
+  T-0063  pass  clean-checkout: main checkout is clean
+  T-0063  pass  installed: packages match package-lock.json
+  T-0063  pass  review-budget: 12 card(s) and 3000 line(s) left
+  T-0063  pass  card: card is valid, approved and outside the risk paths
+  T-0063  pass  slots: 1 of 1 slot(s) free; CPU 13%, RAM 4.3 GB free
+  T-0056  pass  drive: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\overhaul is reachable
+  T-0056  pass  clean-checkout: main checkout is clean
+  T-0056  pass  installed: packages match package-lock.json
+  T-0056  pass  review-budget: 12 card(s) and 3000 line(s) left
+  T-0056  pass  card: card is valid, approved and outside the risk paths
+  T-0056  pass  slots: 1 of 1 slot(s) free; CPU 30%, RAM 4.5 GB free
+agent permission flags:
+  builder: --permission-mode acceptEdits --allowedTools Edit,Write,Read,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*),Bash(pnpm:*),Bash(corepack:*),Bash(node:*),Bash(npx tsc:*),Bash(npx vitest:*),Bash(npx eslint:*),Bash(npx prettier:*),Bash(npm run:*),Bash(npm test:*),Bash(npm ci:*) --disallowedTools Bash(gh pr merge*),Bash(gh pr ready*),Bash(git push*main*),Bash(git push*staging*),Bash(git push --force*),Bash(git push -f*),Bash(npm ci*),Bash(npm install*),Bash(npm i *),Bash(npm uninstall*),Bash(npm update*),Bash(pnpm install*),Bash(pnpm i *),Bash(pnpm add*),Bash(pnpm remove*),Bash(pnpm update*),Bash(corepack pnpm install*),Bash(corepack pnpm add*),Bash(yarn install*),Bash(yarn add*),Bash(yarn remove*),Bash(bun install*),Bash(bun add*),Bash(pnpm dlx*),Bash(yarn dlx*),Bash(npm i),Bash(pnpm i),Bash(yarn),Bash(bun i),Read(**/.env),Read(**/.env*),Read(//**/.env*),Read(**/*.pem),Read(**/*.key),Read(**/credentials*),Read(~/.ssh/**),Read(~/.aws/**),Read(~/.config/gcloud/**),Read(~/.rachetari/**)
+  reviewer: --permission-mode acceptEdits --allowedTools Read,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(pnpm:*),Bash(corepack:*),Bash(node:*),Bash(npx tsc:*),Bash(npx vitest:*),Bash(npx eslint:*),Bash(npx prettier:*),Bash(npm run:*),Bash(npm test:*) --disallowedTools Bash(gh pr merge*),Bash(gh pr ready*),Bash(git push*main*),Bash(git push*staging*),Bash(git push --force*),Bash(git push -f*),Bash(npm ci*),Bash(npm install*),Bash(npm i *),Bash(npm uninstall*),Bash(npm update*),Bash(pnpm install*),Bash(pnpm i *),Bash(pnpm add*),Bash(pnpm remove*),Bash(pnpm update*),Bash(corepack pnpm install*),Bash(corepack pnpm add*),Bash(yarn install*),Bash(yarn add*),Bash(yarn remove*),Bash(bun install*),Bash(bun add*),Bash(pnpm dlx*),Bash(yarn dlx*),Bash(npm i),Bash(pnpm i),Bash(yarn),Bash(bun i),Read(**/.env),Read(**/.env*),Read(//**/.env*),Read(**/*.pem),Read(**/*.key),Read(**/credentials*),Read(~/.ssh/**),Read(~/.aws/**),Read(~/.config/gcloud/**),Read(~/.rachetari/**),Edit,Write,MultiEdit,NotebookEdit
+· T-0060: started
+· T-0060: builder started
+· T-0060: builder ok ($0.80)
+· T-0060: checks pass [skipped: lint]
+· T-0060: reviewer started
+· T-0060: reviewer ok ($1.22)
+· T-0060: review approved
+· T-0060: checks pass [skipped: lint]
+· T-0060: merged 761ee3d0f472bdc983f019364640d9ecd59eee62
+· T-0060: cleanup cleaned
+· T-0062: note: preflight: slots: CPU 68% plus one agent (13%) is over 80%
+· T-0062: note: infra: swept leftover processes; waited 60s for free RAM; retrying once
+· T-0062: started
+· T-0062: builder started
+· T-0062: builder ok ($1.11)
+· T-0062: checks pass [skipped: lint]
+· T-0062: reviewer started
+· T-0062: reviewer ok ($0.87)
+· T-0062: review approved
+· T-0062: checks pass [skipped: lint]
+· T-0062: merged 92e8fcf3252b78805390ed981455188cefff96c5
+· T-0062: cleanup cleaned
+· T-0063: started
+· T-0063: builder started
+exit 1 after 982s

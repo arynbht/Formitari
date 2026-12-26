@@ -10,7 +10,7 @@ web (mobile-first PWA-style single page app; used one-handed in a gym, also at a
 
 ## Stack
 
-React 19 + TypeScript + Vite, local-first (localStorage, no server). Taken from the brief's description of the reference app.
+React 19 + TypeScript + Vite, local-first (the app works from localStorage, installable as a PWA with an offline shell), with optional email-and-password accounts and Turso-backed sync.
 
 ## Users
 
@@ -32,7 +32,7 @@ Success: the user opens the app, sees a credible workout in seconds, logs sets w
 
 ## Positioning
 
-Honest generator: it reports Ready / Limited / Not enough equipment and explains every prescription ("why this number"). No accounts, no cloud.
+Honest generator: it reports Ready / Limited / Not enough equipment and explains every prescription ("why this number"). Works on the device first; an account is only for syncing between devices.
 
 ## Terminology
 

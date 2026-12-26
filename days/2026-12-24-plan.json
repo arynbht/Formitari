@@ -1,0 +1,760 @@
+{
+  "date": "2026-12-24",
+  "budget": {
+    "lines": 3000,
+    "cards": 12,
+    "minutes": 135
+  },
+  "riskPaths": {
+    "auth": [
+      "**/auth/**",
+      "**/*auth*",
+      "api/**",
+      "src/lib/sync.ts"
+    ],
+    "personalData": [
+      "**/pii/**",
+      "**/personal-data/**",
+      "**/privacy/**",
+      "src/lib/store.ts",
+      "src/lib/merge.ts",
+      "src/lib/importCsv.ts",
+      "src/lib/sync.ts",
+      "api/**"
+    ],
+    "migrations": [
+      "**/migrations/**",
+      "**/migrate/**",
+      "**/*.sql"
+    ],
+    "contracts": [
+      "**/contracts/**",
+      "**/*.proto",
+      "**/openapi.*",
+      "**/*.graphql"
+    ],
+    "ciAgentConfig": [
+      ".github/**",
+      ".claude/**",
+      "**/CLAUDE.md",
+      "**/AGENTS.md",
+      "rachetari.json",
+      ".env*",
+      "**/.env*",
+      "skills-lock.json",
+      ".impeccable/**"
+    ],
+    "dependencies": [
+      "**/package.json",
+      "**/pnpm-lock.yaml",
+      "**/package-lock.json",
+      "**/yarn.lock",
+      "pnpm-workspace.yaml",
+      "**/.npmrc",
+      "**/requirements*.txt",
+      "**/pyproject.toml",
+      "**/poetry.lock",
+      "**/uv.lock",
+      "**/go.mod",
+      "**/go.sum",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "**/Gemfile",
+      "**/Gemfile.lock",
+      "package.json",
+      "package-lock.json",
+      "skills-lock.json"
+    ],
+    "secrets": [
+      ".env*",
+      "**/.env*",
+      "api/**"
+    ]
+  },
+  "cards": [
+    {
+      "id": "T-0054",
+      "title": "test(e2e): check the app at real phone sizes",
+      "why": "The harness passes screens whose main button is below the visible area. It tests 844px high, but Safari leaves about 664px on the same iPhone. \"Complete set\" ends at 789px there and every check still passed.",
+      "priority": "must",
+      "dependsOn": [],
+      "files": [
+        "e2e/shots.mjs"
+      ],
+      "lines": 90,
+      "criteria": [
+        {
+          "text": "The default sizes are 390x664, 360x640 and 430x739, and pages open as a touch phone (`isMobile`, `hasTouch`). `--sizes` still overrides them.",
+          "check": "`node e2e/shots.mjs --help` shows the new default; a run without `--sizes` prints lines for those three"
+        },
+        {
+          "text": "A new `--reach` flag adds one line per screen and size, such as `reach session@390x664`. It passes only when the main action's whole box is inside the viewport at scroll 0 and nothing covers its centre. Main actions: Today `.td-start`, Session `.set-go`, Body Log weigh-in, onboarding Continue, auth Sign in. The others print PASS with `no main action`.",
+          "check": "read the function, and the lines in the A3 run"
+        },
+        {
+          "text": "It catches the known fault: `reach session@390x664` is FAIL and gives the pixels; `reach body@390x664` is PASS.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens session,body --sizes 390x664 --reach` (exit 1 is expected; paste the lines)"
+        },
+        {
+          "text": "Every existing check passes at the new default sizes without `--reach`.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --names` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Fixing the screens it fails: later cards do that.",
+        "`e2e/run.mjs`"
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px.",
+        "Add to the harness. Do not change or loosen an existing check."
+      ],
+      "skills": [],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0057",
+      "title": "refactor(ui): drop laptop, tablet and mouse styles",
+      "why": "The owner wants no consideration for laptops, tablets or websites. The stylesheets carry a second layout from 900px, tweaks at 560 to 700px, and hover styles that phones do not use.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0054"
+      ],
+      "files": [
+        "src/ui/styles.css",
+        "src/ui/body.css",
+        "src/ui/emphasis.css",
+        "src/ui/onboarding.css",
+        "src/ui/plan.css",
+        "src/ui/progress.css",
+        "src/ui/session.css",
+        "src/ui/settings.css",
+        "src/ui/stretch.css",
+        "src/ui/today.css"
+      ],
+      "lines": 90,
+      "criteria": [
+        {
+          "text": "No stylesheet in `src/ui` has a `min-width` media query or a `hover: hover` one, and rules left unused by that are gone. `max-width: 359px`, `max-height` and reduced-motion queries stay.",
+          "check": "`node -e` over `src/ui/*.css` that exits 1 on a match"
+        },
+        {
+          "text": "Nothing changes on a phone: Today, Plan, Progress, Body and Settings look the same before and after at the three default sizes.",
+          "check": "`e2e/shots.mjs --screens today,plan,progress,body,settings --full --out <dir>` before and after, then compare the PNG files byte for byte with `node`; paste the result per file"
+        },
+        {
+          "text": "The checks still pass.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --names` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "`src/App.tsx` and its `.rail` element: T-0058 removes it. Keep `.rail { display: none; }` until then.",
+        "Any visual change on phones."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0058",
+      "title": "feat(nav): four tabs, with Settings behind a gear",
+      "why": "Settings is opened rarely but takes a fifth of the tab bar. Hevy and Strong keep it as a gear in a top corner, and Fitbod has four tabs. `docs/mobile-brief.md` section 3.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0057"
+      ],
+      "files": [
+        "src/App.tsx",
+        "src/ui/styles.css",
+        "src/ui/kit.tsx",
+        "src/ui/kit.css",
+        "src/ui/today.css",
+        "src/ui/Settings.tsx",
+        "src/ui/settings.css",
+        "e2e/shots.mjs"
+      ],
+      "lines": 160,
+      "criteria": [
+        {
+          "text": "The bottom bar has exactly four tabs: Today, Plan, Progress, Body. The `.rail` and its styles are gone, so there is one `nav` named Main, still last in the DOM.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: counts of tabs, navs and `.rail`"
+        },
+        {
+          "text": "A gear button named Settings, at least 44px, is at the top right of all four tabs, clear of the notch and of every other control. It scrolls away with the page.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today,plan,progress,body --names --reach` exits 0, and the screenshots looked at"
+        },
+        {
+          "text": "Settings has a Back button at the top left that returns to the tab it was opened from.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: Plan, gear, Back shows the Plan heading"
+        },
+        {
+          "text": "Switching tab opens it at the top, and tapping the current tab scrolls to the top.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: `scrollY` is 0 after each"
+        },
+        {
+          "text": "The harness finds Settings through the gear, and every check passes.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today,plan,progress,body,settings --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0059",
+      "title": "feat(ui): a dock that stays above the keyboard, and Back closes a sheet",
+      "why": "Each screen has its own fixed bar with its own rules, and the keyboard covers them: CSS `dvh` does not shrink for it. The phone's Back button leaves the app when a sheet is open, where people expect it to close the sheet.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0058"
+      ],
+      "files": [
+        "src/ui/viewport.ts",
+        "src/ui/viewport.test.ts",
+        "src/ui/backclose.ts",
+        "src/ui/kit.tsx",
+        "src/ui/kit.css",
+        "src/ui/styles.css",
+        "src/main.tsx",
+        "src/ui/Today.tsx",
+        "src/ui/today.css"
+      ],
+      "lines": 220,
+      "criteria": [
+        {
+          "text": "`kit.tsx` exports `Dock`, fixed at the bottom above the tab bar when there is one, with the home-bar inset. Its height is published as a CSS variable so the page can leave room. Today's Start uses it and `.td-dock` is gone.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0"
+        },
+        {
+          "text": "`viewport.ts` works out the keyboard height from `visualViewport` (window height, minus its height, minus its offset, never below 0) and sets `--kb` on the root. The dock rises by `--kb`, and the tab bar hides while the keyboard is up.",
+          "check": "`npx vitest run src/ui/viewport.test.ts` covers closed, open, and open with an offset"
+        },
+        {
+          "text": "With `--kb` set to 300px at 390x664, the dock's bottom edge is at 364px.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        },
+        {
+          "text": "Back (`page.goBack()`) closes an open sheet and leaves the screen as it was. Closing it with its button, or by tapping outside, leaves no extra history entry.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: open Swap in `?demo=session`, both ways, with `history.length` and the open dialogs printed"
+        },
+        {
+          "text": "A sheet is at most 85% of the screen, scrolls inside itself, keeps its close button (48px) in view, and the page behind does not scroll.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0060",
+      "title": "feat(today): put the exercises on the first screen",
+      "why": "On an iPhone in Safari, Today shows no exercise until you scroll: a photo header, three rows of controls and two bars fill the screen. `docs/mobile-brief.md` section 4 gives the order.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0059"
+      ],
+      "files": [
+        "src/ui/Today.tsx",
+        "src/ui/today.css",
+        "src/ui/EmphasisPick.tsx",
+        "src/ui/emphasis.css",
+        "e2e/shots.mjs",
+        "e2e/run.mjs"
+      ],
+      "lines": 280,
+      "criteria": [
+        {
+          "text": "At 390x664, without scrolling, at least three exercise rows (the warm-up row counts as one) are fully visible above the Start dock; at 360x640, at least two. `--reach` on Today checks this.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0"
+        },
+        {
+          "text": "Time, gear and kind of session are pills that show their current value. Each opens one sheet with the choices that exist now (emphasis and the no-dumbbells reason sit with gear). Picking a time or a kind applies it and closes the sheet.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: change each and print the pill and the header line"
+        },
+        {
+          "text": "Stretch and Circuit days have the same header, pills and dock, and their lengths and focus areas are still there.",
+          "check": "screenshots of both at 390x664, looked at"
+        },
+        {
+          "text": "The muscle map, \"After the lifting\", notices and \"Skip this day\" are still there, below the list; a notice that blocks or limits the workout is above it.",
+          "check": "read the diff; a full-page screenshot, looked at"
+        },
+        {
+          "text": "Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0055",
+      "title": "feat(session): Complete set and the rest timer in one dock",
+      "why": "The button used on every set ends 125px below the screen on an iPhone in Safari, so each set needs a scroll. `docs/mobile-brief.md` section 5.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0059"
+      ],
+      "files": [
+        "src/ui/Session.tsx",
+        "src/ui/session.css",
+        "src/ui/stretch.css"
+      ],
+      "lines": 260,
+      "criteria": [
+        {
+          "text": "With two sets done, the name of the exercise, the weight and reps steppers and \"Complete set 3\" are all fully visible without scrolling at 390x664 and 360x640.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens session --names --reach` exits 0, and a screenshot at each size, looked at"
+        },
+        {
+          "text": "\"Complete set N\" is in the shared `Dock`. While resting, the same dock also has one row with the time left (role timer), minus 15 and plus 15 seconds, and \"Dismiss rest timer\". Neither covers the steppers at 390x664.",
+          "check": "a screenshot while resting, looked at"
+        },
+        {
+          "text": "Three sets in a row can be completed as planned with one tap each and no scroll or movement of the button.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: the button's box before and after each tap"
+        },
+        {
+          "text": "Sets already done fold to one line, with Undo for each still reachable. Reps left in the tank, plates, notes, Add set, swap and skip all still work.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens session --names --reach` exits 0"
+        },
+        {
+          "text": "With a number field focused and `--kb` set to 300px, the field is visible above the dock.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Leaving the workout running (T-0061).",
+        "The swap sheet and the wrap-up.",
+        "`stretch.css` only if a shared `.ss-dock` rule has to move."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px.",
+        "Targets here are at least 48px.",
+        "Exactly one element per set keeps `.check` with `aria-pressed`."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0061",
+      "title": "feat(session): leave a workout running and come back to it",
+      "why": "During a workout the tabs are gone, so you cannot check your last session or your plan without finishing. Strong and Hevy let you put the workout away and keep it running. `docs/mobile-brief.md` section 6.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0055",
+        "T-0060"
+      ],
+      "files": [
+        "src/App.tsx",
+        "src/ui/Session.tsx",
+        "src/ui/session.css",
+        "src/ui/Today.tsx",
+        "src/ui/rest.ts",
+        "src/ui/WorkoutBar.tsx",
+        "src/ui/workoutbar.css"
+      ],
+      "lines": 240,
+      "criteria": [
+        {
+          "text": "A button named \"Put workout away\" at the top left of a lifting session shows the tabs again without ending it.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        },
+        {
+          "text": "On every tab a bar above the tabs then shows the workout's name, the set in hand and the rest time left. Tapping it opens the workout at the set in hand. It covers no other dock.",
+          "check": "screenshots of the four tabs at 390x664, looked at"
+        },
+        {
+          "text": "The rest timer keeps its end time while the workout is away (`rest.ts`, in memory only, like `busy.ts`), and is cleared when the workout ends.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: complete a set, put it away, wait 3 seconds, open it, print the timer"
+        },
+        {
+          "text": "Loading the app with a workout in progress opens the workout. The phone's Back puts it away instead of leaving the app.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        },
+        {
+          "text": "The checks pass.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens today,session,plan,progress,body --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Stretch and Circuit sessions (T-0065)."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0062",
+      "title": "feat(plan): Week and Exercises, with one tap per exercise",
+      "why": "The exercise search is 315px below the screen, and every row has three small buttons beside a squeezed name. `docs/mobile-brief.md` section 7.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0060"
+      ],
+      "files": [
+        "src/ui/Plan.tsx",
+        "src/ui/plan.css",
+        "e2e/shots.mjs",
+        "e2e/run.mjs"
+      ],
+      "lines": 260,
+      "criteria": [
+        {
+          "text": "Plan has a segmented control: Week (first) and Exercises. At 390x664 Week shows this week and what is next without scrolling; Exercises shows the search, the muscle filter and at least five rows.",
+          "check": "a screenshot of each, looked at"
+        },
+        {
+          "text": "An exercise row shows its name, gear and any preference, and the whole row is one button. It opens a sheet with the how-to, the muscles, and More, Less and Never, with the current one marked.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: set Less on one exercise, close, print the row"
+        },
+        {
+          "text": "Changing the split and the training weekdays opens a sheet. The program code form still works.",
+          "check": "screenshots, looked at"
+        },
+        {
+          "text": "Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens plan --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0063",
+      "title": "feat(progress): Week, Strength and History",
+      "why": "Progress stacks four sections into 3.1 screens, so the last workout is the furthest thing away. `docs/mobile-brief.md` section 7.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0062"
+      ],
+      "files": [
+        "src/ui/Progress.tsx",
+        "src/ui/progress.css",
+        "e2e/shots.mjs",
+        "e2e/run.mjs"
+      ],
+      "lines": 200,
+      "criteria": [
+        {
+          "text": "Progress has a segmented control: Week (the review and the muscle map), Strength (the lift chart, then strength by muscle) and History. Week is first.",
+          "check": "a screenshot of each at 390x664, looked at"
+        },
+        {
+          "text": "Each segment shows its main content at 390x664 without scrolling: the week's numbers and both body maps; the chart; at least five workouts.",
+          "check": "the same screenshots"
+        },
+        {
+          "text": "Before the first workout there is only the empty state, with no segmented control.",
+          "check": "read the diff; screenshot from a fresh `?noauth` setup"
+        },
+        {
+          "text": "Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens progress --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0056",
+      "title": "feat(body): Weight and Plan",
+      "why": "The calorie preview sticks over the weight-loss form and hides its fields, and the trend, the reason to weigh in, is below the form. `docs/mobile-brief.md` section 7.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0063"
+      ],
+      "files": [
+        "src/ui/Body.tsx",
+        "src/ui/body.css",
+        "e2e/shots.mjs",
+        "e2e/run.mjs"
+      ],
+      "lines": 200,
+      "criteria": [
+        {
+          "text": "Body has a segmented control: Weight (first) and Plan. At 390x664 Weight shows the number, its steppers, Log weigh-in and the start of the trend without scrolling.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens body --names --reach` exits 0"
+        },
+        {
+          "text": "On Plan, no field of the form is ever covered by the preview or a button, at any scroll position, at 390x664 and 360x640. \"Start this plan\" is in the shared `Dock`, with the preview line in it.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: scroll each field into view and test the element at its centre"
+        },
+        {
+          "text": "With a plan running, Plan shows its numbers first, then the check-in, with Edit and Stop.",
+          "check": "a screenshot, looked at"
+        },
+        {
+          "text": "Where a control moved, `e2e/shots.mjs` and `e2e/run.mjs` open the sheet or segment first. No check is deleted or loosened, and the commit message names each change and why.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens body --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0064",
+      "title": "feat(settings): one section at a time, with the phone's own pickers",
+      "why": "Opening several sections makes a very long page, and the reminder time has to be typed as HH:MM.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0059"
+      ],
+      "files": [
+        "src/ui/Settings.tsx",
+        "src/ui/settings.css",
+        "src/ui/ProfileFields.tsx"
+      ],
+      "lines": 120,
+      "criteria": [
+        {
+          "text": "Opening a section closes the one that was open and brings its heading to the top of the screen.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: open Training, then Gear; print the open sections and the heading's top"
+        },
+        {
+          "text": "The reminder time is a native time field, and the downloaded calendar still uses it.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: set 07:30, download, print the DTSTART lines"
+        },
+        {
+          "text": "Number fields open the number keyboard, and text that was cut off in the section list (\"Training and stretch days i…\") is shortened to fit at 360px.",
+          "check": "read the diff; a screenshot at 360x640, looked at"
+        },
+        {
+          "text": "The checks pass.",
+          "check": "`node e2e/shots.mjs http://localhost:<port> --screens settings --names --reach` exits 0"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "`src/ui/Account.tsx`, sign-in and sync."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    },
+    {
+      "id": "T-0065",
+      "title": "feat(session): the same dock and way out for stretch and circuit",
+      "why": "Stretch and circuit sessions have their own fixed bars and no way to leave them running, so they work differently from a lifting session.",
+      "priority": "must",
+      "dependsOn": [
+        "T-0061"
+      ],
+      "files": [
+        "src/ui/Stretch.tsx",
+        "src/ui/stretch.css",
+        "src/ui/Circuit.tsx",
+        "src/ui/circuit.css",
+        "src/App.tsx",
+        "src/ui/WorkoutBar.tsx"
+      ],
+      "lines": 200,
+      "criteria": [
+        {
+          "text": "Both use the shared `Dock` for their main button and timer, fully visible without scrolling at 390x664 and 360x640.",
+          "check": "screenshots of both at both sizes, looked at"
+        },
+        {
+          "text": "Both have \"Put workout away\", and the bar above the tabs names the session and its current step.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        },
+        {
+          "text": "A stretch hold's countdown carries on correctly after being put away and opened again.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence"
+        },
+        {
+          "text": "A full stretch session and a full circuit can still be finished and saved to History.",
+          "check": "a throwaway playwright-core script (channel Edge, 390x664, isMobile, hasTouch), its output pasted under Evidence: finish each and print the History rows"
+        }
+      ],
+      "assumptions": [
+        "Read `docs/mobile-brief.md` first; it is the design.",
+        "Start your own dev server with `node node_modules/vite/bin/vite.js --port <free port> --strictPort`, and stop it before you finish."
+      ],
+      "outOfScope": [
+        "Every other screen."
+      ],
+      "constraints": [
+        "No new dependencies.",
+        "Phones only, 320 to 480px wide: add no layout or hover style for anything wider.",
+        "Presentation only: `src/lib/store.ts`, `src/types.ts`, `api/**` and what is stored do not change.",
+        "Targets at least 44px; text inputs at least 16px."
+      ],
+      "skills": [
+        "ui/frontend-design"
+      ],
+      "stopAndAsk": [
+        "A name or selector in `docs/ui-overhaul-brief.md` section 5 would have to disappear, not just move.",
+        "Stored data or a file outside \"Files in scope\" would have to change."
+      ]
+    }
+  ],
+  "questions": []
+}

@@ -154,5 +154,8 @@
       "develop",
       "--passWithNoTests"
     ]
+  },
+  "budget": {
+    "cardUsd": 5
   }
 }

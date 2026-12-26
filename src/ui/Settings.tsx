@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { CalendarPlus, ChevronDown, Download, FileUp, Upload } from 'lucide-react'
+import { CalendarPlus, ChevronDown, ChevronLeft, Download, FileUp, Upload } from 'lucide-react'
 import type { Profile } from '../types'
 import { authClient, useAccount } from '../lib/auth'
 import { trainingCalendar } from '../lib/ics'
@@ -29,7 +29,7 @@ function Fold({ id, title, summary, open, onToggle, danger, children }: { id: st
   )
 }
 
-export function Settings({ profile }: { profile: Profile }) {
+export function Settings({ profile, onBack }: { profile: Profile; onBack: () => void }) {
   const set = actions.patchProfile
   const file = useRef<HTMLInputElement>(null)
   const csv = useRef<HTMLInputElement>(null)
@@ -74,6 +74,7 @@ export function Settings({ profile }: { profile: Profile }) {
 
   return (
     <div className="st-page">
+      <button type="button" className="btn quiet sm st-back" onClick={onBack}><ChevronLeft size={20} aria-hidden="true" /> Back</button>
       <div className="page-head"><h1>Settings</h1></div>
 
       <div className="st-list">

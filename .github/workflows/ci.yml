@@ -1,7 +1,7 @@
 # Cheap by default (kit template: node, npm). `ci` is the only required check.
 #
 # - A push to a draft PR runs nothing.
-# - A ready PR runs one Ubuntu job: secret scan, then lint, typecheck and tests.
+# - A ready PR runs one Ubuntu job: secret scan, then typecheck, tests, production build and a dependency audit.
 #   A docs-only PR stops after the secret scan.
 # - A push to develop, staging or main runs the same job (docs-only pushes run nothing).
 # - Add Windows or macOS legs and a nightly only when the repo ships on them,
@@ -74,3 +74,9 @@ jobs:
       - name: test
         if: steps.scope.outputs.docs != 'true'
         run: npm run test
+      - name: build
+        if: steps.scope.outputs.docs != 'true'
+        run: npm run build
+      - name: audit
+        if: steps.scope.outputs.docs != 'true'
+        run: npm audit --omit=dev --audit-level=high
