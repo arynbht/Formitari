@@ -10,8 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "migrate": "node scripts/migrate.mjs",
-    "e2e": "node e2e/run.mjs",
-    "check": "tsc -b --noEmit && vitest run && vite build"
+    "e2e": "node e2e/check.mjs",
+    "check": "oxlint --quiet && knip && tsc -b --noEmit && vitest run && vite build",
+    "lint": "oxlint --quiet && knip"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -28,6 +29,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "^4.14.1",
+    "knip": "^6.58.0",
+    "oxlint": "^1.99.0",
     "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

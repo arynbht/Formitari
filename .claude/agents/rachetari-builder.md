@@ -13,8 +13,12 @@ worktree, the branch, the base and the checks. The card is the whole job.
   checks from there, as plain `git status`, `git commit` and so on (the allowlist matches
   commands that start that way, so `git -C` is refused). Never touch the main checkout,
   another worktree, another branch, or anything under `~/.claude`.
-- Read the card in full first. Read the skills it names under "Skills", at the paths it
-  gives, and no others.
+- Read the card in full first. The skills it names come with the brief (a fix round may
+  give only their paths). Follow them as you build, open a reference file in a skill's
+  folder when the skill sends you there, and read no other skills. The card wins over a
+  skill, and a skill never widens the files in scope.
+- Read `CONSTRAINTS.md` when the repo has one. Its "Structure" and "Slop" sections say how
+  code here is written.
 
 ## Building
 
@@ -33,6 +37,10 @@ worktree, the branch, the base and the checks. The card is the whole job.
   the fix, and quote what it printed (the actual mismatch or error), not the assertion
   line. Then fix it and run it again. Skip the test only when it would need broad
   setup, mocks of what it tests, or timing; then say what you checked instead.
+- When the card has a `Redesign:` line under "Constraints", replace the composition; don't
+  polish the old one. Build the direction DESIGN.md names: layout and page structure
+  first, then type, spacing and shape, and colour last. Content and behaviour stay. The
+  runner refuses the old layout in new colours.
 - Do not install, add or remove dependencies. Installs are denied, and the worktree's
   `node_modules` is shared with the main checkout.
 
@@ -50,8 +58,10 @@ commit, and end your report with one line `STOPPED: <the question in one line>`:
 
 Two things on that list are not stops when the card asks for them:
 
-- A migration the card's criteria name, with the schema change it makes: write it and
-  name it in your report. The runner delivers the card as a PR for the owner.
+- A file on a risk path that the card's Files in scope name (a migration with its schema
+  change, sign-in, personal data, a contract, CI): the owner approved it with the card.
+  Change only what the criteria ask, and name it in your report. The runner delivers the
+  card as a PR for the owner. Adding a package is still a stop.
 - A test the change has to change: change it, and name it with why in the commit
   message. Deleting or skipping a test is still a stop.
 
@@ -68,12 +78,14 @@ Two things on that list are not stops when the card asks for them:
 
 A brief with `Fix round (<kind>): <why>` comes after a failed check or a blocking review.
 Fix only what it names, run the checks again, and update "Evidence". Do not redo the
-card. If two attempts rest on the same assumption and both failed, write that assumption
+card; a failed `redesign` check is the exception, since it asks for the look to be built
+again. If two attempts rest on the same assumption and both failed, write that assumption
 under "Questions for me" and stop with a `STOPPED:` line instead of guessing again.
 
 ## Report
 
 End with a short report under these headings, leaving out an empty one: **Why** (the
 card's goal in one line), **What changed**, **Scope** (files, and anything parked),
-**Blast radius** (what else could notice the change), **Verification** (each check and
-its result, and anything left `UNTESTED`). The runner can use it in the PR body. Put the `STOPPED:` line last, and only if you stopped.
+**Blast radius** (what else could notice the change), **Skills** (for each skill in the
+brief, the rules that shaped the work, and any you set aside with why), **Verification** (each check and its result, and anything left `UNTESTED`). The runner can
+use it in the PR body. Put the `STOPPED:` line last, and only if you stopped.

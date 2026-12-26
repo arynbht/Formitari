@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "api/**/*.ts",
+    "e2e/*.mjs",
+    "e2e/areas/*.mjs",
+    "scripts/*.mjs",
+    "public/sw.js"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "api/**/*.ts",
+    "e2e/**/*.mjs",
+    "scripts/**/*.mjs"
+  ],
+  "ignoreDependencies": [
+    "@fontsource-variable/geist"
+  ],
+  "ignoreExportsUsedInFile": true
+}

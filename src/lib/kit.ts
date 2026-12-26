@@ -1,4 +1,4 @@
-import type { Capability, Equipment, Exercise, Profile, Setup } from '../types'
+import type { Capability, Exercise, Profile, Setup } from '../types'
 import { EQUIPMENT_CAP, SUPPORT_CAP } from '../data/exercises'
 import { BAR } from './plates'
 import { toKg } from './units'
@@ -80,4 +80,3 @@ export function prevLoad(kg: number, ex: Exercise, p: Profile): number {
   }
   return Math.max(minLoad(ex, p), +(kg - increment(ex, p)).toFixed(2))
 }
-export const isBarbell = (e: Equipment) => e === 'Barbell'

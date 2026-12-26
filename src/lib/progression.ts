@@ -1,6 +1,6 @@
 import type { Basis, Exercise, PlannedSet, Profile, Setup, WorkoutRecord } from '../types'
 import type { RoleParams } from './goals'
-import { atLeastMin, increment, nextLoad, prevLoad, roundLoad } from './kit'
+import { atLeastMin, nextLoad, prevLoad, roundLoad } from './kit'
 import type { LadderMove } from './ladder'
 import { doneSets, familyTransfer, lastSessionOf, medianGap, recentSessionsOf } from './stats'
 import { daysBetween, displayWeight } from './units'
@@ -167,4 +167,3 @@ function bestSetE1RM(we: { performed: { weight: number; reps: number; done: bool
   void ex
   return best
 }
-export { increment }

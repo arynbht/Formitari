@@ -2,8 +2,9 @@
 // Drives the dev server (the ?demo state exists only under `vite dev`) with Edge via playwright-core + axe-core.
 // It never writes app state anywhere but the browser's own throwaway profile.
 import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { browserPath } from './browser.mjs'
 
 const CONTRACT = `Usage: node e2e/shots.mjs <url> [options]
 
@@ -39,7 +40,6 @@ const ZOOM = opt('--text-zoom') ? Number(opt('--text-zoom')) : 0
 const REACH = flag('--reach')
 if (PAIR && !OUT) { console.error('--pair needs --out'); process.exit(2) }
 
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 const results = []
 const line = (pass, name, detail = '') => { results.push(pass); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
@@ -307,7 +307,7 @@ async function pair(browser, beforeFile, afterFile, outFile) {
 
 // ---- run
 if (OUT) mkdirSync(OUT, { recursive: true })
-const browser = await chromium.launch({ executablePath: EDGE, headless: true })
+const browser = await chromium.launch({ executablePath: browserPath(), headless: true })
 for (const s of screens) {
   for (const [w, h] of sizes) {
     const tag = `${s}@${w}x${h}${DARK ? ' dark' : ''}`
