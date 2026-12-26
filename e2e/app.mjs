@@ -2,11 +2,11 @@
 // It never reads .env.local (vite.config.ts skips it when WORKSTEP_CHECK is set), and it
 // refuses any database that isn't a local file.
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -16,13 +16,15 @@ const freePort = () => new Promise((done, fail) => {
 })
 
 export async function startApp() {
-  const dir = mkdtempSync(join(tmpdir(), 'workstep-check-'))
+  // The long form of the path: Windows can hand out a shortened one that Vite doesn't recognise as the same folder.
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'workstep-check-')))
   const port = await freePort()
   const url = `http://localhost:${port}`
   const env = {
     ...process.env,
     WORKSTEP_CHECK: '1',
-    TURSO_DATABASE_URL: pathToFileURL(join(dir, 'check.db')).href,
+    // Not file:///C:/...: the database client would look for a folder called "/C:".
+    TURSO_DATABASE_URL: `file:${join(dir, 'check.db').replaceAll('\\', '/')}`,
     TURSO_AUTH_TOKEN: 'a-file-needs-none', // api/sync.ts wants one to be set
     BETTER_AUTH_SECRET: 'only-for-checks-on-this-machine-0123456789',
     BETTER_AUTH_URL: url,
