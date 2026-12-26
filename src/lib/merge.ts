@@ -1,6 +1,16 @@
-import type { AppState, BodyEntry, WorkoutRecord } from '../types'
+import type { AppState, BodyEntry, Profile, WorkoutRecord } from '../types'
 
 const stamp = (r: WorkoutRecord) => r.endedAt ?? r.startedAt
+
+/**
+ * The newer settings win, but not over a custom week they have never seen: the week edited last is kept, and a copy
+ * that doesn't say which plan to follow takes the other's answer.
+ */
+function keepCustom(newer: Profile, older: Profile): Profile {
+  const custom = (older.custom?.editedAt ?? 0) > (newer.custom?.editedAt ?? 0) ? older.custom : newer.custom
+  const follow = newer.follow ?? older.follow
+  return { ...newer, ...(custom ? { custom } : {}), ...(follow ? { follow } : {}) }
+}
 
 /**
  * Merge two copies of the same person's data. History and body log are unions (the newer copy wins a
@@ -22,7 +32,7 @@ export function mergeStates(a: AppState, b: AppState): AppState {
   const sameSplit = a.profile && b.profile && a.profile.daysPerWeek === b.profile.daysPerWeek
   return {
     ...older, ...newer,
-    profile: newer.profile ?? older.profile,
+    profile: newer.profile && older.profile ? keepCustom(newer.profile, older.profile) : newer.profile ?? older.profile,
     history, bodyLog,
     ...(moves.length ? { moves } : {}), ...(unlocks.length ? { unlocks } : {}),
     weightPlan: newer.weightPlan !== undefined ? newer.weightPlan : older.weightPlan,

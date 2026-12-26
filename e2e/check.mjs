@@ -8,8 +8,9 @@
 //   node e2e/check.mjs --shots <folder>    also saves a picture of every screen measured
 //
 // An area is a file in e2e/areas/ (what a person does there: a function given
-// { base, open, ok, axe }, see tools()), a file in e2e/screens/ (what is measured there,
-// see measure.mjs), or both. Areas share nothing, so they run side by side.
+// { base, open, regular, ok, axe }, see tools()), a file in e2e/screens/ (what is measured there,
+// see measure.mjs), or both. An area that has everything says `complete`, and then fails for any
+// control it never used (controls.mjs). body.mjs is the example to follow. Areas share nothing, so they run side by side.
 //
 // e2e/known/<area>.json lists checks that fail today and the card that fixes each. They print as
 // KNOWN. One that passes again fails the run until its line is taken out.
@@ -18,6 +19,7 @@ import { availableParallelism } from 'node:os'
 import { chromium } from 'playwright-core'
 import { startApp } from './app.mjs'
 import { browserPath } from './browser.mjs'
+import { controls } from './controls.mjs'
 import { measure } from './measure.mjs'
 
 const PHONE = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, acceptDownloads: true }
@@ -38,6 +40,9 @@ const knownIn = area => { const f = new URL(`known/${area}.json`, here); return 
 const known = Object.fromEntries(all.map(a => [a, knownIn(a)]))
 const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 const results = []
+// Read from the source: Node can't import the app's TypeScript on every machine.
+const exerciseNames = readdirSync(new URL('../src/data/', here)).filter(f => /^exercises.*\.ts$/.test(f))
+  .flatMap(f => [...readFileSync(new URL(`../src/data/${f}`, here), 'utf8').matchAll(/\['[a-z0-9-]+', (?:'([^']+)'|"([^"]+)"), /g)].map(m => m[1] ?? m[2]))
 
 function record(area, name, pass, detail = '') {
   const listed = known[area].find(k => k.check === name)
@@ -48,21 +53,33 @@ function record(area, name, pass, detail = '') {
 }
 
 /** What an area's function is given. */
-function tools(browser, base, area) {
+function tools(browser, base, area, watched) {
   const errors = []
   const contexts = []
   const ok = (name, pass, detail) => record(area, name, !!pass, detail)
-  return {
+  const t = {
     base, ok, errors, contexts,
     /** A page in a new browser profile (or in `context`), at `path`, as a touch phone. */
     async open(path = '/', { context, ...options } = {}) {
       const ctx = context ?? await browser.newContext({ ...PHONE, ...options })
-      if (!context) contexts.push(ctx)
+      if (!context) { contexts.push(ctx); await watched.follow(ctx) }
       const page = await ctx.newPage()
       page.setDefaultTimeout(10_000)
       page.on('pageerror', e => errors.push(`page error: ${e.message}`))
       page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
       await page.goto(base + path)
+      return page
+    },
+    /**
+     * A page for someone who has used the app for weeks, already past sign-in, on `tab`. What they change survives a
+     * reload. `saved` adds to their saved data (an AppState from src/types.ts).
+     */
+    async regular(tab = 'today', saved = {}, options) {
+      const page = await t.open('/?demo', options)
+      await page.locator('nav[aria-label="Main"]').waitFor()
+      await page.evaluate(more => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), ...more })), saved)
+      await page.goto(`${base}/?noauth#${tab}`)
+      await page.locator('nav[aria-label="Main"]').waitFor()
       return page
     },
     async axe(page, label) {
@@ -72,19 +89,26 @@ function tools(browser, base, area) {
       ok(`accessibility: ${label}`, bad.length === 0, bad.join('; '))
     },
   }
+  return t
 }
 
 async function runArea(browser, base, area) {
+  const watched = controls(exerciseNames)
+  let does = {}
   if (files.includes(area)) {
-    const t = tools(browser, base, area)
-    try { await (await import(new URL(`areas/${area}.mjs`, here).href)).default(t) }
+    const t = tools(browser, base, area, watched)
+    try { does = await import(new URL(`areas/${area}.mjs`, here).href); await does.default(t) }
     catch (e) { t.ok('runs to its end', false, e.message.split('\n').slice(0, 3).join(' ')) }
     t.ok('no errors in the browser', t.errors.length === 0, t.errors.slice(0, 3).join(' | '))
     await Promise.all(t.contexts.map(c => c.close().catch(() => {})))
   }
   if (screens.includes(area)) {
     const { default: screen } = await import(new URL(`screens/${area}.mjs`, here).href)
-    await measure(browser, base, screen, (name, pass, detail) => record(area, name, pass, detail), opt('--shots'), area)
+    await measure(browser, base, screen, { line: (name, pass, detail) => record(area, name, pass, detail), shotsDir: opt('--shots'), name: area, watched })
+  }
+  if (does.complete) {
+    const unused = watched.unused(area, does.same)
+    record(area, 'every control is used', !unused.length, unused.join('; '))
   }
 }
 

@@ -80,12 +80,13 @@ async function reachProblems(page, main, w, h) {
   return why
 }
 
-export async function measure(browser, base, screen, line, shotsDir, name) {
+export async function measure(browser, base, screen, { line, shotsDir, name, watched }) {
   if (shotsDir) mkdirSync(shotsDir, { recursive: true })
   const min = screen.target ?? 44
   await Promise.all(PHONES.map(async ([w, h]) => {
     const size = `${w}x${h}`
     const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce' })
+    await watched.follow(context)
     const open = async () => {
       const page = await context.newPage()
       page.setDefaultTimeout(15_000)

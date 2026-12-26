@@ -31,6 +31,8 @@ export interface Generated {
   seconds: number
   targetCount: number
   trimmed: boolean
+  /** Built from the user's own week (Profile.custom), not picked here */
+  custom?: true
   /** Only with an emphasis that changed nothing: why (no room, a deload week, or nothing in the gear to add) */
   emphasisNote?: string
 }

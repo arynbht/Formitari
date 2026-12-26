@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { AppState } from '../types'
 import { authClient, expiryOf, forgetExpiry, localOwner, ownsLocal, rememberExpiry, setLocalOwner, unreachable } from './auth'
 import { mergeStates } from './merge'
+import { checkSaved } from './saved'
 import { actions, applyRemote, getState, subscribe } from './store'
 
 const KEY = 'workstep-sync-key'
@@ -42,6 +43,8 @@ async function call(t: Target, method: 'GET' | 'PUT', body?: unknown): Promise<{
   if (t === 'account' && method === 'PUT' && res.status === 409) throw new Conflict()
   if (t === 'account' && res.status === 401) throw new Error('Sign in again to keep syncing.')
   if (!res.ok) throw new Error(json.error ?? `Sync failed (${res.status})`)
+  // Merging a damaged copy could lose what is on this phone, so nothing is changed on either side.
+  if (json.data && !checkSaved(json.data)) throw new Error('Your synced copy can’t be read. Nothing on this phone was changed.')
   return json
 }
 
