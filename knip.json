@@ -4,7 +4,7 @@
     "src/main.tsx",
     "api/**/*.ts",
     "e2e/*.mjs",
-    "e2e/areas/*.mjs",
+    "e2e/areas/*.mjs", "e2e/screens/*.mjs",
     "scripts/*.mjs",
     "public/sw.js"
   ],

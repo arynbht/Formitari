@@ -5,27 +5,28 @@
 //   node e2e/check.mjs --list              the areas
 //   node e2e/check.mjs --url <address>     an app that is already running
 //
-// An area is a file in e2e/areas/ that exports a function, a screen below, or both. The
-// function gets { base, open, ok, axe } (see tools()). Each area runs in its own browser
-// profile, so areas share nothing and run side by side.
+//   node e2e/check.mjs --shots <folder>    also saves a picture of every screen measured
 //
-// e2e/known.json lists checks that fail today and the card that fixes each. They print as
+// An area is a file in e2e/areas/ (what a person does there: a function given
+// { base, open, ok, axe }, see tools()), a file in e2e/screens/ (what is measured there,
+// see measure.mjs), or both. Areas share nothing, so they run side by side.
+//
+// e2e/known/<area>.json lists checks that fail today and the card that fixes each. They print as
 // KNOWN. One that passes again fails the run until its line is taken out.
-import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { startApp } from './app.mjs'
 import { browserPath } from './browser.mjs'
+import { measure } from './measure.mjs'
 
-/** Areas whose screens e2e/shots.mjs measures: size, overflow, axe, tap targets, names, reach. */
-const SCREENS = { welcome: 'auth', setup: 'onboarding', today: 'today', workout: 'session', plan: 'plan', progress: 'progress', body: 'body', settings: 'settings' }
 const PHONE = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, acceptDownloads: true }
 
 const here = new URL('./', import.meta.url)
-const files = readdirSync(new URL('areas/', here)).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4))
-const all = [...new Set([...files, ...Object.keys(SCREENS)])].sort()
+const namesIn = dir => readdirSync(new URL(dir, here)).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4))
+const files = namesIn('areas/')
+const screens = namesIn('screens/').filter(n => n !== 'shared')
+const all = [...new Set([...files, ...screens])].sort()
 const args = process.argv.slice(2)
 const opt = name => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1] }
 if (args.includes('--list')) { console.log(all.join('\n')); process.exit(0) }
@@ -33,15 +34,15 @@ const wanted = opt('--only')?.split(',').map(s => s.trim()).filter(Boolean) ?? a
 const strange = wanted.filter(a => !all.includes(a))
 if (strange.length || !wanted.length) { console.error(`No such area: ${strange.join(', ')}. The areas are: ${all.join(', ')}`); process.exit(2) }
 
-const knownFile = new URL('known.json', here)
-const known = existsSync(knownFile) ? JSON.parse(readFileSync(knownFile, 'utf8')) : []
+const knownIn = area => { const f = new URL(`known/${area}.json`, here); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [] }
+const known = Object.fromEntries(all.map(a => [a, knownIn(a)]))
 const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 const results = []
 
 function record(area, name, pass, detail = '') {
-  const listed = known.find(k => k.area === area && k.check === name)
+  const listed = known[area].find(k => k.check === name)
   const verdict = listed ? (pass ? 'FAIL' : 'KNOWN') : pass ? 'PASS' : 'FAIL'
-  const why = listed ? (pass ? 'passes again: take its line out of e2e/known.json' : `${listed.card}: ${detail}`) : detail
+  const why = listed ? (pass ? `passes again: take its line out of e2e/known/${area}.json` : `${listed.card}: ${detail}`) : detail
   results.push(verdict)
   console.log(`${verdict.padEnd(5)}  ${area}: ${name}${why ? `  ${why}` : ''}`)
 }
@@ -73,16 +74,6 @@ function tools(browser, base, area) {
   }
 }
 
-const measure = (base, area) => new Promise(done => {
-  const argv = [fileURLToPath(new URL('shots.mjs', here)), base, '--screens', SCREENS[area], '--names', '--reach']
-  execFile(process.execPath, argv, { maxBuffer: 1e7 }, (error, out, err) => {
-    const lines = out.split('\n').map(l => /^(PASS|FAIL) {2}(.*?)(?: {2}(.*))?$/.exec(l)).filter(Boolean)
-    for (const [, verdict, name, detail] of lines) if (!name.startsWith('stable names')) record(area, name, verdict === 'PASS', detail)
-    if (!lines.length) record(area, 'its screen can be measured', false, (err || error?.message || '').slice(0, 300))
-    done()
-  })
-})
-
 async function runArea(browser, base, area) {
   if (files.includes(area)) {
     const t = tools(browser, base, area)
@@ -91,7 +82,10 @@ async function runArea(browser, base, area) {
     t.ok('no errors in the browser', t.errors.length === 0, t.errors.slice(0, 3).join(' | '))
     await Promise.all(t.contexts.map(c => c.close().catch(() => {})))
   }
-  if (area in SCREENS) await measure(base, area)
+  if (screens.includes(area)) {
+    const { default: screen } = await import(new URL(`screens/${area}.mjs`, here).href)
+    await measure(browser, base, screen, (name, pass, detail) => record(area, name, pass, detail), opt('--shots'), area)
+  }
 }
 
 const started = Date.now()
