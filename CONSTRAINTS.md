@@ -12,12 +12,12 @@ Status: draft, written by /setup
 
 ## Tests
 - Vitest, `environment: node`, files `src/**/*.test.ts`: `generator`, `features`, `store`. They cover the pure logic in `src/lib/`; there are no component tests.
-- A real-browser journey lives in `e2e/run.mjs` (`npm run e2e`, needs the dev server and Microsoft Edge). It is not part of `npm run check`.
-- Gate: `npm run check` = `tsc -b --noEmit` + `vitest run` + `vite build`.
+- The full check in a real browser is `node e2e/check.mjs` (`npm run e2e`); `--only <area>` runs part of it. It starts the app itself on a temporary `file:` database and never reads `.env.local`. One file per area in `e2e/areas/`. `e2e/known.json` names checks that fail today and the card that fixes each.
+- Gate: `npm run check` = lint, unused code (knip), types, tests, build. CI also runs the full check.
 
 ## Types
 - `tsconfig.json` has `strict`, `noUnusedLocals` and `noUnusedParameters` on; it covers `src` and `api`.
-- No linter, formatter, dead-code check or pre-commit hook is configured.
+- Lint is oxlint (`.oxlintrc.json`), because typescript-eslint doesn't support TypeScript 7. Unused code is knip (`knip.json`). `npm run lint` runs both. No formatter or pre-commit hook.
 
 ## Must not change
 - `api/sync.ts` and the `workstep_state` table in Turso (real data). The sync key is hashed server-side and never stored; the Turso token stays server-side.

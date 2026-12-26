@@ -140,7 +140,11 @@
     }
   },
   "commands": {
-    "lint": [],
+    "lint": [
+      "npm.cmd",
+      "run",
+      "lint"
+    ],
     "typecheck": [
       "npm.cmd",
       "run",
@@ -151,11 +155,9 @@
       "test",
       "--",
       "--changed",
-      "develop",
+      "overhaul",
       "--passWithNoTests"
     ]
   },
-  "budget": {
-    "cardUsd": 5
-  }
+  "integration": "overhaul"
 }

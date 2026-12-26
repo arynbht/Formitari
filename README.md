@@ -8,7 +8,7 @@ A local-first strength app that decides today's workout from your goal, experien
 npm install
 npm run dev        # http://localhost:5173
 npm run check      # typecheck + unit tests + production build
-npm run e2e        # real-browser journey (needs the dev server and Microsoft Edge)
+npm run e2e        # the full check in a real browser: starts the app itself, on a throwaway database
 ```
 
 ## What it does

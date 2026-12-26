@@ -219,7 +219,7 @@ describe('T-0046: stretch sessions', () => {
       expect(dynamicSec, label).toBeGreaterThanOrEqual(90); expect(dynamicSec, label).toBeLessThanOrEqual(240)
       const h = holds(xs).map(stretchOf)
       for (const s of h) expect(s.style, label).toBe('static')
-      expect(h.map(s => rank[s.position]), label).toEqual([...h.map(s => rank[s.position])].sort((a, b) => a - b))
+      expect(h.map(s => rank[s.position]), label).toEqual(h.map(s => rank[s.position]).sort((a, b) => a - b))
       expect(xs[xs.length - 1].name, label).toBe('Slow breathing')
       expect(new Set(xs.map(x => x.id)).size, label).toBe(xs.length)
     }

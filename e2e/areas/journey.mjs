@@ -1,35 +1,11 @@
-// End-to-end check in a real browser (Edge via playwright-core). Usage: node e2e/run.mjs [baseUrl]
-import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+// One person from sign-up to a finished workout, then every tab, then a second phone.
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
-import { createClient } from '@libsql/client'
 
-const BASE = process.argv[2] ?? 'http://localhost:5199'
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const axeSrc = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
-const results = []
-const ok = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`) }
-const EMAIL = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`, PASSWORD = 'e2e-password-workstep'
-
-const browser = await chromium.launch({ executablePath: EDGE, headless: true })
-const errors = []
-async function newPage(ctx) {
-  const page = await ctx.newPage()
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message))
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
-  return page
-}
-async function axe(page, label) {
-  await page.evaluate(axeSrc)
-  const r = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map(v => ({ id: v.id, n: v.nodes.length, impact: v.impact, sample: v.nodes[0].target.join(' ') })))
-  ok(`a11y: ${label}`, r.length === 0, r.map(v => `${v.id}(${v.n}) ${v.sample}`).join('; '))
-}
-
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })
-const page = await newPage(ctx)
-await page.goto(BASE)
+export default async function journey({ open, ok, axe }) {
+const EMAIL = `check-${Date.now()}@example.test`, PASSWORD = 'check-password-workstep'
+const page = await open('/')
 
 // ---- Sign-up (T-0039: the app opens on sign-in; setup follows a new account)
 await page.getByRole('heading', { name: 'Know what to lift today' }).waitFor()
@@ -80,7 +56,6 @@ await pickTime('45 min')
 await page.getByRole('button', { name: /Start workout/ }).click()
 await page.getByRole('progressbar').waitFor()
 await axe(page, 'session')
-const total = await page.locator('.check').count()
 await page.getByRole('button', { name: 'Complete set 1' }).first().click()
 await page.getByRole('timer').waitFor()
 ok('rest timer starts after completing a set', true)
@@ -101,6 +76,8 @@ const laterBefore = await page.locator('.ss-later').first().innerText()
 await page.getByRole('button', { name: 'Add set' }).first().click()
 ok('add set', (await page.locator('.ss-later').first().innerText()) !== laterBefore, laterBefore)
 // swap
+// Only the exercise in hand is open; the next ones open with Show sets.
+await page.getByRole('button', { name: 'Show sets' }).first().click()
 await page.getByRole('button', { name: /^Swap / }).nth(1).click()
 const sheetItems = page.locator('dialog.sheet[open] .ex-row')
 await sheetItems.first().waitFor()
@@ -110,6 +87,7 @@ const swapName = await sheetItems.first().locator('.ex-name').innerText()
 await sheetItems.first().click()
 ok('swap replaces the exercise', (await page.getByRole('heading', { name: new RegExp(swapName) }).count()) > 0, swapName)
 // skip + restore
+await page.getByRole('button', { name: 'Show sets' }).first().click()
 await page.getByRole('button', { name: /^Skip / }).nth(2).click()
 ok('skip marks exercise skipped', (await page.locator('.ex-skipped').count()) === 1)
 await page.getByRole('button', { name: /^Restore / }).first().click()
@@ -180,9 +158,7 @@ await page.getByText(/^Synced/).waitFor({ timeout: 15000 })
 ok('account sync pushes', true)
 
 // ---- Second device signs in and pulls everything, with no setup
-const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
-const p2 = await newPage(ctx2)
-await p2.goto(BASE)
+const p2 = await open('/')
 await p2.getByRole('button', { name: 'Sign in', exact: true }).click()
 await p2.getByLabel('Account email').fill(EMAIL)
 await p2.getByLabel('Account password').fill(PASSWORD)
@@ -192,37 +168,4 @@ await p2.getByText('History').waitFor()
 const hist2 = await p2.locator('section[aria-label="History"] li').count()
 ok('second device receives history from the first (merged, nothing lost)', hist2 >= 3, `${hist2} entries`)
 ok('second device skipped setup', (await p2.getByRole('heading', { name: 'Set up WorkStep' }).count()) === 0)
-await ctx2.close()
-
-// ---- Layout at narrow and landscape sizes
-for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
-  const c = await browser.newContext({ viewport: { width: w, height: h } })
-  const p = await newPage(c)
-  await p.goto(BASE + '/?demo')
-  await p.getByRole('heading', { name: /Upper|Lower|Push|Pull|Legs/ }).first().waitFor()
-  for (const tab of ['Today', 'Plan', 'Progress', 'Body', 'Settings']) {
-    await p.getByRole('button', { name: tab }).last().click()
-    const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    ok(`no horizontal overflow: ${tab} @${w}x${h}`, over <= 0, over > 0 ? `${over}px` : '')
-    if (tab === 'Plan') {
-      await p.getByRole('button', { name: 'Exercises', exact: true }).click()
-      const lib = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-      ok(`no horizontal overflow: Plan exercises @${w}x${h}`, lib <= 0, lib > 0 ? `${lib}px` : '')
-    }
-  }
-  await c.close()
 }
-ok('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '))
-await browser.close()
-// Remove the account this run created (its session and account_state rows cascade). Only this run's own email.
-export async function cleanup(email) {
-  const f = new URL('../.env.local', import.meta.url)
-  const env = !existsSync(f) ? process.env : Object.fromEntries(readFileSync(f, 'utf8').split(/\r?\n/).filter(Boolean).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
-  const db = createClient({ url: env.TURSO_DATABASE_URL, authToken: env.TURSO_AUTH_TOKEN })
-  await db.execute('PRAGMA foreign_keys = ON')
-  await db.execute({ sql: 'DELETE FROM "user" WHERE email = ?', args: [email] })
-}
-await cleanup(EMAIL).catch(e => console.log('cleanup skipped:', e.message))
-const failed = results.filter(r => !r.pass)
-console.log(`\n${results.length - failed.length}/${results.length} passed`)
-process.exit(failed.length ? 1 : 0)

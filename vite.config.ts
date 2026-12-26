@@ -11,7 +11,7 @@ const devApi = (env: Record<string, string>) => ({
   name: 'dev-api',
   configureServer(server: import('vite').ViteDevServer) {
     Object.assign(process.env, env)
-    server.middlewares.use('/api', async (req, res, next) => {
+    server.middlewares.use('/api', async (req, res) => {
       const [name, ...rest] = (req.url ?? '').split('?')[0].split('/').filter(Boolean)
       if (!name || !/^[\w-]+$/.test(name) || name.startsWith('_')) return notFound(res)
       const file = !rest.length && existsSync(`api/${name}.ts`) ? `/api/${name}.ts` : existsSync(`api/${name}/[...all].ts`) ? `/api/${name}/[...all].ts` : null
@@ -27,7 +27,10 @@ const devApi = (env: Record<string, string>) => ({
   },
 })
 
+// The full check (e2e/app.mjs) brings its own settings, so .env.local and the live database stay out of it.
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), devApi(loadEnv(mode, process.cwd(), ''))],
+  plugins: [react(), devApi(process.env.WORKSTEP_CHECK ? {} : loadEnv(mode, process.cwd(), ''))],
+  envDir: process.env.WORKSTEP_CHECK ? false : undefined,
+  cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
 }))

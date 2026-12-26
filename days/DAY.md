@@ -10,6 +10,8 @@
 ### Must
 
 - <what has to be true tonight>
+<!-- For a new design, say "redesign" and which screens. You get three to choose from, and a
+     card that only changes the colours is sent back. -->
 
 ### Should
 
@@ -39,7 +41,8 @@
 
 ## Today's review budget
 
-<!-- Leave blank to use rachetari.json's reviewBudget. -->
+<!-- What I will read today: pull requests only, not cards that merge by themselves.
+     Leave blank to use rachetari.json's reviewBudget. -->
 
 - Lines: 1500
 - Cards: 5
