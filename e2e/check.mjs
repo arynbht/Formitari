@@ -75,10 +75,16 @@ function tools(browser, base, area, watched) {
      * reload. `saved` adds to their saved data (an AppState from src/types.ts).
      */
     async regular(tab = 'today', saved = {}, options) {
-      const page = await t.open('/?demo', options)
-      await page.locator('nav[aria-label="Main"]').waitFor()
-      await page.evaluate(more => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), ...more })), saved)
-      await page.goto(`${base}/?noauth#${tab}`)
+      const context = await browser.newContext({ ...PHONE, ...options })
+      contexts.push(context)
+      // Getting there passes through Today, whose controls aren't this area's, so watching starts after it.
+      const first = await context.newPage()
+      await first.goto(`${base}/?demo`)
+      await first.locator('nav[aria-label="Main"]').waitFor()
+      await first.evaluate(more => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), ...more })), saved)
+      await first.close()
+      await watched.follow(context)
+      const page = await t.open(`/?noauth#${tab}`, { context })
       await page.locator('nav[aria-label="Main"]').waitFor()
       return page
     },
