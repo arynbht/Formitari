@@ -1,0 +1,40 @@
+{"t":"2026-12-25T02:40:51.841Z","run":"run-1798166450445","type":"card-started","cardId":"T-0054"}
+{"t":"2026-12-25T02:40:53.914Z","run":"run-1798166450445","type":"agent-started","cardId":"T-0054","role":"builder"}
+{"t":"2026-12-25T02:47:03.749Z","run":"run-1798166450445","type":"agent-finished","cardId":"T-0054","role":"builder","kind":"ok","costUsd":0.5046707}
+{"t":"2026-12-25T02:47:10.197Z","run":"run-1798166450445","type":"check-finished","cardId":"T-0054","ok":true,"failed":[],"skipped":["lint"]}
+{"t":"2026-12-25T02:47:21.594Z","run":"run-1798166450445","type":"note","cardId":"T-0054","detail":"stopped 1 process(es) it left running: 19476"}
+{"t":"2026-12-25T02:47:22.556Z","run":"run-1798166450445","type":"card-started","cardId":"T-0057"}
+{"t":"2026-12-25T02:47:24.750Z","run":"run-1798166450445","type":"agent-started","cardId":"T-0057","role":"builder"}
+{"t":"2026-12-25T02:52:36.442Z","run":"run-1798166450445","type":"agent-started","cardId":"T-0054","role":"reviewer"}
+{"t":"2026-12-25T02:56:42.673Z","run":"run-1798166450445","type":"agent-finished","cardId":"T-0054","role":"reviewer","kind":"ok","costUsd":0.5555076}
+{"t":"2026-12-25T02:56:42.675Z","run":"run-1798166450445","type":"verdict","cardId":"T-0054","approved":true,"blocking":0}
+{"t":"2026-12-25T02:56:47.596Z","run":"run-1798166450445","type":"check-finished","cardId":"T-0054","ok":true,"failed":[],"skipped":["lint"]}
+{"t":"2026-12-25T02:56:53.615Z","run":"run-1798166450445","type":"merged","cardId":"T-0054","sha":"5df1c6a6bde3c4cea57a2f8e1a7ec04e02d7e18a"}
+{"t":"2026-12-25T02:56:55.330Z","run":"run-1798166450445","type":"cleanup","cardId":"T-0054","status":"cleaned","detail":"card/T-0054 merged into develop and removed"}
+{"t":"2026-12-25T02:56:56.698Z","run":"run-1798166450445","type":"card-started","cardId":"T-0057"}
+{"t":"2026-12-25T02:57:01.553Z","run":"run-1798166450445","type":"held","cardId":"T-0057","reason":"worktree-failed","detail":"Preparing worktree (new branch 'card/T-0057')\nfatal: 'C:/Users/arynb/AppData/Local/Temp/claude/s/865600110489/scratchpad/overhaul.wt/T-0057' already exists"}
+{"t":"2026-12-25T02:57:02.201Z","run":"run-1798166450445","type":"note","cardId":"T-0057","detail":"infra: swept leftover processes; dropped the card's worktree and branch; retrying once"}
+{"t":"2026-12-25T02:57:07.238Z","run":"run-1798166450445","type":"held","cardId":"T-0057","reason":"worktree-failed","detail":"Preparing worktree (new branch 'card/T-0057')\nfatal: 'C:/Users/arynb/AppData/Local/Temp/claude/s/865600110489/scratchpad/overhaul.wt/T-0057' already exists"}
+{"t":"2026-12-25T02:57:07.363Z","run":"run-1798166450445","type":"held","cardId":"T-0058","reason":"parent-held","detail":"depends on T-0057, which is held (infra)"}
+{"t":"2026-12-25T02:57:07.389Z","run":"run-1798166450445","type":"held","cardId":"T-0059","reason":"parent-held","detail":"depends on T-0058, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.424Z","run":"run-1798166450445","type":"held","cardId":"T-0060","reason":"parent-held","detail":"depends on T-0059, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.447Z","run":"run-1798166450445","type":"held","cardId":"T-0055","reason":"parent-held","detail":"depends on T-0059, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.470Z","run":"run-1798166450445","type":"held","cardId":"T-0064","reason":"parent-held","detail":"depends on T-0059, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.490Z","run":"run-1798166450445","type":"held","cardId":"T-0062","reason":"parent-held","detail":"depends on T-0060, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.509Z","run":"run-1798166450445","type":"held","cardId":"T-0061","reason":"parent-held","detail":"depends on T-0055, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.534Z","run":"run-1798166450445","type":"held","cardId":"T-0063","reason":"parent-held","detail":"depends on T-0062, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.555Z","run":"run-1798166450445","type":"held","cardId":"T-0056","reason":"parent-held","detail":"depends on T-0063, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.588Z","run":"run-1798166450445","type":"held","cardId":"T-0065","reason":"parent-held","detail":"depends on T-0061, which is held (blocked)"}
+{"t":"2026-12-25T02:57:07.617Z","run":"run-1798166450445","type":"run-stopped","reason":"complete"}
+{"t":"2026-12-25T02:58:15.220Z","run":"run-1798167493005","type":"note","cardId":"T-0057","detail":"kept the earlier card/T-0057 as tag rachetari/held/T-0057/run-1798167493005"}
+{"t":"2026-12-25T02:58:15.227Z","run":"run-1798167493005","type":"card-started","cardId":"T-0057"}
+{"t":"2026-12-25T02:58:17.560Z","run":"run-1798167493005","type":"agent-started","cardId":"T-0057","role":"builder"}
+{"t":"2026-12-25T03:04:16.137Z","run":"run-1798167493005","type":"agent-finished","cardId":"T-0057","role":"builder","kind":"ok","costUsd":0.6037907000000001}
+{"t":"2026-12-25T03:04:57.229Z","run":"run-1798167493005","type":"check-finished","cardId":"T-0057","ok":false,"failed":["tests"],"skipped":["lint"]}
+{"t":"2026-12-25T03:04:57.230Z","run":"run-1798167493005","type":"agent-started","cardId":"T-0057","role":"builder"}
+{"t":"2026-12-25T03:06:04.262Z","run":"run-1798167493005","type":"agent-finished","cardId":"T-0057","role":"builder","kind":"ok","costUsd":0.1754586}
+{"t":"2026-12-25T03:06:09.012Z","run":"run-1798167493005","type":"held","cardId":"T-0057","reason":"builder-question","detail":"May T-0057 give the slow test at `src/lib/emphasis.test.ts:190` a 30s timeout (recommended), or should that be a separate card? (the question is under \"Questions for me\" in cards/T-0057.md on card/T-0057)"}
+{"t":"2026-12-25T03:06:09.012Z","run":"run-1798167493005","type":"question","cardId":"T-0057","detail":"May T-0057 give the slow test at `src/lib/emphasis.test.ts:190` a 30s timeout (recommended), or should that be a separate card? (the question is under \"Questions for me\" in cards/T-0057.md on card/T-0057)"}
+{"t":"2026-12-25T03:06:09.185Z","run":"run-1798167493005","type":"held","cardId":"T-0058","reason":"parent-held","detail":"depends on T-0057, which is held (question)"}
+{"t":"2026-12-25T03:06:09.205Z","run":"run-1798167493005","type":"held","cardId":"T-0059","reason":"parent-held","detail":"depends on T-0058, which is held (blocked)"}
+{"t":"2026-12-25T03:06:09.249Z","run":"run-1798167493005","type":"run-stopped","reason":"complete"}

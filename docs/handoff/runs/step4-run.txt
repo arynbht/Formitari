@@ -1,0 +1,27 @@
+rachetari run --go
+repo: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\sandbox
+base: develop
+limits: none card(s), none minute(s)
+review: at the end (build and pre-check every card first); low cards: merge into the base
+cards (1):
+  T-0056  low  cards/T-0056.md  [src/ui/Body.tsx, src/ui/body.css]
+preflight:
+  T-0056  pass  drive: C:\Users\arynb\AppData\Local\Temp\claude\s\865600110489\scratchpad\sandbox is reachable
+  T-0056  pass  clean-checkout: main checkout is clean
+  T-0056  pass  review-budget: 12 card(s) and 3000 line(s) left
+  T-0056  pass  card: card is valid, approved and outside the risk paths
+  T-0056  pass  slots: 1 of 1 slot(s) free; CPU 17%, RAM 4.3 GB free
+agent permission flags:
+  builder: --permission-mode acceptEdits --allowedTools Edit,Write,Read,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git add:*),Bash(git commit:*),Bash(git log:*),Bash(pnpm:*),Bash(corepack:*),Bash(node:*),Bash(npx tsc:*),Bash(npx vitest:*),Bash(npx eslint:*),Bash(npx prettier:*),Bash(npm run:*),Bash(npm test:*),Bash(npm ci:*) --disallowedTools Bash(gh pr merge*),Bash(gh pr ready*),Bash(git push*main*),Bash(git push*staging*),Bash(git push --force*),Bash(git push -f*),Bash(npm ci*),Bash(npm install*),Bash(npm i *),Bash(npm uninstall*),Bash(npm update*),Bash(pnpm install*),Bash(pnpm i *),Bash(pnpm add*),Bash(pnpm remove*),Bash(pnpm update*),Bash(corepack pnpm install*),Bash(corepack pnpm add*),Bash(yarn install*),Bash(yarn add*),Bash(yarn remove*),Bash(bun install*),Bash(bun add*),Bash(pnpm dlx*),Bash(yarn dlx*),Bash(npm i),Bash(pnpm i),Bash(yarn),Bash(bun i),Read(**/.env),Read(**/.env*),Read(//**/.env*),Read(**/*.pem),Read(**/*.key),Read(**/credentials*),Read(~/.ssh/**),Read(~/.aws/**),Read(~/.config/gcloud/**),Read(~/.rachetari/**)
+  reviewer: --permission-mode acceptEdits --allowedTools Read,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(pnpm:*),Bash(corepack:*),Bash(node:*),Bash(npx tsc:*),Bash(npx vitest:*),Bash(npx eslint:*),Bash(npx prettier:*),Bash(npm run:*),Bash(npm test:*) --disallowedTools Bash(gh pr merge*),Bash(gh pr ready*),Bash(git push*main*),Bash(git push*staging*),Bash(git push --force*),Bash(git push -f*),Bash(npm ci*),Bash(npm install*),Bash(npm i *),Bash(npm uninstall*),Bash(npm update*),Bash(pnpm install*),Bash(pnpm i *),Bash(pnpm add*),Bash(pnpm remove*),Bash(pnpm update*),Bash(corepack pnpm install*),Bash(corepack pnpm add*),Bash(yarn install*),Bash(yarn add*),Bash(yarn remove*),Bash(bun install*),Bash(bun add*),Bash(pnpm dlx*),Bash(yarn dlx*),Bash(npm i),Bash(pnpm i),Bash(yarn),Bash(bun i),Read(**/.env),Read(**/.env*),Read(//**/.env*),Read(**/*.pem),Read(**/*.key),Read(**/credentials*),Read(~/.ssh/**),Read(~/.aws/**),Read(~/.config/gcloud/**),Read(~/.rachetari/**),Edit,Write,MultiEdit,NotebookEdit
+· T-0056: started
+· T-0056: builder started
+· T-0056: builder ok ($0.49)
+· T-0056: HELD over-budget: the agents cost $0.49, over budget.cardUsd $0.05 (the work is on card/T-0056)
+· run stopped: complete
+run complete
+cost $0.49; 0 card(s), 0 line(s)
+  T-0056: held
+report: .rachetari/run-report.md
+questions: .rachetari/questions.md
+exit 0 after 142s

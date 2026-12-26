@@ -1,6 +1,5 @@
 /* Session: sticky head, exercise cards, the active set, the rest dock. */
 .ss-head { position: sticky; top: 0; z-index: 15; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px); margin: calc(-1 * var(--s5)) calc(-1 * var(--s-screen)) var(--s4); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s-screen) var(--s3); border-bottom: 1px solid var(--line); }
-@media (min-width: 900px) { .ss-head { margin: calc(-1 * var(--s6)) calc(-1 * var(--s6)) var(--s5); padding-left: var(--s6); padding-right: var(--s6); } }
 .ss-head-in { display: grid; gap: var(--s2); max-width: 640px; margin: 0 auto; }
 .ss-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; }
 .ss-head-text { display: grid; gap: 1px; min-width: 0; }
@@ -103,12 +102,10 @@ dialog.sheet .ss-taken-list { margin-bottom: var(--s2); }
 dialog.sheet .ss-taken-row { display: grid; gap: var(--s3); width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 dialog.sheet .ss-taken-row .ex-name { overflow-wrap: break-word; }
 dialog.sheet .ss-taken-row:focus-visible { outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) { dialog.sheet .ss-taken-row:hover { background: color-mix(in srgb, var(--raised) 70%, transparent); } .ss-hint:hover { color: var(--ink); } }
 
 /* Rest dock */
 .ss-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(640px, 100%); margin: 0 auto; display: grid; gap: var(--s3); padding: var(--s4) var(--s-screen) calc(var(--s4) + env(safe-area-inset-bottom)); background: var(--raised); color: var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--elev-2); transform: translateY(0); opacity: 1; transition: transform 260ms var(--ease-drawer), opacity 200ms ease; }
 @starting-style { .ss-dock { transform: translateY(100%); opacity: 0; } }
-@media (min-width: 900px) { .ss-dock { left: 232px; } }
 .ss-dock-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; }
 .ss-count { font-size: 2.5rem; line-height: 1; font-weight: 740; letter-spacing: -0.035em; }
 .ss-dock-btns { display: flex; gap: var(--s2); }
@@ -168,3 +165,30 @@ dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: n
 .ss-warm .ss-warm-cue { display: block; }
 .ss-warm #ss-warm-list { padding-bottom: var(--s2); }
 .ss-warm[data-folded='true'] { background: transparent; }
+
+/* Focus pass: less to read between sets */
+.ss-card .set-rir-label { margin: 0; padding: 0 var(--s1); font-size: var(--t-sm); color: var(--muted); }
+.ss-card .set-rir-label span { color: var(--muted); opacity: 0.8; }
+.ss-card .set-active-head { gap: var(--s3); }
+.ss-dock { gap: var(--s2); padding-top: var(--s3); padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)); }
+.ss-dock-main { display: grid; gap: 2px; min-width: 0; }
+.ss-dock .ss-count { font-size: 2rem; }
+.ss-next { font-size: var(--t-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-dock-row { min-height: 48px; }
+.ss-where { margin: 2px 0 0; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }
+
+/* Focus pass 2: the card in hand shows one set; everything else is one quiet line */
+.ss-progress { height: 4px; margin: var(--s2) 0 var(--s1); border-radius: var(--r-pill); background: var(--field); overflow: hidden; }
+.ss-progress > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 200ms var(--ease-out); }
+.ss-card .ss-set-done { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s4); color: var(--muted); font-size: var(--t-sm); }
+.ss-card .ss-set-done-text { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.ss-card .ss-undo { min-height: 48px; padding: 0 var(--s3); border: 0; background: transparent; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+.ss-card .ss-later { margin: 0; padding: var(--s1) var(--s4) 0; color: var(--muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.ss-card .ss-more { display: inline-flex; align-items: center; gap: var(--s1); min-height: 48px; margin: 0 var(--s2); padding: 0 var(--s3); border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.ss-card .ss-more-up { transform: rotate(180deg); }
+.ss-card .ss-more-body[hidden] { display: none; }
+.ss-card[class*='ss-card-next'] .ss-ex-head { align-items: center; }
+.ss-card .set.head[hidden] { display: none; }
+.ss-card .ss-actions[hidden] { display: none; }
+.ss-card.ss-card-next .ss-ex-head { padding-block: var(--s2); min-height: 0; }
+.ss-card.ss-card-next .ss-ex-title { gap: 2px; }

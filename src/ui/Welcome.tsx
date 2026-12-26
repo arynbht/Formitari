@@ -14,7 +14,7 @@ export type LocalData = 'none' | 'unowned' | 'owned'
 /** The first screen when signed out: a landing page, then its own page for signing in or creating an account. */
 export function Welcome({ offline, local }: { offline: boolean; local: LocalData }) {
   const [page, setPage] = useState<Mode | null>(null)
-  const note = offline && <Notice tone="warn"><span>You’re offline. Connect to the internet to sign in.</span></Notice>
+  const note = offline && <Notice tone="warn"><span>{typeof navigator !== 'undefined' && navigator.onLine ? 'We can’t reach the sign-in server right now. Try again in a moment.' : 'You’re offline. Connect to the internet to sign in.'}</span></Notice>
 
   if (!page) {
     return (

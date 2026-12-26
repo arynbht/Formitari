@@ -13,6 +13,12 @@
 .k-empty p { color: var(--muted); max-width: 46ch; }
 .k-empty-action { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 
+/* Dock: the screen's main action, above the tab bar, or above the keyboard when that is higher. */
+.dock { --dock-base: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); position: fixed; left: 0; right: 0; bottom: max(var(--kb, 0px), var(--dock-base)); z-index: 5; padding: var(--s3) var(--s-screen); }
+/* With no tab bar the dock itself clears the home bar; the keyboard already covers it. */
+.shell:not(:has(> .tabbar)) .dock { --dock-base: 0px; padding-bottom: max(var(--s3), calc(env(safe-area-inset-bottom) - var(--kb, 0px))); }
+.dock::before { content: ''; position: absolute; inset: -24px 0 0; z-index: -1; background: linear-gradient(to top, var(--bg) 62%, transparent); pointer-events: none; }
+
 /* SetMarks: decorative progress capsules, one per set, grouped per exercise */
 .k-marks { display: flex; flex-wrap: wrap; gap: 4px var(--s2); min-width: 0; }
 .k-marks-group { display: flex; gap: 3px; flex: none; }

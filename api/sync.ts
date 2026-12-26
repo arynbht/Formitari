@@ -58,7 +58,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const configured = configuredOrigin(process.env.BETTER_AUTH_URL)
     if ((req.method === 'PUT' || req.method === 'POST') && configured !== BAD && foreignOrigin(req, configured)) return send(res, 403, { error: 'Cross-origin request refused.' })
     const key = String(req.headers['x-sync-key'] ?? '')
-    if (key.length < 16) return send(res, 401, { error: 'A sync key of at least 16 characters is required.' })
+    // A guessable key ("aaaaaaaaaaaaaaaa", "1234567890123456") would let anyone read or fill that row: require real variety.
+    if (key.length < 16 || new Set(key).size < 8) return send(res, 401, { error: 'A sync key of at least 16 characters, with at least 8 different ones, is required.' })
     const userId = createHash('sha256').update(key).digest('hex')
     const c = client(); await ready
 

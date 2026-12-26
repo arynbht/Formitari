@@ -31,7 +31,7 @@ async function call(h: Handler, method: string, headers: Record<string, string>,
 
 const JSON_H = { 'content-type': 'application/json' }
 const good = (updatedAt: number, extra: object = {}) => JSON.stringify({ data: { history: [], ...extra }, updatedAt })
-const KEY = 'k'.repeat(20)
+const KEY = 'k7Qx2mPz9Lw4RbT8vN3j'
 
 let state: Handler, sync: Handler
 let db: ReturnType<typeof createClient>
@@ -117,7 +117,7 @@ describe.each([['localhost:5436'], ['not a url'], ['ftp://localhost:5436']])('ma
       expect(r.code).toBe(503)
       expect(typeof r.json.error).toBe('string')
     }
-    const k = { 'x-sync-key': 'm'.repeat(20), ...JSON_H, origin: 'http://localhost:5436' }
+    const k = { 'x-sync-key': 'm7Qx2mPz9Lw4RbT8vN3j', ...JSON_H, origin: 'http://localhost:5436' }
     expect((await call(sync, 'PUT', k, good(Date.now()))).code).toBe(200)
     expect((await call(sync, 'PUT', { ...k, origin: 'null' }, good(Date.now()))).code).toBe(200)
   })
@@ -157,13 +157,16 @@ describe('state', () => {
 describe('sync', () => {
   it('returns 401 without a key and round-trips with one', async () => {
     expect((await call(sync, 'GET', {})).code).toBe(401)
-    const k = { 'x-sync-key': 'r'.repeat(20), ...JSON_H }
+    const k = { 'x-sync-key': 'r7Qx2mPz9Lw4RbT8vN3j', ...JSON_H }
     expect((await call(sync, 'GET', k)).json).toEqual({ data: null, updatedAt: 0 })
     expect((await call(sync, 'PUT', k, good(5000, { v: 1 }))).code).toBe(200)
     expect((await call(sync, 'GET', k)).json).toEqual({ data: { history: [], v: 1 }, updatedAt: 5000 })
   })
+  it('refuses a guessable key: long enough, but too few different characters', async () => {
+    for (const key of ['a'.repeat(20), '1234123412341234', 'abababababababab']) expect((await call(sync, 'GET', { 'x-sync-key': key })).code).toBe(401)
+  })
   it('still answers { ok: true } for an older write, and keeps the row', async () => {
-    const k = { 'x-sync-key': 'o'.repeat(20), ...JSON_H }
+    const k = { 'x-sync-key': 'o7Qx2mPz9Lw4RbT8vN3j', ...JSON_H }
     await call(sync, 'PUT', k, good(9000, { v: 1 }))
     expect((await call(sync, 'PUT', k, good(100, { v: 2 }))).json).toEqual({ ok: true })
     expect((await call(sync, 'GET', k)).json.updatedAt).toBe(9000)

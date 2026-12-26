@@ -59,7 +59,8 @@ function PlanForm({ profile, kg, onSaved }: { profile: Profile; kg: number; onSa
         <label className="field">Activity
           <select value={activity} onChange={e => setActivity(e.target.value as WeightPlan['activity'])}>
             {Object.entries(ACTIVITY).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
-          </select></label>
+          </select>
+          <span className="muted xs">{ACTIVITY[activity].label}</span></label>
       </div>
       <div className="body-group">
         <h3>Target</h3>
@@ -73,12 +74,15 @@ function PlanForm({ profile, kg, onSaved }: { profile: Profile; kg: number; onSa
       </div>
       <div className="body-dock">
         {nums.errors.map(e => <Notice key={e} tone="bad"><span>{e}</span></Notice>)}
-        {nums.ok && <Notice tone="info"><span>Preview: about <b>{nums.calories} calories</b> a day, reaching {fmtWeight(plan.targetKg, profile.unit)} around {nums.targetDate}.</span></Notice>}
+        {nums.ok && <Notice tone="info"><span>Preview: about <b>{nums.calories} calories</b> a day, reaching {fmtWeight(plan.targetKg, profile.unit)} around {niceDate(nums.targetDate)}.</span></Notice>}
       </div>
       <button className="btn primary body-start" disabled={!nums.ok} onClick={() => { actions.saveWeightPlan(plan); onSaved() }}>Start this plan</button>
     </div>
   )
 }
+
+/** 2027-05-02 → May 2, 2027 (a date the reader can say out loud). Anything else is shown as given. */
+const niceDate = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : iso }
 
 export function Body({ state, profile }: { state: AppState; profile: Profile }) {
   const today = todayISO()
@@ -126,7 +130,7 @@ export function Body({ state, profile }: { state: AppState; profile: Profile }) 
                   <div><dt>Steps</dt><dd>{nums.steps.toLocaleString()} <small>/ day</small></dd></div>
                   <div><dt>Pace</dt><dd>{displayWeight(nums.weeklyKg, profile.unit) === 0 ? '<1' : (profile.unit === 'lb' ? (nums.weeklyKg / 0.45359237).toFixed(1) : nums.weeklyKg.toFixed(2))} <small>{profile.unit} / week</small></dd></div>
                 </dl>
-                <p className="muted small">Target {fmtWeight(plan.targetKg, profile.unit)} (BMI {nums.bmiTarget}) · about {nums.weeks} weeks · around {nums.targetDate}. Maintenance is about {nums.tdee.toLocaleString()} kcal.</p>
+                <p className="muted small">Target {fmtWeight(plan.targetKg, profile.unit)} (BMI {nums.bmiTarget}) · about {nums.weeks} weeks · around {niceDate(nums.targetDate)}. Maintenance is about {nums.tdee.toLocaleString()} kcal.</p>
                 {nums.proteinFromGoal && <p className="muted small">Protein is set from your goal weight: at a higher body weight, current weight overstates what muscle needs.{profile.split === 'special' ? ' If a medication dulls your appetite, eat the protein part of each meal first.' : ''}</p>}
                 {nums.warnings.map(w => <Notice key={w} tone="warn"><span>{w}</span></Notice>)}
               </>
