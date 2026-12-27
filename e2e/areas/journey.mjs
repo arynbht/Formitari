@@ -151,11 +151,13 @@ ok('calendar download has 4 weekly lifting events', (ics.match(/BEGIN:VEVENT/g) 
 ok('calendar download has the 2 suggested stretch days', stretchEvents === 2)
 const dir = mkdtempSync(join(tmpdir(), 'ws-e2e-')); const csv = join(dir, 'h.csv')
 writeFileSync(csv, 'Date,Exercise Name,Weight (kg),Reps\n2025-12-01,Back Squat,100,5\n2025-12-01,Back Squat,100,5\n2025-12-03,Barbell Bench Press,80,6\n2025-12-03,Zzz Unknown,10,10\n')
+await page.getByRole('button', { name: 'Back', exact: true }).click()
 await page.getByRole('button', { name: /^Your data/ }).click()
 await page.locator('input[type=file][accept*=csv]').setInputFiles(csv)
 await page.getByText(/Imported 3 sets/).waitFor()
 ok('csv import reports imported and unmatched rows', (await page.getByText(/Zzz Unknown/).count()) > 0)
 
+await page.getByRole('button', { name: 'Back', exact: true }).click()
 await page.getByRole('button', { name: /^Account/ }).click()
 await page.getByRole('button', { name: 'Sync now' }).click() // the CSV import above may still be inside the push debounce
 await page.getByText(/^Synced/).waitFor({ timeout: 15000 })
