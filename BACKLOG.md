@@ -102,3 +102,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `Row` in `src/ui/kit.tsx` can't set `aria-haspopup`, so library rows no longer say they open a dialog. · seen on T-0125
 - 2026-12-27 DESIGN.md's "Sentence" part isn't in the kit; Plan builds its own in `plan.css`. · seen on T-0125
 - 2026-12-27 `src/ui/motion.css` still has `.plan-btn` and `.plan-rot li` rules that nothing on Plan needs. · seen on T-0125
+- 2026-12-27 `kit.tsx` `Dock`: a workout put away stays in the page, so its dock would narrow the tab bar (`.shell:has(.dock)`) and publish `--dock-h`; the workout has its own `.ss-dock`. · seen on T-0123
+- 2026-12-27 `styles.css` and `motion.css` still hold rules for classes the workout no longer uses (`.set-active`, `.ss-dock[role='timer']`, `.ss-hint-chev`). · seen on T-0123
+- 2026-12-27 DESIGN.md says an exercise with more than six sets shows a count; this shows five bands that scroll, with the count, so every done set can still be undone. · seen on T-0123
