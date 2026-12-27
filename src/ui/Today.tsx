@@ -83,9 +83,9 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   const emphasisLabel = emphasis !== 'none' ? EMPHASES.find(e => e.id === emphasis)?.label : undefined
   // Gentle days and circuits take no emphasis, so they offer none.
   const canFocus = lift && !gen.day.gentle
-  /** A word of the sentence: it shows today's value and opens the sheet that changes it. */
-  const word = (id: Choice, name: string, value: string, shown = value.toLowerCase()): ReactNode => (
-    <button type="button" className="td-word" aria-haspopup="dialog" aria-label={`${name}: ${value}`} onClick={() => choose(id)}><span>{shown}</span></button>
+  /** A word of the sentence: it shows today's value and opens the sheet that changes it. `tail` is what follows it. */
+  const word = (id: Choice, name: string, value: string, tail = '', shown = value.toLowerCase()): ReactNode => (
+    <button type="button" className="td-word" aria-haspopup="dialog" aria-label={`${name}: ${value}`} onClick={() => choose(id)}><span>{shown}</span>{tail}</button>
   )
   const time = `${stretch ? stretchMinutes : circuit ? circuitMinutes : minutes} min`
   const kindLabel = SESSIONS.find(o => o.value === kind)?.label ?? 'Lift'
@@ -106,11 +106,11 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
       </header>
 
       <div className="td-sentence">
-        <span className="td-phrase">{word('kind', 'Session', kindLabel, kindLabel)} for</span>
-        <span className="td-phrase">{word('time', 'Time', time)},</span>
-        {!stretch && <span className="td-phrase">{word('gear', 'Gear', gearLabel)}{canFocus ? ',' : ''}</span>}
-        {stretch && <span className="td-phrase">{word('focus', 'Focus', areas.length ? areas.join(', ') : 'Any focus')}</span>}
-        {canFocus && <span className="td-phrase">{word('focus', 'Focus', emphasisLabel ?? 'Any focus', emphasisLabel ? `${emphasisLabel.toLowerCase()} focus` : 'any focus')}</span>}
+        {word('kind', 'Session', kindLabel, ' for', kindLabel)}
+        {word('time', 'Time', time, ',')}
+        {!stretch && word('gear', 'Gear', gearLabel, canFocus ? ',' : '')}
+        {stretch && word('focus', 'Focus', areas.length ? areas.join(', ') : 'Any focus')}
+        {canFocus && word('focus', 'Focus', emphasisLabel ?? 'Any focus', '', emphasisLabel ? `${emphasisLabel.toLowerCase()} focus` : 'any focus')}
       </div>
 
       {restDay && <p className="td-rest"><Moon size={18} aria-hidden="true" /> <span><b>Rest day.</b> {gen.day.name} is next, if you want it today.</span></p>}

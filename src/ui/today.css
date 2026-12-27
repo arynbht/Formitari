@@ -8,9 +8,9 @@
 .td-streak { display: inline-flex; align-items: center; gap: 4px; }
 
 .td-sentence { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; margin-top: calc(-1 * var(--s2)); color: var(--text-2); }
-.td-phrase { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; }
-.td-word { min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: var(--w-name); text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
-.td-word span { border-bottom: 1.5px solid var(--line); padding-bottom: 2px; }
+/* The word after a choice (for, a comma) is part of its button, so the tap target is wide and the sentence stays tight */
+.td-word { max-width: 100%; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; text-align: left; white-space: pre-wrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.td-word span { color: var(--text); font-weight: var(--w-name); border-bottom: 1.5px solid var(--line); padding-bottom: 2px; }
 .td-word:active { transform: scale(var(--press)); }
 
 .td-rest { display: flex; gap: var(--s2); align-items: flex-start; color: var(--text-2); font-size: var(--t-sm); }
@@ -24,6 +24,7 @@
 .td-body-at { position: absolute; }
 .td-sides { display: flex; justify-content: space-around; color: var(--text-2); font-size: var(--t-xs); line-height: 20px; }
 .td-badge { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); background: var(--deep); box-shadow: 0 0 0 1.5px var(--line); color: var(--text); font-size: 0.75rem; font-weight: var(--w-strong); pointer-events: none; }
+.td-leader { position: absolute; height: 1px; background: var(--line); }
 .td-lifts { list-style: none; margin: 0; padding: 0; }
 .td-map .td-lifts { min-height: var(--chart); padding-top: var(--chart); }
 

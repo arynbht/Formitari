@@ -145,12 +145,15 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const map = !crowded && !(fit?.key === key && fit.at === null)
   const at = map && fit?.key === key ? fit.at : null
 
+  // Under a numbered list the body is small, and tall enough for the numbers on its busier side to stack.
+  const busiest = Math.max(...['front', 'back'].map(v => spots.filter(s => s?.view === v).length))
   const figureWidth = map
     ? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
-    : Math.min(190, (box?.screen ?? 664) * 0.26) * ratio
+    : Math.max(Math.min(200, (box?.screen ?? 664) * 0.27), busiest * (2 * BADGE + 4) + BADGE) * ratio
   const figureHeight = figureWidth / ratio
   const figureLeft = (width - figureWidth) / 2
   const figureTop = map ? Math.max(0, height - 20 - figureHeight) / 3 : 0
+  const small = map ? null : place(spots.map(s => ({ left: s?.view === 'front', at: (s?.y ?? 0) * figureHeight, tall: 2 * BADGE })), figureHeight, figureHeight)
 
   useLayoutEffect(() => {
     if (!box || !map || fit?.key === key) return
@@ -159,11 +162,12 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
     setFit({ key, at: place(calls, height, Math.max(72, figureHeight * 0.25)) })
   })
 
-  // Two lifts on one spot of the small body stand side by side.
+  // Around a large body each number sits on its muscle; beside the small one, in a column with a line to the muscle.
   const badges = spots.map((s, i) => {
     if (!s) return null
-    const before = spots.slice(0, i).filter(o => o && o.view === s.view && o.x === s.x && o.y === s.y).length
-    return { x: figureLeft + s.x * figureWidth + (map ? 0 : before * 22), y: at ? at[i] : figureTop + s.y * figureHeight }
+    const on = figureLeft + s.x * figureWidth
+    if (map) return { x: on, on, y: at ? at[i] : figureTop + s.y * figureHeight }
+    return { x: s.view === 'front' ? figureLeft - 2 * BADGE : figureLeft + figureWidth + 2 * BADGE, on, y: small?.[i] ?? s.y * figureHeight }
   })
 
   const warm = gen.extras.filter(x => x.kind === 'warmup')
@@ -178,28 +182,10 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
             <BodyFigure load={quiet ? {} : load} crop={crop} />
             {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
           </div>
+          {!map && badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-leader" style={{ left: Math.min(b.x, b.on), top: b.y, width: Math.abs(b.on - b.x) }} aria-hidden="true" />)}
           {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
         </div>
         <ul ref={list} className="td-lifts">
-          {warm.length > 0 && (
-            <li className="td-warm-item">
-              <button type="button" className="td-row td-warm" onClick={() => setOpen(warmOpen ? null : 'warm-up')} aria-expanded={warmOpen}>
-                <span className="td-row-main">
-                  <span className="td-name">Warm-up</span>
-                  <span className="td-row-meta">
-                    <span className="num">{warm.length} drills</span>
-                    <span className="num">about {Math.max(1, Math.round(warm.reduce((t, x) => t + x.seconds, 0) / 60))} min</span>
-                  </span>
-                </span>
-                <ChevronDown className="td-chev" size={20} aria-hidden="true" />
-              </button>
-              {warmOpen && (
-                <div className="m-open"><div><ul className="td-warm-list">
-                  {warm.map(x => <li key={x.id}><span>{x.name}</span><span className="num">{extraTime(x)}</span></li>)}
-                </ul></div></div>
-              )}
-            </li>
-          )}
           {lifts.map((l, i): ReactNode => {
             const { e } = l
             const left = spots[i]?.view === 'front'
@@ -222,6 +208,25 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
               </li>
             )
           })}
+          {warm.length > 0 && (
+            <li className="td-warm-item">
+              <button type="button" className="td-row td-warm" onClick={() => setOpen(warmOpen ? null : 'warm-up')} aria-expanded={warmOpen}>
+                <span className="td-row-main">
+                  <span className="td-name">Warm-up</span>
+                  <span className="td-row-meta">
+                    <span className="num">{warm.length} drills</span>
+                    <span className="num">about {Math.max(1, Math.round(warm.reduce((t, x) => t + x.seconds, 0) / 60))} min, before the first lift</span>
+                  </span>
+                </span>
+                <ChevronDown className="td-chev" size={20} aria-hidden="true" />
+              </button>
+              {warmOpen && (
+                <div className="m-open"><div><ul className="td-warm-list">
+                  {warm.map(x => <li key={x.id}><span>{x.name}</span><span className="num">{extraTime(x)}</span></li>)}
+                </ul></div></div>
+              )}
+            </li>
+          )}
         </ul>
       </section>
       <section className="td-muscles" aria-label="Muscles worked today">
