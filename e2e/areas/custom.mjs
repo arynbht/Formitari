@@ -215,6 +215,10 @@ export default async function custom({ regular, ok, axe }) {
   await closed()
   is('an exercise is removed', await lifts(), order.filter(n => n !== 'Plank'))
   ok('and its muscle goes', !(await works()).split('. Helps')[0].includes('Core'), await works())
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const gap = await page.locator('.cw-undo').evaluate(e => e.getBoundingClientRect().top
+    - document.querySelector('.plan-more > :last-child').getBoundingClientRect().bottom)
+  ok('the offer covers nothing at the end of the page', gap >= 0, `${gap} px`)
   await press('Undo')
   is('a removal can be undone, in its place', await lifts(), order)
   is('and the offer goes', await button('Undo').count(), 0)
