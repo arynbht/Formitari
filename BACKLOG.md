@@ -65,3 +65,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-10 [product] Movement.tsx copy says only cardio counts; stretch minutes now count too · seen on T-0046 · src/ui/Movement.tsx
 - 2026-12-10 [product] Main JS chunk is 500.48 kB (develop was 490.65 kB), over Vite's 500 kB warning; consider code-splitting · seen on T-0046 · vite build
 - 2026-12-10 [tool] Starting a worktree dev server with --bypass-lock re-optimizes the shared node_modules/.vite cache and may reload other worktrees' servers · seen on T-0046 · npx vite
+- 2026-12-27 `e2e/controls.mjs` has no way for an area to name the screens it answers for; welcome and setup each filter `window.__control` themselves. · seen on T-0100
+- 2026-12-27 `e2e/measure.mjs`: the parts of a screen share a browser context, so earlier pages stay open and share saved data and `page.clock`; `openOn` in `e2e/screens/stretch.mjs` closes them for these two screens. · seen on T-0102
+- 2026-12-27 A check running across midnight can fail: the day picked for Today stops being today (seen once while building, at 00:00 UTC). · seen on T-0102
