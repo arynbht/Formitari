@@ -44,8 +44,8 @@ Good, warning and bad always come with a word or an icon.
 on `--skin`, but not on `--muscle`, `--skin-on` or `--muscle-on`: put only `--text` there.
 On `--worked` and `--worked-2` use `--worked-ink`. `src/ui/kit.test.ts` holds every pair to 4.5.
 
-The names the old screens use (`--bg`, `--surface`, `--ink`, `--muted`, `--accent` and so on) point at
-these until T-0161 removes them. New screens use the names above.
+Some screen files still use older names (`--bg`, `--raised`, `--field`, `--line-strong`, `--ink`,
+`--muted`, `--accent`), which point at these. New code uses the names above.
 
 **Type.** Geist Variable. Two voices: *names* are 500 to 600 weight and tight (screen title
 38, exercise in hand 27, exercise in a list 16), and *numbers you lift* are light and huge
@@ -72,11 +72,12 @@ One of each, used everywhere. If a screen needs something else, the part changes
 | --- | --- | --- | --- |
 | **Main button** | `MainButton` | the one thing to do here, in `--worked`. One per screen or sheet | a second action, navigation |
 | **Quiet button** | `QuietButton`, or `QuietButton float` | every other action: text by default, `float` (on `--float`) when it must read as a button on its own | the thing the screen is for |
-| **Card** | `Card` | one block that floats above the room, such as the picked thing | layout or grouping: space does that. Never a card in a card |
+| **Card** | `Card` (no screen uses it now) | one block that floats above the room, such as the picked thing | layout or grouping: space does that. Never a card in a card |
 | **List row** | `Row` | things in a list: a name, a quieter line, nothing around it. With `onClick` the whole row is the target | settings for today (a sentence) |
 | **Sheet** | `Sheet` | one short choice or one thing's details, over the screen it came from | a flow of several steps: that is a screen |
 | **Number stepper** | `Stepper` | a number you lift or weigh: huge and light, two round buttons under it | a choice among a few fixed values |
 | **Choice** | `Seg` (one of a few), `Chip` (on or off) | round chips; the picked one is `--worked` | an action |
+| **Sentence** | `src/ui/Today.tsx` | today's settings as a sentence with underlined words you can tap: "Lift for 60 min, my gear, any focus" | more than four choices, or settings that last |
 | **Dock** | `Dock` | the screen's main button, floating beside the tabs. A screen with nothing to do has only the tabs | more than one button |
 | **Empty** | `State kind="empty"` | nothing to list: why, and what to do | a filter that can be cleared by typing again needs no action |
 | **Loading** | `State kind="loading"` | waiting longer than a moment, with nothing to show yet | a press that answers at once |
@@ -86,12 +87,6 @@ One of each, used everywhere. If a screen needs something else, the part changes
 A sheet floats 8 px from the edges, with its title at the top left and close at the top right. It
 closes by that button, by Back, by a tap outside and by dragging its head down, and focus goes
 back to what opened it. The dock sits above the keyboard when that is open.
-
-Still to build, by the first screen that needs them:
-
-- **Sentence.** Settings for today read as a sentence with underlined words you can tap:
-  "Lift for 60 min, full gym, any focus". Used only where there are two to four of them.
-- **Empty, loading, error, done.** One way for each: a short sentence and one action.
 
 ### Body (`src/ui/BodyFigure.tsx`, facts in `src/lib/figure.ts`)
 
@@ -119,7 +114,7 @@ anything tapped on a body is also a button.
 **Match the drawing.** The first view of a screen holds what its drawing holds and nothing more:
 no extra line, tag, bar or button. For a screen that isn't drawn, that means its main thing and one
 action. Whatever else the screen can do goes one tap away or further down. Sizes and places come
-from `design/look.html` and `design/body.png`. Before a card is done, put a screenshot at 390x664
+from `design/look.html` and `design/body.png`. Before a change to a screen is done, put a screenshot at 390x664
 beside the drawing and list under the card's "Decisions" each difference left, and why.
 
 Drawn:
@@ -145,9 +140,9 @@ Not drawn. Same parts, same voice, and these ideas:
 - **Progress.** *Week*: one large body lit by the week's sets, with the numbers beside the
   muscles. *Strength*: one line on an empty room, the latest number huge and light.
   *History*: rows, each with a small body.
-- **Body tab.** The weight is the huge light number with its stepper; the trend is a line
-  under it. No figure here: it would say nothing about weight.
-- **Setup.** One question a screen, large type, round choices. The figure appears where it
+- **Body tab.** Split into Weight and Plan. The weight is the huge light number with its
+  stepper; the trend is a line under it. No figure here: it would say nothing about weight.
+- **Setup.** Four questions and two optional ones, one a screen, large type, round choices. The figure appears where it
   answers something: tight spots are tapped on the body itself, with a list for anyone who
   can't tap it.
 - **Settings, account, privacy.** Plain rows and pages. No figure.
@@ -155,7 +150,6 @@ Not drawn. Same parts, same voice, and these ideas:
 
 ## Never
 
-- The old screens in these colours. The layout changes first.
 - A figure that is the only way to read or do something. Every muscle shown is also named in
   text, and everything tapped on a body can also be reached as a button.
 - Warm colour for decoration, gradients for effect, glass, glowing edges, emoji.
@@ -163,7 +157,9 @@ Not drawn. Same parts, same voice, and these ideas:
 
 ## How it is built
 
-- Plain CSS with custom properties in `src/ui/`, one file per screen, loaded by that screen.
+- Plain CSS with custom properties in `src/ui/`: tokens and shared controls in
+  `src/ui/styles.css`, shared parts in `src/ui/kit.css`, and a file for each screen.
   Icons are `lucide-react`, always next to a word or with a name for screen readers.
 - A tab is React state, not an address. Saved state lives in `src/lib/store.ts` only.
-- `node e2e/check.mjs` measures every screen for contrast, tap size, sideways scroll and reach.
+- `node e2e/check.mjs` measures every screen for contrast and other accessibility rules, tap size,
+  field text size and sideways scroll.

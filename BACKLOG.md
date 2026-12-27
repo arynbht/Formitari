@@ -163,3 +163,12 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `public/sw.js` keeps the cache name `workstep-shell-v1`, so script files from earlier builds are never removed from a phone. · seen on T-0160
 - 2026-12-27 The Today and workout first screens are within 2 kB of their limits (503.6 of 505, 533.8 of 535), so a small addition there will fail the size check. · seen on T-0160
 - 2026-12-27 Take out the old sync key: since accounts became required, the "Cloud sync" key in Settings, the `x-sync-key` header and `/api/sync` are dead weight, and `src/lib/sync.ts` has to work around a second place to save to. The owner chose to retire it on 2026-12-10. The `workstep_state` table stays until a separate decision. · from the draft card T-0040, whose branch is deleted
+- 2026-12-27 [test] `settings: every control is used` fails on some runs, also with the original stylesheet (hidden file inputs reported as unused). · seen on T-0161
+- 2026-12-27 [test] The `circuit-runner` pictures from `--shots` differ between runs of the same code, so they can't be compared byte for byte. · seen on T-0161
+- 2026-12-27 [cleanup] `Card` in `src/ui/kit.tsx` is used only by `src/ui/kit.test.ts`. · seen on T-0161
+- 2026-12-27 [cleanup] Screen CSS files still use the older token names; rename, then drop the aliases in `src/ui/styles.css`. · seen on T-0161
+- 2026-12-27 [cleanup] `src/lib/demo.ts` imports from `src/ui/ProfileFields`, against "src/lib never imports from src/ui". · seen on T-0161
+- 2026-12-27 [docs] `days/` files and older cards still name the removed briefs (history, left as written). · seen on T-0161
+- 2026-12-27 [docs] T-0160 merged into `overhaul` while this card was built: the docs don't mention that screens load when first opened or the first-download size limits. `overhaul` is now merged into this branch and the combined tree has been checked (see Evidence); the docs still don't describe those two things. · seen on T-0161
+- 2026-12-27 [test] One of three full `node e2e/check.mjs` runs on the combined tree had 1 failure; its name was cut off from the output, and the next two runs passed. · seen on T-0161
+- 2026-12-27 [bug] `index.html` still has the old theme colour and blue icon, and `scripts/make-icons.mjs` draws blue icons. · seen on T-0161
