@@ -74,7 +74,7 @@ export function Privacy() {
 
       <section>
         <h2>How to delete it</h2>
-        <p>Settings, then Danger zone, then Reset everything removes your plan and history from this phone only. The server’s copy stays, and comes back the next time this phone syncs.</p>
+        <p>Settings, then Danger zone, then Reset everything removes your plan and history from this phone only. The reset doesn’t remove the server’s copy, but setting up again on this phone can overwrite it with an empty history. Workouts and weigh-ins can then be lost for good, so export a backup before you reset.</p>
         <p>To remove everything WorkStep keeps on this phone, clear this site’s data in your browser’s settings.</p>
         <p>The app can’t yet delete your account or the server’s copy. How to ask for that, and how long it is kept: to confirm.</p>
       </section>
