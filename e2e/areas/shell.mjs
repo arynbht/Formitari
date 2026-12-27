@@ -191,9 +191,11 @@ export default async function shell({ base, open, ok, axe, errors }) {
   ok('a tab keeps its place when you come back to it', todayAt > 0 && await scrolled() === todayAt, `${await scrolled()} instead of ${todayAt}`)
   await tab(places, 'Progress').click()
   ok('and so does the next one', progressAt > 0 && await scrolled() === progressAt, `${await scrolled()} instead of ${progressAt}`)
+  // Settings is at the top of the page: scrolled further, tapping it means going back up first, and that is then the place to return to.
+  const nearTop = await scrollTo(8)
   await press(places, 'Settings')
   await press(places, 'Back')
-  ok('Back from Settings returns to the same place', await scrolled() === progressAt, `${await scrolled()} instead of ${progressAt}`)
+  ok('Back from Settings returns to the same place', nearTop > 0 && await scrolled() === nearTop, `${await scrolled()} instead of ${nearTop}`)
 
   // ---- A session put away: a bar above the tabs, timers that carry on, and the phone's Back
   const bar = places.getByRole('button', { name: /^Back to the / })
