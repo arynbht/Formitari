@@ -25,7 +25,11 @@ function useSectionPage() {
     alive.current = true
     // A reload keeps the entry's state but starts at the list.
     if (history.state?.settings) history.replaceState({ ...history.state, settings: undefined }, '')
-    const pop = () => setPage(history.state?.settings ?? null)
+    const pop = () => {
+      // Fields save on blur, and a page removed while one has focus never sends it.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setPage(history.state?.settings ?? null)
+    }
     window.addEventListener('popstate', pop)
     return () => {
       alive.current = false

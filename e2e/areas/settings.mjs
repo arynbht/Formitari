@@ -249,6 +249,21 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await unfold('units')
   ok('a bodyweight typed in pounds is still set after a reload', await pounds.inputValue() === '180', await pounds.inputValue())
 
+  // The phone's Back leaves a page while the field being typed in still has focus.
+  await pounds.fill('150')
+  await page.goBack()
+  await row('units').waitFor()
+  await reload()
+  await unfold('units')
+  ok('a bodyweight left with the phone’s Back is saved', await pounds.inputValue() === '150', await pounds.inputValue())
+  await unfold('gear')
+  await owned.fill('15, 30, 45')
+  await page.goBack()
+  await row('gear').waitFor()
+  await reload()
+  await unfold('gear')
+  ok('dumbbells left with the phone’s Back are saved', await owned.inputValue() === '15, 30, 45', await owned.inputValue())
+
   // ---- The calendar file
   const download = async name => {
     const [file] = await Promise.all([page.waitForEvent('download'), press(name)])
