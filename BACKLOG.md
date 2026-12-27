@@ -74,3 +74,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 A card that means to change workouts has to record `src/lib/golden.json` again (`npx vitest run src/lib/golden.test.ts -u`), so `golden.json` needs to be in its files in scope. · seen on T-0110
 - 2026-12-27 "Too much" feedback followed by a comeback or deload week takes two steps down, though the old comment said never more than one. Behaviour kept and recorded in a test; the comment is gone. · seen on T-0111
 - 2026-12-27 bestSetE1RM in src/lib/progression.ts takes an exercise it never uses (void ex). · seen on T-0111
+- 2026-12-27 The rest countdown can show one second more than the rest (2:01 for 120 s) until the screen's once-a-second clock ticks. It did before this card too. · seen on T-0114
