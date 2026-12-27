@@ -32,6 +32,9 @@ const GEAR: Gear[] = [
   { setup: 'home', equipment: ['Machine', 'Cable'], support: [], dumbbells: [] },
 ]
 
+// The sweeps build thousands of sessions: seconds each alone, past the default 5 s when the other test files run too
+const SWEEP = { timeout: 60_000 }
+
 const day = (n: number) => new Date(Date.UTC(2026, 0, 5 + n)).toISOString().slice(0, 10)
 
 const profileOf = (gear: Gear, more: Partial<Profile>): Profile => ({
@@ -72,7 +75,7 @@ const muscleOf = (id: string) => BY_ID[id].muscle
 const stretchOf = (x: Extra) => STRETCH_BY_ID[x.id.replace(/^(warm|cool)-/, '')]
 
 describe('sessions fit their minutes', () => {
-  it('for every length, level, gear, goal and day', () => {
+  it('for every length, level, gear, goal and day', SWEEP, () => {
     const over: string[] = []
     for (const { label, input } of mixes()) {
       const g = generateWorkout(input)
@@ -81,7 +84,7 @@ describe('sessions fit their minutes', () => {
     expect(over.length, over.slice(0, 15).join('\n')).toBe(0)
   })
 
-  it('with a long gentle history, an emphasis, a weight plan and a deload week', () => {
+  it('with a long gentle history, an emphasis, a weight plan and a deload week', SWEEP, () => {
     const over: string[] = []
     for (const gear of GEAR) for (const minutes of LENGTHS) for (const experience of LEVELS) {
       const gentle: GenInput = { profile: profileOf(gear, { split: 'special', experience }), history: [], seq: 0, minutes, setup: gear.setup }
@@ -104,7 +107,7 @@ describe('sessions fit their minutes', () => {
 })
 
 describe('the cool-down', () => {
-  it('stretches only muscles of the final exercises or tight spots, and at least one trained muscle', () => {
+  it('stretches only muscles of the final exercises or tight spots, and at least one trained muscle', SWEEP, () => {
     const wrong: string[] = []
     for (const { label, input } of mixes()) {
       const g = generateWorkout(input)
@@ -118,7 +121,7 @@ describe('the cool-down', () => {
     expect(wrong.length, wrong.slice(0, 15).join('\n')).toBe(0)
   })
 
-  it('is there in every session of 30 minutes or more', () => {
+  it('is there in every session of 30 minutes or more', SWEEP, () => {
     const none: string[] = []
     for (const { label, input } of mixes()) {
       const g = generateWorkout(input)
