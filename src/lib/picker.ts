@@ -125,12 +125,19 @@ export function picker(day: DayDef, env: PickEnv, block: number) {
     }
     return top
   }
+  /** A hinge slot (hamstrings first, glutes allowed) takes work that reaches the hamstrings when the gear has any: the leg
+   *  curl is the first thing a short session drops, so this slot may be the week's only hamstring work. */
+  const reachingHamstrings = (pool: Exercise[], spec: SlotSpec) => {
+    if (spec.muscles[0] !== 'Hamstrings') return pool
+    const fits = pool.filter(e => e.muscle === 'Hamstrings' || e.secondary.includes('Hamstrings') || profile.prefs[e.id] === 'more')
+    return fits.length ? fits : pool
+  }
   /** Fill every slot spec in priority order, an emphasis's slots last so the day's own picks stay as they are.
    *  A sibling's exercise is skipped unless it is the only option left. */
   const fillSpecs = (avoidFor: (spec: SlotSpec) => Avoid = () => NO_AVOID) => {
     for (const spec of [...day.specs].sort((a, b) => Number(!!a.emphasis) - Number(!!b.emphasis) || a.priority - b.priority)) {
-      const pool = liftable(EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec) &&
-        !(spec.emphasis && gymHides(e, profile, loaded))))
+      const pool = reachingHamstrings(liftable(EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec) &&
+        !(spec.emphasis && gymHides(e, profile, loaded)))), spec)
       const avoid = avoidFor(spec)
       const fresh = pool.filter(e => !avoid.ids.has(e.id))
       const pick = best(fresh.length ? fresh : pool, spec, avoid)
