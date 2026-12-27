@@ -6,7 +6,7 @@ async function pickTime(page, time) {
   await page.locator('dialog.sheet[open]').getByRole('button', { name: time }).click()
   await page.waitForTimeout(400)
   const clashes = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.td-badge, .td-call .td-row-main')].map(el => [el.textContent.slice(0, 24), el.getBoundingClientRect()])
+    const boxes = [...document.querySelectorAll('.td-badge, .td-call .td-row-main, .td-item .td-row-main')].map(el => [el.textContent.slice(0, 24), el.getBoundingClientRect()])
     return boxes.flatMap(([a, p], i) => boxes.slice(i + 1)
       .filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1)
       .map(([b]) => `${a} on ${b}`))

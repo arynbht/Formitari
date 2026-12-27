@@ -17,7 +17,7 @@ function Clock({ seconds, load }: { seconds: number; load: Partial<Record<Muscle
         <p className="td-unit">min</p>
         {muscles.length > 0 && <p className="td-works">{muscles.slice(0, 5).join(', ')}</p>}
       </div>
-      <div className="td-clock-body"><BodyFigure load={load} /></div>
+      <div className="td-clock-body"><BodyFigure load={load} crop="full" /></div>
     </div>
   )
 }

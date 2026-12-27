@@ -1,23 +1,28 @@
 import type { Muscle } from '../types'
 
-/* The body every screen draws (design/look.html): a small whole body and a big pair of legs.
-   Shapes are the left half as seen; the right half is the same shape through `right`. */
+/* The body every screen draws: a small whole body for small sizes, and in detail (design/body.mjs) the upper body,
+   a big pair of legs and the two together. Shapes are the left half as seen; the right half is the same shape
+   through `right`. */
 
 export type View = 'front' | 'back'
 /** `thighs` and `shins` are the big legs cut down for a square picture. */
-export type Crop = 'whole' | 'upper' | 'legs' | 'thighs' | 'shins'
+export type Crop = 'whole' | 'upper' | 'full' | 'legs' | 'thighs' | 'shins'
 export type Box = [x: number, y: number, width: number, height: number]
 /** `over` lies on top of another muscle, so it is only drawn when it is worked itself. */
 type Shape = { m: Muscle[]; d: string; over?: boolean }
 type Drawing = {
   /** Skin drawn once, and skin drawn on each half. */
   mid: string[]; side: string[]
+  /** The big legs' skin, placed under another drawing and cut off above `from`. */
+  under?: { at: string; d: string[]; from: number }
   left?: string; right: string
   /** Where a left-half x lands on the right half. */
   mirror: number
   shift: number
   parts: Record<View, Shape[]>
   cuts?: Record<View, string>
+  /** Where a line or a number for each muscle starts, on the left half. */
+  spots: Partial<Record<Muscle, [number, number]>>
 }
 
 const on = (d: string, ...m: Muscle[]): Shape => ({ m, d })
@@ -57,6 +62,68 @@ const PERSON: Drawing = {
       on('M42,186 C40,194 41,204 43,212 C46,214 49,213 50,210 C52,202 52,194 51,186 C48,183 45,183 42,186 Z', 'Calves'),
     ],
   },
+  spots: {
+    Chest: [51, 55], Back: [50, 74], Shoulders: [36, 48], 'Side Delts': [33, 51], 'Rear Delts': [36, 48],
+    Biceps: [29.5, 69], Triceps: [27.5, 69], Forearms: [24, 101], Core: [56, 86], Traps: [54, 40],
+    Quads: [46, 145], Adductors: [56, 140], Abductors: [44, 102], Glutes: [49, 119], Hamstrings: [48, 150], Calves: [46, 198],
+  },
+}
+
+const MID = ['M150,4 C163,4 172.5,16 172.5,33 C172.5,42 169,51 163,58 C159,63 155,66 150,66 C145,66 141,63 137,58 C131,51 127.5,42 127.5,33 C127.5,16 137,4 150,4 Z']
+const SIDE = [
+  'M150,54 L135,54 C136,68 134,77 124,82 C112,87 101,87 91,92 C85,104 86,120 89,134 C91,152 97,176 100,196 C102,212 100,228 96,246 C93,262 92,282 92,312 L150,312 Z',
+  'M96,89 C79,85 64,95 60,114 C58,129 60,142 57,158 C54,176 54,190 49,205 C43,221 39,240 38,262 C38,276 36,294 34,312 L51,312 C56,292 64,272 72,252 C80,234 84,217 86,200 C90,182 94,162 93,146 C95,126 101,106 96,89 Z',
+]
+const BIG_FOREARM = [
+  on('M57,200 C50,209 45,223 43,239 C42,251 42,261 43,270 C49,259 55,241 60,225 C64,213 63,204 57,200 Z', 'Forearms'),
+  on('M73,205 C70,217 64,233 58,247 C54,257 50,267 48,276 C53,275 58,269 62,261 C70,246 77,228 79,213 C79,206 76,202 73,205 Z', 'Forearms'),
+]
+const SIDE_DELT = 'M93,91 C79,89 67,98 63.500,114 C62,126 64,136 69,144 C75,141 79,136 81,130 C79,115 83,101 93,91 Z'
+
+const UPPER: Drawing = {
+  mid: MID, side: SIDE,
+  right: 'translate(300) scale(-1 1)', mirror: 300, shift: 0,
+  parts: {
+    front: [
+      on('M137.500,66 C136,76 128,82 113,87.500 C122,90 134,91.500 144,94 C143,84 141,74 137.500,66 Z', 'Traps'),
+      on('M147,99 C134,94 118,92.500 104,95 C100,101 97.500,108 96,115 C112,111 132,112.500 147,118 Z', 'Chest'),
+      on('M147,121 C131,115 111,114 95.500,118.500 C92,128 94,139 102,146 C115,154 136,152 147,143 Z', 'Chest'),
+      on(SIDE_DELT, 'Side Delts'),
+      on('M100,95 C91,96 84.500,106 83.500,118 C83,127 84.500,134 88,138 C91,128 94,117 97,107 C99,102 101,97.500 100,95 Z', 'Shoulders'),
+      on('M85,140 C79,147 75,159 72,173 C70,184 69.500,192 71.500,197 C76,200 80.500,196 82.500,189 C87,175 90,158 89,145 C88.500,140 87,138.500 85,140 Z', 'Biceps'),
+      on('M71.500,149 C66,156 62,168 60,181 C59.500,190 61.500,195.500 66,196.500 C67.500,186 70,172 74,160 C76,153 75.500,148.500 71.500,149 Z', 'Biceps'),
+      ...BIG_FOREARM,
+      on('M147,150 C140,154.500 134,156 128.500,156 C127.500,161 127.500,166 128.500,171 C135,172.500 141,172.500 147,171 Z', 'Core'),
+      on('M147,174 C141,175.500 135,175.500 128.500,174 C127.500,181 127.500,188 128.500,194 C135,196 141,196 147,195 Z', 'Core'),
+      on('M147,198 C141,199 135,199 128.500,197 C127.500,204 127.500,212 129,219 C135,221 141,221 147,220 Z', 'Core'),
+      on('M147,223 C141,224 135,224 129,222 C129.500,240 135,262 147,280 Z', 'Core'),
+      on('M124.500,170 C118,171 112,174 106,180 C106,194 108,208 107,222 C105,232 103,240 102,248 C112,256 122,262 131,266 C126,246 123.500,206 124.500,170 Z', 'Core'),
+      on('M96,148 C97,153 98,158 100,162 C106,161 112,158 117,153 C109,153 102,151 96,148 Z'),
+      on('M101,166 C102,171 103,174 104.500,177 C110,173 116,169 122,167 C122,163 122,160 121,157 C115,162 108,165 101,166 Z'),
+    ],
+    back: [
+      on('M147,66 C144,61.500 141.500,59.500 139.500,61 C138,75 127,84.500 108,90.500 C118,96 127,103 133,113 C139,126 143,146 147,170 Z', 'Traps'),
+      on(SIDE_DELT, 'Side Delts'),
+      on('M99,92 C90,97 84,107 83,119 C83.500,125 85,129 87,131 C94,124 103,115 111,105 C108,99 104,94.500 99,92 Z', 'Rear Delts'),
+      on('M114,106 C106,117 97,126 90,133 C91,139 95,143 101,144 C113,142 124,135 131,126 C127,117 121,110 114,106 Z', 'Back'),
+      on('M134,130 C126,140 114,146.500 100,148 C96,148 93,146.500 91.500,144 C93,164 99,188 105,207 C111,221 121,231 133,238 C134,215 139,192 145.500,175 C142,160 138.500,145 134,130 Z', 'Back'),
+      on('M147,180 C141.500,196 137.500,218 136.500,241 C136,256 139,267 147,274 Z', 'Back'),
+      on('M106,215 C105,227 102,240 99,250 C107,255 119,253 130,246 C121,238 112,229 106,215 Z'),
+      on('M147,283 C132,266 108,262 97,276 C94,288 93.500,300 93.500,312 L147,312 Z', 'Glutes'),
+      on('M85.500,135 C80,146 76,161 73,178 C72,188 75,193.500 79,191 C86,178 90.500,162 91,148 C90,141 88,136 85.500,135 Z', 'Triceps'),
+      on('M71,148 C64,155 60.500,167 59,180 C59,189 62.500,193 67,189.500 C69,177 72.500,163 77,151 C76.500,147.500 74,146 71,148 Z', 'Triceps'),
+      on('M66,194 C69,196.500 74,197 79,195 C76,200 72,203 67,204 C64,201 64,197 66,194 Z'),
+      ...BIG_FOREARM,
+    ],
+  },
+  cuts: {
+    front: 'M141,104 C128,101 115,101 104,105 M141,127 C128,125 114,125 101,128 M139,136 C127,137 115,137 104,135 M74,101 C70,110 69,122 71,133 M93,104 C89,112 87,121 87,129 M83,150 C79,162 77,175 76,188 M69,158 C66,168 65,179 64,188 M115,182 C114,202 116,224 119,244',
+    back: 'M143,142 C140,126 135,112 127,101 M142,104 C139,97 135,92 130,88 M74,101 C70,110 69,122 71,133 M102,100 C96,106 91,113 89,120 M121,117 C114,125 106,132 98,137 M131,146 C122,160 112,166 100,168 M137,166 C130,186 122,198 108,204 M84,147 C81,159 78,172 77,183 M69,157 C66,167 64,177 63,185 M143,200 C141,216 141,234 142,252',
+  },
+  spots: {
+    Chest: [121, 131], Shoulders: [90, 113], 'Side Delts': [70, 116], Biceps: [78, 170], 'Rear Delts': [95, 113],
+    Back: [121, 184], Triceps: [81, 165], Core: [138, 184], Forearms: [52, 235], Traps: [134, 92],
+  },
 }
 
 const GLUTE = 'M26,62 C18,84 24,112 46,120 C66,126 90,122 96,108 C98,92 98,72 97,56 C86,44 70,40 56,42 C42,44 32,50 26,62 Z'
@@ -95,11 +162,41 @@ const LEGS: Drawing = {
     front: 'M55,104 C53,136 56,168 59,192 M31,110 C31,140 36,168 43,192 M79,146 C80,166 78,186 76,204',
     back: 'M40,140 C39,166 42,190 46,212 M74,142 C73,168 70,192 68,214 M45,262 C42,284 44,304 49,318 M71,262 C72,284 71,304 69,320 M50,56 C62,72 78,92 92,104',
   },
+  spots: { Core: [66, 52], Quads: [56, 140], Adductors: [89, 114], Abductors: [32, 66], Glutes: [56, 85], Hamstrings: [75, 175], Calves: [46, 290] },
+}
+
+/* The whole body in detail: the upper body over the big legs, which sit under it through LEG_AT. */
+const LEG_AT = { x: 64.43, y: 242, width: 0.86, height: 0.67 }
+const legX = (x: number) => Math.round((x * LEG_AT.width + LEG_AT.x) * 100) / 100
+const legY = (y: number) => Math.round((y * LEG_AT.height + LEG_AT.y) * 100) / 100
+/** A leg path in the whole body's coordinates. */
+const legPath = (d: string) => {
+  let i = 0
+  return d.replace(/-?\d+(?:\.\d+)?/g, n => String((i++ % 2 ? legY : legX)(Number(n))))
+}
+/** The legs have their own lower belly and back, which the upper body already draws. */
+const legParts = (view: View) => LEGS.parts[view].filter(p => !p.m.includes('Core') && !p.m.includes('Back')).map(p => ({ ...p, d: legPath(p.d) }))
+
+const FULL: Drawing = {
+  ...UPPER,
+  side: [
+    'M150,54 L135,54 C136,68 134,77 124,82 C112,87 101,87 91,92 C85,104 86,120 89,134 C91,152 97,176 100,196 C102,212 100,226 97,238 C93,254 85.500,264 83.300,283 L150,283 Z',
+    'M96,89 C79,85 64,95 60,114 C58,129 60,142 57,158 C54,176 54,190 49,205 C43,221 39,240 38,262 C38,276 35,286 33,298 C31,311 32,325 37,333 C41,338 46,334 48,324 C50,312 53,300 57,289 C61,278 67,265 72,252 C80,234 84,217 86,200 C90,182 94,162 93,146 C95,126 101,106 96,89 Z',
+  ],
+  under: { at: `translate(${LEG_AT.x} ${LEG_AT.y}) scale(${LEG_AT.width} ${LEG_AT.height})`, d: LEGS.side, from: 58 },
+  parts: {
+    front: [...UPPER.parts.front, ...legParts('front')],
+    back: [...UPPER.parts.back.filter(p => !p.m.includes('Glutes')), ...legParts('back')],
+  },
+  cuts: { front: `${UPPER.cuts!.front} ${legPath(LEGS.cuts!.front)}`, back: `${UPPER.cuts!.back} ${legPath(LEGS.cuts!.back)}` },
+  // The upper body's spots, and the legs' for all but the core, which the upper body draws.
+  spots: { ...Object.fromEntries(Object.entries(LEGS.spots).map(([m, [x, y]]) => [m, [legX(x), legY(y)]])), ...UPPER.spots },
 }
 
 export const FRAMES: Record<Crop, { drawing: Drawing; box: Box }> = {
   whole: { drawing: PERSON, box: [14, 4, 92, 232] },
-  upper: { drawing: PERSON, box: [14, 4, 92, 124] },
+  upper: { drawing: UPPER, box: [22, 0, 256, 306] },
+  full: { drawing: FULL, box: [22, 0, 256, 542] },
   legs: { drawing: LEGS, box: [0, 0, 200, 442] },
   thighs: { drawing: LEGS, box: [0, 20, 200, 220] },
   shins: { drawing: LEGS, box: [0, 200, 200, 220] },
@@ -110,41 +207,28 @@ const LOWER: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductor
 
 export const viewOf = (m: Muscle): View => (BACK_VIEW.includes(m) ? 'back' : 'front')
 
-/** The part of the body that shows everything a day works. */
-export function cropFor(muscles: Muscle[]): 'whole' | 'upper' | 'legs' {
-  const low = muscles.filter(m => LOWER.includes(m)).length
-  if (low === 0) return muscles.length ? 'upper' : 'whole'
-  return low === muscles.length ? 'legs' : 'whole'
+/** The part of the body that shows everything a day works. A leg day's core work shows on the legs' own drawing. */
+export function cropFor(muscles: Muscle[]): 'whole' | 'upper' | 'legs' | 'full' {
+  if (!muscles.length) return 'whole'
+  if (!muscles.some(m => LOWER.includes(m))) return 'upper'
+  return muscles.every(m => LOWER.includes(m) || m === 'Core') ? 'legs' : 'full'
 }
 
-/** Where a line to each muscle starts, on the left half of each drawing. */
-const SPOTS: Record<'person' | 'legs', Partial<Record<Muscle, [number, number]>>> = {
-  person: {
-    Chest: [51, 55], Back: [50, 74], Shoulders: [36, 48], 'Side Delts': [33, 51], 'Rear Delts': [36, 48],
-    Biceps: [29.5, 69], Triceps: [27.5, 69], Forearms: [24, 101], Core: [56, 86], Traps: [54, 40],
-    Quads: [46, 145], Adductors: [56, 140], Abductors: [44, 102], Glutes: [49, 119], Hamstrings: [48, 150], Calves: [46, 198],
-  },
-  legs: { Quads: [56, 140], Adductors: [89, 114], Abductors: [32, 66], Glutes: [56, 85], Hamstrings: [75, 175], Calves: [46, 290] },
+/** A left-half point as fractions of a crop's box. */
+function inBox(crop: Crop, view: View, x: number, y: number) {
+  const { drawing, box: [bx, by, bw, bh] } = FRAMES[crop]
+  return { x: ((view === 'back' ? drawing.mirror - x : x + drawing.shift) - bx) / bw, y: (y - by) / bh }
 }
 
 /** The view that shows a muscle, and where on it, as fractions of the figure's box. The point holds
     for the split figure (front on the left, back on the right) and for that view alone. Nothing when
     the crop leaves the muscle out. */
 export function spot(m: Muscle, crop: Crop = 'whole'): { view: View; x: number; y: number } | undefined {
-  const { drawing, box: [bx, by, bw, bh] } = FRAMES[crop]
-  const at = SPOTS[drawing === LEGS ? 'legs' : 'person'][m]
+  const at = FRAMES[crop].drawing.spots[m]
   if (!at) return undefined
   const view = viewOf(m)
-  const x = ((view === 'back' ? drawing.mirror - at[0] : at[0] + drawing.shift) - bx) / bw, y = (at[1] - by) / bh
+  const { x, y } = inBox(crop, view, ...at)
   return y >= 0 && y <= 1 ? { view, x, y } : undefined
-}
-
-/** A muscle as one outline where its heads would leave gaps in the filling. */
-const WHOLE: Partial<Record<Muscle, string>> = {
-  Quads: 'M24,94 C27,84 37,82 43,90 C48,80 60,82 66,96 C70,112 72,122 75,124 C82,126 87,142 85,164 C86,184 85,196 82,206 C80,221 72,222 67,216 C63,219 57,219 52,214 C49,218 45,218 40,214 C28,176 20,130 24,94 Z',
-  Glutes: GLUTE,
-  Hamstrings: 'M28,126 C40,131 70,134 94,126 C90,160 82,190 77,220 C74,232 62,232 60,221 C58,215 54,215 52,220 C51,228 46,232 42,222 C32,190 26,156 28,126 Z',
-  Calves: 'M36,256 C39,244 48,242 55,249 C61,241 78,242 82,260 C86,282 84,304 76,326 C72,340 64,340 61,328 C59,332 54,334 46,330 C36,312 32,282 36,256 Z',
 }
 
 /** Points along a path of absolute M, L, C and Z, close enough to measure it. */
@@ -164,20 +248,141 @@ export function outline(d: string): [number, number][] {
   return out
 }
 
-/** One muscle close up, to fill from the bottom. `bands` run from the bottom, one per set, each as
-    fractions of the figure's box, so a screen can lay its labels over them. */
-export function fillLayout(muscle: Muscle, sets: number) {
-  const view = viewOf(muscle), crop: Crop = LOWER.includes(muscle) ? 'legs' : 'whole'
+/** The stretches of a shape that the line at `y` crosses, left to right. */
+function across(poly: [number, number][], y: number): [number, number][] {
+  const xs: number[] = []
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[j]
+    if (ay > y !== by > y) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax))
+  }
+  xs.sort((a, b) => a - b)
+  return Array.from({ length: xs.length >> 1 }, (_, i) => [xs[2 * i], xs[2 * i + 1]])
+}
+const covers = (poly: [number, number][], x: number, y: number) => across(poly, y).some(([a, b]) => x > a && x < b)
+
+type Candidate = { view: View; x: number; y: number }
+const CANDIDATES = new Map<string, Candidate[]>()
+
+/** Every point of a muscle a number may sit on, on either view that draws it. It doesn't depend on the figure's size,
+    so each muscle is worked out once. */
+function candidates(m: Muscle, crop: Crop) {
+  const key = `${crop} ${m}`
+  let points = CANDIDATES.get(key)
+  if (points) return points
+  points = []
+  for (const view of ['front', 'back'] as const) {
+    const shapes = FRAMES[crop].drawing.parts[view].map(p => ({ own: p.m.includes(m), seen: p.m.length > 0, poly: outline(p.d) }))
+    for (const [k, s] of shapes.entries()) {
+      if (!s.own) continue
+      const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1])
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 2) for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2) {
+        if (!covers(s.poly, x - 1, y) || !covers(s.poly, x + 1, y)) continue
+        // Not where another muscle is drawn over this one.
+        if (!shapes.slice(k + 1).some(o => o.seen && !o.own && covers(o.poly, x, y))) points.push({ view, x, y })
+      }
+    }
+  }
+  CANDIDATES.set(key, points)
+  return points
+}
+
+/** Where the numbers of these lifts sit on a figure `width` pixels wide: one for each, on its own muscle, `apart`
+    pixels or more from each other across or down, and side by side where two lifts share a muscle that is wide
+    enough. A number with no room on the muscle's usual view takes the other one, when that draws it too. As
+    fractions of the figure's box; nothing when they don't all fit at this size. */
+export function pins(muscles: Muscle[], crop: Crop, width: number, apart: number): { x: number; y: number }[] | undefined {
+  const { drawing, box: [, , bw, bh] } = FRAMES[crop]
+  const scale = width / bw
+  // The smallest muscles have the least room, so they choose first.
+  const order = muscles.map((m, i) => ({ m, i, points: candidates(m, crop) })).sort((a, b) => a.points.length - b.points.length)
+  // A number left without room goes to the front of the queue, and they all choose again. When that isn't enough,
+  // they pack towards a corner of their muscles.
+  for (const corner of [undefined, [-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let again = 0; again <= muscles.length; again++) {
+    const out: { x: number; y: number }[] = []
+    const left = order.find(({ m, i, points }) => {
+      const at = drawing.spots[m]
+      if (!at) return true
+      const share = muscles.filter(o => o === m).length, nth = muscles.slice(0, i).filter(o => o === m).length
+      // The first is the leftmost on screen; the back view is mirrored.
+      const aim = ((nth - (share - 1) / 2) * apart) / scale
+      let best: { x: number; y: number } | undefined, near = Infinity
+      for (const { view, x, y } of points) {
+        // Any point of the usual view comes before the other view.
+        const far = (corner ? corner[0] * x + 3 * corner[1] * y : Math.abs(x - at[0] - (view === 'back' ? -aim : aim)) + 3 * Math.abs(y - at[1]))
+          + (view === viewOf(m) ? 0 : 10000)
+        if (far >= near) continue
+        const p = inBox(crop, view, x, y)
+        if (out.every(o => !o || Math.max(Math.abs(p.x - o.x) * bw, Math.abs(p.y - o.y) * bh) * scale >= apart)) { best = p; near = far }
+      }
+      if (!best) return true
+      out[i] = best
+      return false
+    })
+    if (!left) return out
+    order.splice(order.indexOf(left), 1)
+    order.unshift(left)
+  }
+  return undefined
+}
+
+/** A muscle as one outline where its heads would leave gaps in the filling. Triceps, forearms and core join the
+    outer edges of their own parts; the traps join their two halves across the spine, where one half is too thin. */
+const WHOLE: Partial<Record<Muscle, string>> = {
+  Traps: 'M147,66 C144,61.500 141.500,59.500 139.500,61 C138,75 127,84.500 108,90.500 C118,96 127,103 133,113 C139,126 143,146 147,170 L153,170 C157,146 161,126 167,113 C173,103 182,96 192,90.500 C173,84.500 162,75 160.500,61 C158.500,59.500 156,61.500 153,66 Z',
+  Chest: 'M147,99 C134,94 118,92.500 104,95 C98,104 92,118 93,130 C94,138 97,142 102,146 C115,154 136,152 147,143 Z',
+  Back: 'M114,106 C121,110 128,118 134,129 C138.500,145 142,160 145.500,175 C139,192 134,215 133,238 C121,231 111,221 105,207 C98,188 92,160 90,134 C97,126 106,117 114,106 Z',
+  Biceps: 'M85,140 C80,142 76,147 72,149 C66,156 62,168 60,181 C59.500,190 61.500,195.500 66,196.500 C73,200 80.500,196 82.500,189 C87,175 90,158 89,145 C88.500,140 87,138.500 85,140 Z',
+  Triceps: 'M85.500,135 C88,136 90,141 91,148 C90.500,162 86,178 79,191 C75,193.500 71,192 67,189.500 C62.500,193 59,189 59,180 C60.500,167 64,155 71,148 C74,146 76.500,147.500 77,151 Z',
+  Forearms: 'M57,200 C63,204 64,213 60,225 L73,205 C76,202 79,206 79,213 C77,228 70,246 62,261 C58,269 53,275 48,276 L43,270 C42,261 42,251 43,239 C45,223 50,209 57,200 Z',
+  Core: 'M147,150 C140,154.500 134,156 128.500,156 C127.500,161 127.500,166 128.500,171 L124.500,170 C118,171 112,174 106,180 C106,194 108,208 107,222 C105,232 103,240 102,248 C112,256 122,262 131,266 L147,280 Z',
+  Quads: 'M24,94 C27,84 37,82 43,90 C48,80 60,82 66,96 C70,112 72,122 75,124 C82,126 87,142 85,164 C86,184 85,196 82,206 C80,221 72,222 67,216 C63,219 57,219 52,214 C49,218 45,218 40,214 C28,176 20,130 24,94 Z',
+  Glutes: GLUTE,
+  Hamstrings: 'M28,126 C40,131 70,134 94,126 C90,160 82,190 77,220 C74,232 62,232 60,221 C58,215 54,215 52,220 C51,228 46,232 42,222 C32,190 26,156 28,126 Z',
+  Calves: 'M36,256 C39,244 48,242 55,249 C61,241 78,242 82,260 C86,282 84,304 76,326 C72,340 64,340 61,328 C59,332 54,334 46,330 C36,312 32,282 36,256 Z',
+}
+
+/** A set's label sits where the muscle is at least this share of its widest. */
+const ROOM = 0.5
+
+/** One muscle close up, to fill from the bottom. `bands` run from the bottom, one per set, each as fractions of the
+    figure's box, and cover the whole muscle: their top edges are the levels of the filling. `rows` are where the
+    sets' labels go: equal parts of the muscle where it is wide enough, `x` its middle there. A row is at least
+    `least` of the muscle's height, which widens that part when there are many sets. */
+export function fillLayout(muscle: Muscle, sets: number, least = 0) {
+  const view = viewOf(muscle), crop: Crop = LOWER.includes(muscle) ? 'legs' : 'upper'
   const { drawing } = FRAMES[crop]
-  const whole = drawing === LEGS ? WHOLE[muscle] : undefined
+  const whole = WHOLE[muscle]
   const shapes = whole ? [whole] : drawing.parts[view].filter(p => p.m.includes(muscle)).map(p => p.d)
-  const points = shapes.flatMap(outline)
+  const polys = shapes.map(outline)
+  const points = polys.flat()
   const xs = points.map(p => p[0]), ys = points.map(p => p[1])
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
-  const height = y1 - y0, width = Math.max((x1 - x0) * 1.6, height * 0.6), top = y0 - height * 0.2, tall = height * 1.4
+  const height = y1 - y0, width = Math.max((x1 - x0) * 1.6, height * 0.6), top = y0 - height * 0.1, tall = height * 1.2
   const box: Box = [(x0 + x1) / 2 + drawing.shift - width / 2, top, width, tall]
-  const bands = Array.from({ length: sets }, (_, i) => ({ top: (y1 - ((i + 1) * height) / sets - top) / tall, height: height / sets / tall }))
-  return { view, crop, box, shapes, x0, x1, y0, y1, bands }
+
+  const widest = (y: number) => polys.flatMap(p => across(p, y)).reduce((best, run) => (run[1] - run[0] > best[1] - best[0] ? run : best), [0, 0])
+  const lines = Array.from({ length: 100 }, (_, i) => y0 + ((i + 0.5) * height) / 100).map(y => ({ y, run: widest(y) }))
+  const most = Math.max(...lines.map(l => l.run[1] - l.run[0]))
+  const roomy = lines.filter(l => l.run[1] - l.run[0] >= ROOM * most)
+  let high = roomy[0].y, low = roomy[roomy.length - 1].y
+  const need = Math.min(height, sets * least * height)
+  if (low - high < need) {
+    // The stretch that tall whose narrowest label row is widest.
+    const narrowest = (from: number) => Math.min(...Array.from({ length: sets }, (_, i) => widest(from + ((i + 0.5) * need) / sets)).map(([a, b]) => b - a))
+    high = Array.from({ length: 41 }, (_, i) => y0 + (i * (height - need)) / 40).reduce((best, from) => (narrowest(from) > narrowest(best) ? from : best))
+    low = high + need
+  }
+  const step = (low - high) / sets
+  const rows = Array.from({ length: sets }, (_, i) => {
+    const from = low - (i + 1) * step
+    // Across all the muscle at that height, so a label sits between two lobes rather than on one.
+    const runs = polys.flatMap(p => across(p, from + step / 2))
+    const middle = (Math.min(...runs.map(r => r[0])) + Math.max(...runs.map(r => r[1]))) / 2
+    return { top: (from - top) / tall, height: step / tall, x: (middle + drawing.shift - box[0]) / width }
+  })
+  const level = (i: number) => (i === 0 ? y1 : i === sets ? y0 : low - i * step)
+  const bands = Array.from({ length: sets }, (_, i) => ({ top: (level(i + 1) - top) / tall, height: (level(i) - level(i + 1)) / tall }))
+  return { view, crop, box, shapes, x0, x1, y0, y1, bands, rows }
 }
 
 /** The colour of a muscle worked this much (0 to 1): half is a muscle that helps, 1 is the one the
