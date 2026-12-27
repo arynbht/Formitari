@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Ban, ThumbsDown, ThumbsUp } from 'lucide-react'
-import type { AppState, Exercise, Muscle, Profile, SplitStyle } from '../types'
+import type { AppState, CustomWeek as SavedWeek, Exercise, Follow, Muscle, Profile, SplitStyle } from '../types'
 import { canPerform, capabilities } from '../lib/kit'
+import { autoWeek, emptyWeek } from '../lib/custom'
 import { useAccount } from '../lib/auth'
 import { LOCKED, SPLIT_LABEL, SPLITS, slotsFor } from '../lib/plan'
 import { DOW, trainingDays, weekStrip } from '../lib/schedule'
@@ -9,14 +10,16 @@ import { actions } from '../lib/store'
 import { todayISO } from '../lib/units'
 import { redeemCode } from '../lib/unlocks'
 import { BodyFigure } from './BodyFigure'
-import { Chip, MainButton, Notice, ScreenHeader, Seg, Sheet } from './kit'
+import { Chip, MainButton, Notice, QuietButton, ScreenHeader, Seg, Sheet, State } from './kit'
+import { CustomWeek } from './custom/CustomWeek'
 import { Library } from './plan/Library'
 import { Week } from './plan/Week'
 import './plan.css'
 
 const STYLES: SplitStyle[] = ['auto', 'full-body', 'upper-lower', 'ppl', 'special']
 const VIEWS: { value: 'week' | 'exercises'; label: string }[] = [{ value: 'week', label: 'Week' }, { value: 'exercises', label: 'Exercises' }]
-const ABOUT: Partial<Record<SplitStyle, string>> = {
+const FOLLOWS: { value: Follow; label: string }[] = [{ value: 'auto', label: 'Auto' }, { value: 'custom', label: 'Custom' }]
+const ABOUT:Partial<Record<SplitStyle, string>> = {
   special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, and cardio after every session that starts easy and adds short bike intervals after about four weeks. Today tracks your weekly movement toward 150 minutes, rising to 250 as you go. If you have a health condition, check with your doctor before you start.',
 }
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)
@@ -112,13 +115,23 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
   // The rotation reads from the next day on.
   const upcoming = [...slots.slice(nextIdx), ...slots.slice(0, nextIdx)]
   const closeSheet = () => setSheet(null)
+  // Custom with no week yet is only a look at the offer: what Today follows changes once there is a week.
+  const [offered, setOffered] = useState(false)
+  const follow: Follow = profile.follow === 'custom' || (offered && !profile.custom) ? 'custom' : 'auto'
+  const choose = (next: Follow) => {
+    setOffered(next === 'custom' && !profile.custom)
+    if (next === 'custom' ? profile.custom : profile.follow === 'custom') actions.patchProfile({ follow: next })
+  }
+  const start = (custom: SavedWeek) => actions.patchProfile({ custom, follow: 'custom' })
 
   return (
     <div className="plan">
-      <ScreenHeader title="Plan" sub={<div className="plan-words"><Seg label="Plan view" value={view} options={VIEWS} onChange={setView} /></div>} />
+      <ScreenHeader title="Plan" sub={<div className="plan-words">{view === 'week'
+        ? <Seg label="Who picks your week" value={follow} options={FOLLOWS} onChange={choose} />
+        : <Seg label="Plan view" value={view} options={VIEWS} onChange={setView} />}</div>} />
 
-      {/* Both stay mounted, so the search and the picked day are still there on the way back. */}
-      <div className="plan-view" hidden={view !== 'week'}>
+      {/* All stay mounted, so the search and the picked days are still there on the way back. */}
+      <div className="plan-view" hidden={view !== 'week' || follow !== 'auto'}>
         <Week state={state} profile={profile} week={week} today={today} />
 
         <div className="plan-lead">
@@ -143,6 +156,22 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
           </ol>
         </section>
       </div>
+      {profile.custom && (
+        <div hidden={view !== 'week' || follow !== 'custom'}>
+          <CustomWeek week={profile.custom} profile={profile} />
+        </div>
+      )}
+      {view === 'week' && follow === 'custom' && !profile.custom && (
+        <State kind="empty" title="Build your own week" action={<>
+          <MainButton onClick={() => start(autoWeek(profile, state.history, state.cursor))}>Start from my Auto week</MainButton>
+          <QuietButton float onClick={() => start(emptyWeek())}>Start empty</QuietButton>
+        </>}>You choose what each day is. WorkStep keeps it that way and only suggests the weight.</State>
+      )}
+      {view === 'week' && (follow === 'auto' || profile.custom) && (
+        <div className="plan-more" role="group" aria-label="Plan view">
+          <QuietButton float onClick={() => setView('exercises')}>Exercises</QuietButton>
+        </div>
+      )}
       <div hidden={view !== 'exercises'}>
         <Library profile={profile} onPick={e => { setPicked(e); setSheet('exercise') }} />
       </div>
