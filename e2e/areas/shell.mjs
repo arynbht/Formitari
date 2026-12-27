@@ -405,7 +405,7 @@ export default async function shell({ base, open, ok, axe, errors }) {
 
   const one = await phone('/')
   await signIn(one, 'Create account')
-  await heading(one, 'Set up WorkStep').waitFor()
+  await heading(one, 'Set up Formitari').waitFor()
   await one.getByRole('textbox', { name: /name/i }).fill('Robin')
   await press(one, /Get Stronger/)
   for (let i = 0; i < 3; i++) await press(one, 'Continue')

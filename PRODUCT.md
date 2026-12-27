@@ -18,7 +18,7 @@ A self-directed lifter training 2–6 days a week at a commercial gym or a home 
 
 ## Product Purpose
 
-WorkStep generates today's workout (lifting, stretch or circuit) from the user's goal, experience, equipment, available time and history, then tells them exactly what to lift and why. It is a Fitbod-style generator that fixes the reference app's known flaws:
+Formitari generates today's workout (lifting, stretch or circuit) from the user's goal, experience, equipment, available time and history, then tells them exactly what to lift and why. It is a Fitbod-style generator that fixes the reference app's known flaws:
 
 - workouts vary session to session while main lifts stay stable for a block;
 - one scheduler (a slot cursor) drives generation, the week view and reminders;
@@ -28,7 +28,7 @@ WorkStep generates today's workout (lifting, stretch or circuit) from the user's
 - every exercise has a staple/variant/niche tier and corrected movement tags;
 - first-time weights are estimated, variants share strength, bodyweight lifts gain added load, RIR and planned deloads are supported.
 
-Whoever would rather choose can build their own week (Custom): WorkStep then changes nothing in it and only suggests the weight. It also keeps progress (sets per muscle, strength, history) and body weight, with an optional weight-loss plan.
+Whoever would rather choose can build their own week (Custom): Formitari then changes nothing in it and only suggests the weight. It also keeps progress (sets per muscle, strength, history) and body weight, with an optional weight-loss plan.
 
 Success: the user opens the app, sees a credible workout in seconds, logs sets with minimal taps, and sees the next target improve.
 
@@ -38,7 +38,7 @@ Honest generator: it reports Ready / Limited / Not enough equipment and explains
 
 ## Terminology
 
-Auto = WorkStep decides the week. Custom = the user decides each weekday. Slot = one training day in the split (Push, Pull, Legs…). Cursor = which slot is next. Lead = main lift of a day. Tier = staple / variant / niche. RIR = reps in reserve.
+Auto = Formitari decides the week. Custom = the user decides each weekday. Slot = one training day in the split (Push, Pull, Legs…). Cursor = which slot is next. Lead = main lift of a day. Tier = staple / variant / niche. RIR = reps in reserve.
 
 ## Constraints
 

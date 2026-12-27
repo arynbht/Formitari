@@ -165,7 +165,7 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
         <State kind="empty" title="Build your own week" action={<>
           <MainButton onClick={() => start(autoWeek(profile, state.history, state.cursor))}>Start from my Auto week</MainButton>
           <QuietButton float onClick={() => start(emptyWeek())}>Start empty</QuietButton>
-        </>}>You choose what each day is. WorkStep keeps it that way and only suggests the weight.</State>
+        </>}>You choose what each day is. Formitari keeps it that way and only suggests the weight.</State>
       )}
       {view === 'week' && (follow === 'auto' || profile.custom) && (
         <div className="plan-more" role="group" aria-label="Plan view">

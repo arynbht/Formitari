@@ -28,7 +28,7 @@ const lift = (x: WorkoutExercise, sets: number): Lift => {
 
 type Day = { lifts: Lift[]; minutes?: number }
 
-/** A done day's lifts are what was logged; a day still to come is what WorkStep would build for it now. */
+/** A done day's lifts are what was logged; a day still to come is what Formitari would build for it now. */
 function weekLifts(state: AppState, profile: Profile, week: WeekCell[], today: string): Day[] {
   const choice = state.todayMinutes?.date === today ? state.todayMinutes : undefined
   let ahead = 0

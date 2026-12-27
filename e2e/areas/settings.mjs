@@ -327,7 +327,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await press('Reset everything')
   await axe(page, 'reset, asking first')
   await press('Delete everything')
-  const setup = page.getByRole('heading', { name: 'Set up WorkStep' })
+  const setup = page.getByRole('heading', { name: 'Set up Formitari' })
   await shows('reset goes back to setup', setup)
   await reload().catch(() => {})
   await setup.waitFor()
@@ -344,7 +344,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await shows('restoring a backup says what it will replace', section('data').getByText(/^Restoring a backup replaces what is on this phone: your plan and settings, \d+ workouts? and \d+ weigh-ins?\./))
   for (const [what, text] of [['cut short', backup.text.slice(0, backup.text.length / 2)], ['with the wrong shape', '{"history":"none","profile":{}}']]) {
     await pick('Import backup', 'damaged.json', text)
-    await shows(`a backup ${what} says it isn’t one`, page.getByRole('alert').filter({ hasText: 'That file isn’t a WorkStep backup, so nothing changed.' }))
+    await shows(`a backup ${what} says it isn’t one`, page.getByRole('alert').filter({ hasText: 'That file isn’t a Formitari backup, so nothing changed.' }))
     ok(`a backup ${what} changes nothing`, isDeepStrictEqual(await stored(), fresh))
     await reload()
     await unfold('data')

@@ -73,7 +73,7 @@ export interface Profile {
   custom?: CustomWeek         // an app from before Custom doesn't know these two, keeps them and stays on Auto
 }
 
-/** Auto: WorkStep picks each workout. Custom: the user's own week. */
+/** Auto: Formitari picks each workout. Custom: the user's own week. */
 export type Follow = 'auto' | 'custom'
 
 /** One exercise in a custom day. For a timed hold, reps holds seconds (as everywhere else). */
