@@ -2,8 +2,8 @@
 .cw-head { display: flex; justify-content: space-between; align-items: center; }
 .cw-head h3 { min-width: 0; }
 .cw-copy.icon-btn { flex: none; }
-/* Beside the body the column is narrow, so the button borrows the gap. Alone, the column keeps the screen's margin. */
-.plan-picked:not(:last-child) .cw-copy { margin-right: -10px; }
+/* Beside the body the column is narrow, so the button borrows the gap and keeps its icon clear of the numbers. Alone, the column keeps the screen's margin. */
+.plan-picked:not(:last-child) .cw-copy { margin-right: -10px; padding: 0 0 0 6px; justify-items: start; }
 section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-screen); }
 .cw-name { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .cw-name svg { flex: none; }
