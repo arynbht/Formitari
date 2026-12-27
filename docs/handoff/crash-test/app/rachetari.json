@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "integration": "develop",
-  "riskPaths": {},
-  "models": { "roles": { "builder": { "model": "sonnet", "effort": "low" }, "reviewer": { "model": "sonnet", "effort": "low" } } },
-  "commands": { "lint": [], "typecheck": [], "tests": ["node", "--test"] }
-}

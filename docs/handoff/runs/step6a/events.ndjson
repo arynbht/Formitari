@@ -1,7 +1,0 @@
-{"t":"2026-12-25T02:40:51.841Z","run":"run-1798166450445","type":"card-started","cardId":"T-0054"}
-{"t":"2026-12-25T02:40:53.914Z","run":"run-1798166450445","type":"agent-started","cardId":"T-0054","role":"builder"}
-{"t":"2026-12-25T02:47:03.749Z","run":"run-1798166450445","type":"agent-finished","cardId":"T-0054","role":"builder","kind":"ok","costUsd":0.5046707}
-{"t":"2026-12-25T02:47:10.197Z","run":"run-1798166450445","type":"check-finished","cardId":"T-0054","ok":true,"failed":[],"skipped":["lint"]}
-{"t":"2026-12-25T02:47:21.594Z","run":"run-1798166450445","type":"note","cardId":"T-0054","detail":"stopped 1 process(es) it left running: 19476"}
-{"t":"2026-12-25T02:47:22.556Z","run":"run-1798166450445","type":"card-started","cardId":"T-0057"}
-{"t":"2026-12-25T02:47:24.750Z","run":"run-1798166450445","type":"agent-started","cardId":"T-0057","role":"builder"}
