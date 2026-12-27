@@ -13,7 +13,7 @@
 
 .ob-ask { display: grid; gap: var(--s3); }
 .ob-ask h1:focus { outline: none; }
-.ob-hello { display: block; margin-bottom: var(--s2); color: var(--text-2); font-size: var(--t-md); font-weight: var(--w-strong); letter-spacing: -0.015em; }
+.ob-hello { margin-bottom: calc(-1 * var(--s1)); color: var(--text-2); font-size: var(--t-md); font-weight: var(--w-strong); letter-spacing: -0.015em; }
 .ob-ask p { color: var(--text-2); max-width: 34ch; }
 
 .ob-answer { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: var(--s4); }
