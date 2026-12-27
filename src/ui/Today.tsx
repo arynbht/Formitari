@@ -2,18 +2,12 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Dumbbell, Flame, Link2, PersonStanding, Play, TriangleAlert } from 'lucide-react'
 import type { AppState, Basis, Muscle, Profile, Setup, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
-import { generateWorkout } from '../lib/generator'
-import { bestSet, beats } from '../lib/pr'
-import { freshnessOffer } from '../lib/recovery'
-import { describeRamp, rampSets } from '../lib/warmup'
-import { capabilities, effectiveProfile } from '../lib/kit'
-import { emphasisFor } from '../lib/emphasis'
-import { CIRCUIT_MINUTES, generateCircuit } from '../lib/circuit'
-import { AREAS, extraTime, generateMobility, maxLevel, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
+import { beats } from '../lib/pr'
+import { describeRamp } from '../lib/warmup'
+import { CIRCUIT_MINUTES } from '../lib/circuit'
+import { AREAS, extraTime, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
 import { actions } from '../lib/store'
-import { slotAt } from '../lib/plan'
-import { isStretchDay, STRETCH_DAY_MINUTES } from '../lib/schedule'
-import { lastNote, weekStreak } from '../lib/stats'
+import { exerciseDetail, planToday, startingStretchMinutes } from '../lib/today'
 import { fmtWeight, todayISO } from '../lib/units'
 import './today.css'
 import { EMPHASES } from '../lib/emphasis'
@@ -40,63 +34,32 @@ const SESSIONS: { value: NonNullable<WorkoutRecord['kind']>; label: string }[] =
 
 export function Today({ state, profile }: { state: AppState; profile: Profile }) {
   const today = todayISO()
-  const ov = state.todayMinutes?.date === today ? state.todayMinutes : undefined
-  const minutes = ov?.minutes ?? profile.sessionMinutes
-  // A stretch day opens on Stretch until something is saved today; a session picked today wins.
-  const stretchDay = isStretchDay(profile, today) && !state.history.some(h => h.date === today && h.status === 'completed')
-  const kind = ov?.kind ?? (stretchDay ? 'mobility' : 'lift')
-  const stretch = kind === 'mobility'
-  const circuit = kind === 'circuit'
-  const lift = !stretch && !circuit
-  const hasDumbbells = profile.equipment.includes('Dumbbell')
-  // A dumbbells-only day picked before the dumbbells left the saved gear falls back to that gear.
-  const setup: Setup = ov?.setup === 'dumbbells' && !hasDumbbells ? 'home' : ov?.setup ?? 'home'
-  const emphasis = emphasisFor(state.todayMinutes, today)
   const [open, setOpen] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'time' | 'gear' | 'focus' | 'kind' | null>(null)
-  const [stretchMinutes, setStretchMinutes] = useState<number>(stretchDay ? STRETCH_DAY_MINUTES : 20)
+  const [stretchMinutes, setStretchMinutes] = useState(() => startingStretchMinutes(state.history, profile, today))
   const [areas, setAreas] = useState<Area[]>([])
   const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
 
-  const gen = useMemo(
-    () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan, emphasis }),
-    [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan, emphasis],
+  const { history, cursor, todayMinutes, weightPlan } = state
+  const plan = useMemo(
+    () => planToday({ state: { history, cursor, todayMinutes, weightPlan }, profile, today, now: Date.now(), stretchMinutes, areas, circuitMinutes }),
+    [history, cursor, todayMinutes, weightPlan, profile, today, stretchMinutes, areas, circuitMinutes],
   )
-  // Offered when today is short of gear and the saved dumbbells (with the saved supports) build a fuller session.
-  const dumbbellsHelp = useMemo(() => {
-    if (!hasDumbbells || setup === 'dumbbells' || gen.feasibility.status === 'ok') return false
-    const alt = generateWorkout({ profile, history: state.history, seq: state.cursor, setup: 'dumbbells', minutes, today, weightPlan: state.weightPlan, emphasis })
-    return alt.feasibility.status === 'ok' || alt.exercises.length > gen.exercises.length
-  }, [hasDumbbells, setup, gen, profile, state.history, state.cursor, minutes, today, state.weightPlan, emphasis])
+  const { kind, stretchDay, minutes, setup, hasDumbbells, dumbbellsHelp, emphasis, workout: gen, stretches, circuit: circuitPlan, offer, streak } = plan
+  const stretch = kind === 'mobility'
+  const circuit = kind === 'circuit'
+  const lift = !stretch && !circuit
   // Warm-up drills lead the exercise list; the finisher and cool-down stay under "After the lifting".
   const warm = gen.extras.filter(x => x.kind === 'warmup')
   const after = gen.extras.filter(x => x.kind !== 'warmup')
   const warmOpen = open === 'warm-up'
   const dateLabel = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })
-  const slotNo = (state.cursor % (profile.daysPerWeek)) + 1
-  const streak = weekStreak(state.history, profile.daysPerWeek, today)
   const setCount = gen.exercises.reduce((n, e) => n + e.planned.length, 0)
-  const next = slotAt(profile, state.cursor + 1)
-  const offer = useMemo(() => freshnessOffer(profile, state.cursor, state.history), [profile, state.cursor, state.history])
   const load = useMemo(() => muscleLoad(gen.exercises.flatMap(e => {
     const ex = BY_ID[e.exerciseId]; return ex ? [{ muscle: ex.muscle, secondary: ex.secondary, sets: e.planned.length }] : []
   })), [gen])
   const worked = (Object.entries(load) as [Muscle, number][]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([m]) => m)
-  // Rebuilt each time Stretch is picked, so the 48-hour window ends now. The preview is the session that starts.
-  const stretches = useMemo(() => {
-    if (!stretch) return []
-    const gentle = profile.split === 'special'
-    return generateMobility({
-      minutes: stretchMinutes, areas, history: state.history, today, now: Date.now(),
-      ctx: { level: maxLevel(profile, gentle), gentle, caps: capabilities(effectiveProfile(profile, setup)) },
-    })
-  }, [stretch, stretchMinutes, areas, state.history, today, profile, setup])
   const warmMoves = stretches.filter(x => x.kind === 'warmup').length
-  // A circuit uses today's gear; it reads lift history for its loads and never writes to it.
-  const circuitPlan = useMemo(
-    () => (circuit ? generateCircuit({ profile, setup, minutes: circuitMinutes, history: state.history, today }) : null),
-    [circuit, profile, setup, circuitMinutes, state.history, today],
-  )
   const toggleArea = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
 
   if (state.current) {
@@ -230,10 +193,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                     const isOpen = open === e.exerciseId
                     const basis = BASIS_LABEL[e.basis]
                     const loadTxt = first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'
-                    const ramp = isOpen && (e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' ? rampSets(ex, first.weight, profile) : []
-                    const barbell = isOpen && ex.equipment === 'Barbell' && first.weight > 0
-                    const b = isOpen ? bestSet(state.history, e.exerciseId) : undefined
-                    const note = isOpen ? lastNote(state.history, e.exerciseId) : ''
+                    const detail = isOpen ? exerciseDetail(e, state.history, profile) : null
                     const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
                     return (
                       <li key={e.exerciseId}>
@@ -255,14 +215,14 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
                           </span>
                           <ChevronDown className="td-chev" size={20} aria-hidden="true" />
                         </button>
-                        {isOpen && (
+                        {detail && (
                           <div className="m-open"><div><dl className="td-detail">
                             <div><dt>Why this number</dt><dd>{e.why}</dd></div>
                             <div><dt>How</dt><dd>{ex.cue}</dd></div>
-                            {ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(ramp, profile)}, then your working sets.</dd></div>}
-                            {barbell && <div><dt>Plates</dt><dd className="td-plates"><PlateStack totalKg={first.weight} unit={profile.unit} /><span>{platesText(first.weight, profile.unit)}</span></dd></div>}
-                            {b && first.weight > 0 && <div><dt>{beats(b, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(b.weight, profile.unit)} × {b.reps}</dd></div>}
-                            {note && <div><dt>Your note</dt><dd>{note}</dd></div>}
+                            {detail.ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(detail.ramp, profile)}, then your working sets.</dd></div>}
+                            {detail.barbell && <div><dt>Plates</dt><dd className="td-plates"><PlateStack totalKg={first.weight} unit={profile.unit} /><span>{platesText(first.weight, profile.unit)}</span></dd></div>}
+                            {detail.best && first.weight > 0 && <div><dt>{beats(detail.best, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(detail.best.weight, profile.unit)} × {detail.best.reps}</dd></div>}
+                            {detail.note && <div><dt>Your note</dt><dd>{detail.note}</dd></div>}
                             <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
                           </dl></div></div>
                         )}
@@ -317,7 +277,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
         {profile.split === 'special' && <Movement state={state} />}
 
         <div className="td-end">
-          <p className="td-plan">{lift ? `Day ${slotNo} of ${profile.daysPerWeek} · then ${next.name}` : `Your plan stays on ${gen.day.name}`}</p>
+          <p className="td-plan">{lift ? `Day ${plan.slot} of ${profile.daysPerWeek} · then ${plan.nextName}` : `Your plan stays on ${gen.day.name}`}</p>
           <button className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
         </div>
       </div>
