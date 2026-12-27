@@ -49,6 +49,24 @@ describe('a custom day as a workout (A1)', () => {
     expect(bench.why).toBe('Every set hit 8 at 60 kg. Up to 62.5 kg and back to 8 reps.')
   })
 
+  it('counts reps over the target as the target reached, never as a new target', () => {
+    const next = (id: string, target: number, weight: number, reps: number[], done = reps.length) => {
+      const d = day('Day', [id, reps.length, target])
+      const before = logged('2026-01-19', d, weight)
+      before.exercises[0].performed = reps.map((r, i) => ({ weight, reps: r, done: i < done }))
+      return customWorkout({ profile: base, history: [before], day: d, today: TODAY }).exercises[0]
+    }
+    for (const reps of [[8, 8, 8], [9, 8, 8], [9, 9, 9], [15, 14, 12]]) {
+      expect(next('barbell-bench-press', 8, 100, reps)).toMatchObject({ basis: 'load-increase', planned: [{ weight: 102.5, reps: 8 }, {}, {}] })
+      expect(next('pull-up', 8, 0, reps)).toMatchObject({ basis: 'added-load', planned: [{ weight: 2.5, reps: 8 }, {}, {}] })
+    }
+    expect(next('dumbbell-curl', 10, 20, [12, 12, 12])).toEqual(next('dumbbell-curl', 10, 20, [10, 10, 10]))
+    expect(next('barbell-bench-press', 8, 100, [10, 7, 7])).toMatchObject({ basis: 'rep-increase', planned: [{ weight: 100, reps: 8 }, {}, {}] })
+    expect(next('barbell-bench-press', 8, 100, [10, 8, 8], 1)).toMatchObject({
+      basis: 'repeat', planned: [{ weight: 100, reps: 8 }, {}, {}], why: "You didn't finish every set last time, so don't add load yet: complete them all.",
+    })
+  })
+
   it('never gives a reason that names other reps than the chosen ones', () => {
     const before = logged('2026-01-19', day('Push', ['barbell-bench-press', 3, 7]), 60)
     const why = (reps: number, history = [before]) =>
