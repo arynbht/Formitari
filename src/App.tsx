@@ -39,13 +39,18 @@ import './ui/shell.css'
 function later<P extends object>(load: () => Promise<ComponentType<P>>) {
   let Loaded: ComponentType<P> | undefined
   let coming: Promise<void> | undefined
-  const fetch = () => coming ??= load().then(screen => { Loaded = screen })
+  let failed: { error: unknown } | undefined
+  // A download that failed is let go, so that asking again tries again.
+  const fetch = () => coming ??= load().then(screen => { Loaded = screen }, (error: unknown) => { coming = undefined; throw error })
+  const wait = () => fetch().catch((error: unknown) => { failed = { error } })
   function Later(props: P) {
+    if (Loaded) return <Loaded {...props} />
+    // The error itself this time, so that the boundary shows it rather than waiting for ever.
+    if (failed) throw failed.error
     // Thrown rather than passed to `use`, which would suspend once even for a screen fetched ahead.
-    if (!Loaded) throw fetch()
-    return <Loaded {...props} />
+    throw wait()
   }
-  return Object.assign(Later, { fetch, here: () => !!Loaded })
+  return Object.assign(Later, { fetch, here: () => !!Loaded, forget: () => { failed = undefined } })
 }
 const Body = later(() => import('./ui/Body').then(m => m.Body))
 const Circuit = later(() => import('./ui/Circuit').then(m => m.Circuit))
@@ -80,9 +85,18 @@ function Ahead() {
 }
 
 /** What stands in for a screen that is still on its way, or that could not be shown. */
-class Arriving extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
+class Arriving extends Component<{ children: ReactNode; at?: string }, { failed: boolean; where?: string }> {
+  state: { failed: boolean; where?: string } = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
+  // Moving elsewhere leaves the failure behind. `where` is noted after the failure shows, so the move that brought it keeps it.
+  static getDerivedStateFromProps({ at }: { at?: string }, { where }: { where?: string }) {
+    return where !== undefined && where !== at ? { failed: false, where: undefined } : null
+  }
+  componentDidCatch() {
+    // The next time a screen is asked for, it is fetched again.
+    for (const screen of LATER) screen.forget()
+    this.setState({ where: this.props.at })
+  }
   render() {
     if (this.state.failed) {
       return (
@@ -193,7 +207,7 @@ function Frame({ state, profile }: { state: AppState; profile: Profile }) {
     <div className="shell" data-away={current && !open ? true : undefined}>
       <OfflineBadge />
       {/* Around the keyed page, not in it: a boundary new with each tab would show its stand-in every time. */}
-      <Arriving>
+      <Arriving at={tab}>
         {!open && (
           <main className="main main-page" key={tab}>
             {tab !== 'settings' && (

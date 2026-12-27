@@ -337,6 +337,30 @@ export default async function shell({ base, open, ok, axe, errors }) {
         && await appears(off.locator('.sh-session').getByRole(kind === 'Lift' ? 'progressbar' : 'timer')))
     }
     for (let i = errors.length - 1; i >= before; i--) if (/net::ERR_(INTERNET_DISCONNECTED|FAILED)/.test(errors[i])) errors.splice(i, 1)
+
+    // A screen's script that fails to download says so, and can be had once the network is back.
+    const unopened = p => p.getByRole('heading', { name: 'Couldn’t open this screen' })
+    for (const [name, opened] of [['Today', today], ['Plan', p => heading(p, 'Plan')]]) {
+      const flaky = await built({ serviceWorkers: 'block' })
+      const from = errors.length
+      let down = true
+      await flaky.route(new RegExp(`/assets/${name}-[^/]*\\.js$`), route => down ? route.abort() : route.continue())
+      await flaky.goto(app.url)
+      if (name !== 'Today') await tab(flaky, name).click()
+      ok(`${name} whose script fails to download says it couldn’t open`, await appears(unopened(flaky)))
+      down = false
+      if (name === 'Today') {
+        await press(flaky, 'Reload')
+        ok('Reload opens Today once the network is back', await appears(opened(flaky)))
+      } else {
+        await tab(flaky, 'Today').click()
+        ok('the other tabs still open after that', await appears(today(flaky)))
+        await tab(flaky, name).click()
+        ok(`tapping ${name} again fetches it once the network is back`, await appears(opened(flaky)))
+      }
+      // The failed download and React's report of it are expected here.
+      for (let i = errors.length - 1; i >= from; i--) if (/net::ERR_FAILED|dynamically imported module/.test(errors[i])) errors.splice(i, 1)
+    }
   } finally {
     await app.stop()
   }
