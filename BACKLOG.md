@@ -114,3 +114,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 At 200% text the session line and Finish still wrap onto two rows. · seen on T-0131
 - 2026-12-27 At 200% text a long "Next" name is cut with an ellipsis. · seen on T-0131
 - 2026-12-27 The timers still advance one phase at a time after the phone has been locked, as before. · seen on T-0131
+- 2026-12-27 `actions.swap` in `src/lib/store.ts` plans a swapped-in exercise with the automatic rep range, so a swap inside a custom workout loses the user's reps. T-0143 needs swap to work and does not list `store.ts`. · seen on T-0140
+- 2026-12-27 `actions.swap` picks "gentle" by day name, and `weekStreak` takes its weekly target from `daysPerWeek`, for custom workouts too. · seen on T-0140
