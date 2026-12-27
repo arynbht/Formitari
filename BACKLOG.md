@@ -137,3 +137,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `kit.tsx` `Row` can't be a heading or an open/close row, so the workout rows use its classes on their own markup. · seen on T-0132
 - 2026-12-27 The phone's Back does not leave the wrap up screen (`backclose.ts` holds one closer, which sheets use). · seen on T-0132
 - 2026-12-27 What Today shows while an empty custom week is followed was not checked here (T-0143). · seen on T-0141
+- 2026-12-27 The streak's weekly target in `src/ui/Progress.tsx` comes from `daysPerWeek`, also when Custom is followed. · seen on T-0143
+- 2026-12-27 The Reminders and Schedule text in `src/ui/Settings.tsx` counts Auto's stretch days and days per week, also when Custom is followed. · seen on T-0143
+- 2026-12-27 A calendar file imported before switching between Auto and Custom keeps its old events on weekdays the new file does not have. · seen on T-0143
