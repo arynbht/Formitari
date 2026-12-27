@@ -26,6 +26,10 @@ const GEAR: Gear[] = [
   { ...FULL_GYM, setup: 'bodyweight' },
   { setup: 'home', equipment: ['Kettlebell'], support: [], dumbbells: [] },
   { setup: 'home', equipment: [], support: [], dumbbells: [] },
+  { setup: 'home', equipment: ['Dumbbell', 'Bodyweight'], support: ['Bench'], dumbbells: [5, 10, 15, 20] },
+  { setup: 'home', equipment: ['Bodyweight'], support: ['Pull-up bar', 'Dip bars', 'Box'], dumbbells: [] },
+  { setup: 'home', equipment: ['Bodyweight'], support: [], dumbbells: [] },
+  { setup: 'home', equipment: ['Machine', 'Cable'], support: [], dumbbells: [] },
 ]
 
 const day = (n: number) => new Date(Date.UTC(2026, 0, 5 + n)).toISOString().slice(0, 10)
