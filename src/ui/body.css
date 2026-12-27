@@ -42,6 +42,10 @@
 .body-screen .body-facts dd { font-size: var(--t-xl); line-height: 1.15; }
 .body-screen .body-facts > div:first-child dd { font-size: min(var(--t-huge), 28vw); line-height: 1; letter-spacing: -0.06em; }
 .body-screen .body-facts small { display: block; font-size: var(--t-sm); letter-spacing: 0; }
+/* Room for the big number's comma, which hangs below its line */
+.body-screen .body-facts > div:first-child small { margin-top: var(--s3); }
+/* The longest activity is cut on a small phone; the list that opens has it whole */
+.body-form select { text-overflow: ellipsis; }
 .body-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .body-screen .btn.body-stop { color: var(--bad); }
 .body-note { color: var(--text-2); font-size: var(--t-xs); }
