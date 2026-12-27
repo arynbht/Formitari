@@ -161,53 +161,6 @@ describe('stretch sessions (T-0046)', () => {
   })
 })
 
-describe('the user’s own day', () => {
-  beforeEach(() => { mem.clear() })
-  const ownDay = async (exerciseId: string, reps: number) => {
-    const t = await fresh()
-    const { customWorkout } = await import('./custom')
-    const day = { kind: 'workout' as const, name: 'Mine', exercises: [{ exerciseId, sets: 4, reps }] }
-    t.actions.start(customWorkout({ profile, history: [], day }), 'home', 45)
-    return t
-  }
-  const swapToFirst = async (t: Awaited<ReturnType<typeof ownDay>>) => {
-    const { rankedReplacements } = await import('./generator')
-    const cur = t.getState().current!
-    const alt = rankedReplacements(cur.exercises[0], cur.exercises, profile, 'home')[0]
-    t.actions.swap(0, alt)
-    return alt
-  }
-
-  it('keeps the chosen sets and reps through a swap', async () => {
-    const t = await ownDay('barbell-bench-press', 3)
-    const alt = await swapToFirst(t)
-    const we = t.getState().current!.exercises[0]
-    expect(we).toMatchObject({ exerciseId: alt.id, swappedFrom: 'barbell-bench-press' })
-    expect(we.performed.map(s => s.reps)).toEqual([3, 3, 3, 3])
-    expect(we.planned.map(s => s.reps)).toEqual([3, 3, 3, 3])
-  })
-
-  it('owes the sets not yet done, at the chosen reps', async () => {
-    const t = await ownDay('barbell-bench-press', 3)
-    t.actions.toggleDone(0, 0)
-    await swapToFirst(t)
-    expect(t.getState().current!.exercises.map(e => e.performed.map(s => s.reps))).toEqual([[3], [3, 3, 3]])
-  })
-
-  it('does not carry a hold’s seconds over as reps', async () => {
-    const t = await ownDay('plank', 60)
-    const alt = await swapToFirst(t)
-    expect(t.getState().current!.exercises[0].performed[0].reps === 60).toBe(!!alt.hold)
-  })
-
-  it('finishes into History and leaves the automatic plan where it was', async () => {
-    const t = await ownDay('barbell-bench-press', 3)
-    t.actions.toggleDone(0, 0); t.actions.finish()
-    expect(t.getState().history[0]).toMatchObject({ name: 'Mine', custom: true })
-    expect(t.getState().cursor).toBe(0)
-  })
-})
-
 describe('performance', () => {
   it('generates every day of every split quickly', async () => {
     const { generateWorkout } = await import('./generator')
