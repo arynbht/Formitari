@@ -1,7 +1,7 @@
 import type { Exercise, Muscle, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { sameKit } from './kit'
-import { addDays, daysBetween, epley, todayISO } from './units'
+import { addDays, daysBetween, dow, epley, todayISO } from './units'
 
 export const completed = (h: WorkoutRecord[]) => h.filter(r => r.status === 'completed')
 /** A lifting session: not a stretch session or a circuit, which add to a day without being its training. */
@@ -86,11 +86,12 @@ export function medianGap(dates: string[]): number | null {
   return gaps[Math.floor(gaps.length / 2)]
 }
 
+export const mondayOf = (iso: string) => addDays(iso, -dow(iso))
+
 /** Training weeks in a row. Stretch sessions and circuits don't count toward a week. */
 export function weekStreak(history: WorkoutRecord[], daysPerWeek: number, today = todayISO()): number {
   const done = completed(history).filter(isLift)
-  const monday = (iso: string) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayISO(d) }
-  let weekStart = monday(today), streak = 0
+  let weekStart = mondayOf(today), streak = 0
   for (let i = 0; i < 52; i++) {
     const end = addDays(weekStart, 7)
     const n = done.filter(r => r.date >= weekStart && r.date < end).length
