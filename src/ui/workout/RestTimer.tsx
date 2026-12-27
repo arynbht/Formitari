@@ -12,19 +12,18 @@ function measure(el: HTMLDivElement | null) {
   return () => watch.disconnect()
 }
 
-/** What floats at the foot of a workout: one slot, held at the same height, over the main button. */
-export function WorkoutDock({ rest, idle, children }: { rest: ReturnType<typeof restView>; idle: ReactNode; children: ReactNode }) {
+/** What floats at the foot of a workout: what is next, one slot held at the same height, and the main button. */
+export function WorkoutDock({ rest, next, idle, children }: { rest: ReturnType<typeof restView>; next: string; idle: ReactNode; children: ReactNode }) {
   return (
     <div className="ss-dock" ref={measure}>
+      <p className="ss-next">{next}</p>
       <div className="ss-slot">
         {!rest ? idle : (
           <div className="ss-rest" role="timer" aria-label="Rest timer">
             <span className="ss-rest-time"><span className="ss-count">{rest.remaining > 0 ? fmtDuration(rest.remaining) : 'Go'}</span><small>rest</small></span>
             <button type="button" aria-label="Minus 15 seconds" onClick={() => addRest(-15)}>−15</button>
             <button type="button" aria-label="Plus 15 seconds" onClick={() => addRest(15)}>+15</button>
-            <button type="button" onClick={() => addRest(30)}>+30s</button>
             <button type="button" aria-label="Dismiss rest timer" onClick={clearRest}>Skip</button>
-            <i className="ss-rest-bar" style={{ width: `${rest.percent}%` }} />
           </div>
         )}
       </div>
