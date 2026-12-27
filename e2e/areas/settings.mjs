@@ -36,7 +36,19 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   const press = (name, within) => button(name, within).click()
   const section = id => page.locator(`#${id}-body`)
   const row = id => page.locator(`#${id}-h button`)
-  const unfold = async id => { if (await row(id).getAttribute('aria-expanded') !== 'true') await row(id).click() }
+  const toList = async () => {
+    if (await page.getByRole('heading', { name: 'Settings', exact: true }).count()) return
+    await press('Back')
+    await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor()
+  }
+  /** Opens a section's own page, from the list or from another page. */
+  const unfold = async id => {
+    if (await section(id).count()) return
+    await toList()
+    await row(id).click()
+    await section(id).waitFor()
+  }
+  const scrolled = () => page.evaluate(() => window.scrollY)
   const pressed = async (name, within) => await button(name, within).getAttribute('aria-pressed') === 'true'
   const stored = (p = page) => p.evaluate(() => JSON.parse(localStorage.getItem('workstep-v1')))
   const profile = async () => (await stored()).profile
@@ -76,6 +88,22 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await press('Back')
   await shows('back returns to the screen Settings was opened from', page.getByRole('heading', { name: 'Plan', exact: true }))
   await toSettings()
+
+  // ---- Each section has its own page
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const listAt = await scrolled()
+  await row('danger').click()
+  await section('danger').waitFor()
+  ok('a section opens at its top', listAt > 0 && await scrolled() === 0, `the list was at ${listAt}, the page at ${await scrolled()}`)
+  await page.goBack()
+  await row('danger').waitFor()
+  ok('the phone’s Back returns to the list, where it was', await scrolled() === listAt, `${await scrolled()} instead of ${listAt}`)
+  for (const id of ['training', 'schedule', 'tight', 'gear', 'units', 'reminders', 'account', 'sync', 'data', 'danger']) {
+    const value = await row(id).locator('.k-row-meta').evaluate(el => ({ text: el.textContent, whole: el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1 }))
+    ok(`the list shows the value of ${id} in full`, value.text.length > 0 && value.whole, value.text)
+  }
+  await page.setViewportSize({ width: 390, height: 664 })
 
   // ---- Schedule
   await unfold('schedule')
@@ -154,7 +182,9 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('tight spots change the warm-up or cool-down on Today', after.mobility !== before.mobility, after.mobility)
   await reload()
   await unfold('tight')
-  ok('tight spots are still set after a reload', await pressed('Neck', spots) && await pressed('Ankles', spots) && /Neck, Ankles/.test(await row('tight').innerText()))
+  const spotsKept = await pressed('Neck', spots) && await pressed('Ankles', spots)
+  await toList()
+  ok('tight spots are still set after a reload', spotsKept && /Neck, Ankles/.test(await row('tight').innerText()))
 
   // ---- Gear
   await unfold('gear')
@@ -187,8 +217,11 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('the gear is still set after a reload', await pressed('Dumbbell', gear) && !await pressed('Barbell', gear) && await owned.inputValue() === '12, 27, 41', await owned.inputValue())
 
   // ---- Units and body
+  await unfold('gear')
+  ok('the dumbbell field opens the number keyboard', await owned.getAttribute('inputmode') === 'decimal')
   await unfold('units')
   const units = section('units')
+  ok('the bodyweight field opens the number keyboard', await units.getByRole('textbox', { name: /^Bodyweight in/ }).getAttribute('inputmode') === 'decimal')
   await press('Kilograms', units)
   after = await today()
   const loads = after.exercises.map(e => e.load).filter(l => /\d/.test(l))
@@ -216,15 +249,33 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await unfold('units')
   ok('a bodyweight typed in pounds is still set after a reload', await pounds.inputValue() === '180', await pounds.inputValue())
 
+  // The phone's Back leaves a page while the field being typed in still has focus.
+  await pounds.fill('150')
+  await page.goBack()
+  await row('units').waitFor()
+  await reload()
+  await unfold('units')
+  ok('a bodyweight left with the phone’s Back is saved', await pounds.inputValue() === '150', await pounds.inputValue())
+  await unfold('gear')
+  await owned.fill('15, 30, 45')
+  await page.goBack()
+  await row('gear').waitFor()
+  await reload()
+  await unfold('gear')
+  ok('dumbbells left with the phone’s Back are saved', await owned.inputValue() === '15, 30, 45', await owned.inputValue())
+
   // ---- The calendar file
   const download = async name => {
     const [file] = await Promise.all([page.waitForEvent('download'), press(name)])
     return { name: file.suggestedFilename(), text: readFileSync(await file.path(), 'utf8') }
   }
   await unfold('reminders')
-  const time = page.getByRole('textbox', { name: /^Start time/ })
-  await time.fill('25:00')
-  ok('a time that doesn’t exist can’t be downloaded', await button(/Download calendar reminders/).isDisabled())
+  const time = page.getByLabel('Usual start time')
+  ok('the start time uses the phone’s time picker', await time.getAttribute('type') === 'time')
+  await time.fill('')
+  // The picker drops a time that doesn't exist, which leaves nothing to download.
+  await time.evaluate(el => { el.value = '25:00' })
+  ok('a time that doesn’t exist can’t be downloaded', await time.inputValue() === '' && await button(/Download calendar reminders/).isDisabled())
   await time.fill('07:50')
   const calendar = await download(/Download calendar reminders/)
   const events = calendar.text.split('BEGIN:VEVENT').slice(1).map(e => {
@@ -251,6 +302,23 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('the backup holds what is on the phone', isDeepStrictEqual(content(JSON.parse(backup.text)), content(kept)) && kept.history.length > 0, backup.name)
 
   await unfold('danger')
+  // However the sheet closes, the focus goes back to what opened it.
+  for (const [how, shut] of [['Escape', () => page.keyboard.press('Escape')], ['Close', () => page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()], ['the phone’s Back', () => page.goBack()]]) {
+    const opener = page.getByRole('button', { name: 'Reset everything', exact: true })
+    await opener.press('Enter')
+    await page.getByRole('dialog').waitFor()
+    await shut()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.waitForTimeout(300)
+    ok(`reset: ${how} gives the focus back to what opened it`, await opener.evaluate(b => b === document.activeElement), await page.evaluate(() => document.activeElement.tagName))
+  }
+  await press('Reset everything')
+  const sheet = page.locator('dialog.sheet[open]')
+  const warning = squash(await sheet.innerText())
+  ok('resetting says what will be lost', warning.includes(`${kept.history.length} workout`) && warning.includes(`${kept.bodyLog.length} weigh-in`), warning)
+  const [offered] = await Promise.all([page.waitForEvent('download'), press('Export backup', sheet)])
+  ok('resetting offers a backup', isDeepStrictEqual(content(JSON.parse(readFileSync(await offered.path(), 'utf8'))), content(kept)))
+  await press('Close', sheet)
   await press('Reset everything')
   await press('Keep my data')
   await reload()
@@ -273,6 +341,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
 
   await unfold('data')
   const fresh = await stored()
+  await shows('restoring a backup says what it will replace', section('data').getByText(/^Restoring a backup replaces what is on this phone: your plan and settings, \d+ workouts? and \d+ weigh-ins?\./))
   for (const [what, text] of [['cut short', backup.text.slice(0, backup.text.length / 2)], ['with the wrong shape', '{"history":"none","profile":{}}']]) {
     await pick('Import backup', 'damaged.json', text)
     await shows(`a backup ${what} says it isn’t one`, page.getByRole('alert').filter({ hasText: 'That file isn’t a WorkStep backup, so nothing changed.' }))
@@ -302,6 +371,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await shows('a CSV import reports what it took and what it skipped', page.getByText('Imported 5 sets across 2 workout days. 3 rows skipped. Not recognised: Underwater Basket Press.'))
   await reload()
   await tab('Progress')
+  await page.getByRole('button', { name: 'History', exact: true }).click()
   const imported = page.locator('section[aria-label="History"] li').filter({ hasText: 'Imported' })
   await shows('the imported workouts are in the history on Progress', imported)
   ok('both imported days are there', await imported.count() === 2, String(await imported.count()))
@@ -332,8 +402,9 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('sync now asks the server again', sent.ok())
   await press('Disconnect')
   await reload()
+  const off = /Off/.test(await row('sync').innerText())
   await unfold('sync')
-  ok('disconnecting lasts after a reload', await keyField.isVisible() && /Off/.test(await row('sync').innerText()))
+  ok('disconnecting lasts after a reload', await keyField.isVisible() && off)
 
   // ---- The account: signed out, then signed in
   await unfold('account')
@@ -347,7 +418,9 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await unfold('account')
   await shows('signed in, the account section says who', section('account').getByText(email))
   await shows('the account syncs', section('account').getByText(/^Synced/))
+  await toList()
   ok('signed in, there is no sync key section', await row('sync').count() === 0)
+  await unfold('account')
   const [synced] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/state') && r.request().method() === 'GET'), press('Sync now', section('account'))])
   ok('sync now asks for the account’s copy', synced.ok())
   await axe(page, 'signed in')

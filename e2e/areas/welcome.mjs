@@ -148,6 +148,7 @@ export default async function welcome({ open, ok, axe, errors }) {
   const got = await stored(two)
   ok('a second phone gets the plan, the workout and the weigh-in back', kept(got) === kept(saved), kept(got) === kept(saved) ? '' : `${kept(got)} instead of ${kept(saved)}`)
   await two.getByRole('button', { name: 'Progress' }).last().click()
+  await press(two, 'History')
   ok('the workout is in the second phone’s history', await two.locator('section[aria-label="History"] li').count() === 1)
   await two.getByRole('button', { name: 'Body' }).last().click()
   ok('the weigh-in is on the second phone’s Body screen', await two.locator('section[aria-label="Weigh-ins"] li').count() === 1)

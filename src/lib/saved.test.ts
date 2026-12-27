@@ -39,6 +39,7 @@ describe('reading saved data', () => {
     ['no history', JSON.stringify({ ...plain, history: 5 })],
     ['a workout without sets', JSON.stringify({ ...plain, history: [{ ...plain.history[0], exercises: [{ exerciseId: 'squat' }] }] })],
     ['a custom week of three days', JSON.stringify(withProfile({ custom: { ...week(1), days: week(1).days.slice(0, 3) } }, 1))],
+    ['a saved day without exercises', JSON.stringify(withProfile({ custom: { ...week(1), saved: [{ id: 'a', name: 'Arms' }] as CustomWeek['saved'] } }, 1))],
     ['a later version than this app knows', JSON.stringify({ ...plain, version: 99 })],
   ])('sets damaged data aside instead of replacing it: %s', async (_name, raw) => {
     const store = await open(raw)
@@ -59,6 +60,23 @@ describe('reading saved data', () => {
     const store = await open(JSON.stringify(withProfile({ custom: week(5), follow: 'custom' }, 9)))
     const read = readSaved(store.actions.exportJSON())
     expect(read.ok && read.state.profile).toMatchObject({ custom: week(5), follow: 'custom' })
+  })
+})
+
+describe('saved days', () => {
+  beforeEach(() => mem.clear())
+  const kept: CustomWeek = { ...week(5), saved: [{ id: 'a', name: 'Arms', exercises: [{ exerciseId: 'plank', sets: 3, reps: 30 }] }] }
+
+  it('opens data without them, and data with them, and loses nothing', async () => {
+    for (const custom of [week(5), kept]) {
+      const s = (await open(JSON.stringify(withProfile({ custom }, 9)))).getState()
+      expect(s.profile!.custom).toEqual(custom)
+      mem.clear()
+    }
+  })
+  it('go with their week when a copy that has never seen it is newer', () => {
+    const m = mergeStates(withProfile({ custom: kept, follow: 'custom' }, 100), withProfile({ goal: 'Lose Fat' }, 200))
+    expect(m.profile!.custom).toEqual(kept)
   })
 })
 
