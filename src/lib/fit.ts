@@ -44,8 +44,10 @@ function secondsOf(live: Item[], sets: ReadonlyMap<Item, number>, superOn: boole
 // Accessories top out at 3 sets, plus the emphasis's extra one.
 const most = (i: Item) => 3 + i.bonus
 
-/** Fits the session to the budget: accessories go to 2 sets and the lead to 3, then accessories are dropped, lowest
- *  priority first, then sets are handed back while it fits. An exercise in `keep` stays, with at least that many sets. */
+/** Fits the session to the budget: accessories go to 2 sets, then they are dropped, lowest priority first, down to three
+ *  exercises. Only then does the lead go down to 3 sets, and if that is still too long (a gentle day's cardio in half an
+ *  hour) a third exercise goes too. Sets are handed back while it fits. An exercise in `keep` stays, with at least that
+ *  many sets. */
 function fitOnce(items: Item[], keep: ReadonlyMap<Item, number>, budget: number, time: (live: Item[], sets: Map<Item, number>) => number) {
   const sets = new Map<Item, number>(items.map(i => [i, i.ideal]))
   const live = [...items]
@@ -56,12 +58,16 @@ function fitOnce(items: Item[], keep: ReadonlyMap<Item, number>, budget: number,
   for (const i of items) if (i.role !== 'lead' && sets.get(i)! > most(i)) sets.set(i, most(i))
   if (over()) trimmed = true
   for (const i of byDrop) { if (!over()) break; if (i.role !== 'lead' && sets.get(i)! > least(i)) sets.set(i, least(i)) }
-  for (const i of items.filter(x => x.role === 'lead')) while (over() && sets.get(i)! > least(i)) sets.set(i, sets.get(i)! - 1)
-  for (const i of byDrop) {
-    if (!over() || live.length <= 3) break
-    if (i.role === 'lead' || keep.has(i)) continue
-    live.splice(live.indexOf(i), 1); sets.delete(i)
+  const dropDownTo = (count: number) => {
+    for (const i of byDrop) {
+      if (!over() || live.length <= count) break
+      if (i.role === 'lead' || keep.has(i) || !sets.has(i)) continue
+      live.splice(live.indexOf(i), 1); sets.delete(i)
+    }
   }
+  dropDownTo(3)
+  for (const i of items.filter(x => x.role === 'lead')) while (over() && sets.get(i)! > least(i)) sets.set(i, sets.get(i)! - 1)
+  dropDownTo(2)
   // Hand sets back (never above ideal) while it still fits.
   for (let pass = 0; pass < 3; pass++) {
     for (const i of [...live].sort((a, b) => a.drop - b.drop)) {
