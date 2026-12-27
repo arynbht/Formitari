@@ -413,9 +413,11 @@ export function closeUp(muscle: Muscle, sets: number) {
   // it, though only as wide as the column shows whole.
   let scale = Math.max(Math.min(265 / h, 150 / w, 4.5), Math.min(96 / most, 8))
   const need = Math.min(sets, 5) * COLUMN.band
+  // The back is at its widest beside the units, so it stops short of the numbers.
+  const widen = muscle === 'Back' ? 156 : COLUMN.fits
   for (let i = 0; i < 4; i++) {
     const [from, to] = stretch(scale)
-    scale = Math.max(scale, Math.min(need / (to - from), COLUMN.fits / w, 6.5))
+    scale = Math.max(scale, Math.min(need / (to - from), widen / w, 6.5))
   }
   let [from, to] = stretch(scale)
   // A chest or a seat is too short for five bands at that width. Broad and round, its labels stay on it with the end
@@ -448,7 +450,8 @@ export function closeUp(muscle: Muscle, sets: number) {
     // Toward the column, but never so far that half a label leaves its muscle.
     const from = (a - middle) * scale + COLUMN.label / 2, till = (b - middle) * scale - COLUMN.label / 2
     const centre = ((a + b) / 2 - middle) * scale
-    const wanted = Math.max(36 - x, Math.min(84 - x, centre))
+    // A muscle that fits keeps the drawing's one column of labels, 64 across; a wider one has them at its own middle.
+    const wanted = whole ? 64 - x : Math.max(36 - x, Math.min(84 - x, centre))
     return { top: top + (y - y0) * scale, height: step * scale, x: from > till ? centre : Math.max(from, Math.min(till, wanted)) }
   })
   const levels = Array.from({ length: count + 1 }, (_, i) => (i === 0 ? y1 : i === count ? y0 : to - i * step))
