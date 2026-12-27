@@ -1,5 +1,7 @@
 [
   { "check": "main action in reach @390x664", "card": "T-0123" },
   { "check": "main action in reach @360x640", "card": "T-0123" },
-  { "check": "main action in reach @430x739", "card": "T-0123" }
+  { "check": "main action in reach @430x739", "card": "T-0123" },
+  { "check": "rest timer: minus 15 takes fifteen seconds off", "card": "T-0123" },
+  { "check": "rest timer: plus 15 adds fifteen seconds", "card": "T-0123" }
 ]
