@@ -19,7 +19,7 @@ import './plan.css'
 const STYLES: SplitStyle[] = ['auto', 'full-body', 'upper-lower', 'ppl', 'special']
 const VIEWS: { value: 'week' | 'exercises'; label: string }[] = [{ value: 'week', label: 'Week' }, { value: 'exercises', label: 'Exercises' }]
 const FOLLOWS: { value: Follow; label: string }[] = [{ value: 'auto', label: 'Auto' }, { value: 'custom', label: 'Custom' }]
-const ABOUT:Partial<Record<SplitStyle, string>> = {
+const ABOUT: Partial<Record<SplitStyle, string>> = {
   special: 'Full body and joint-friendly: seated, supported or standing lifts with no jumping, and cardio after every session that starts easy and adds short bike intervals after about four weeks. Today tracks your weekly movement toward 150 minutes, rising to 250 as you go. If you have a health condition, check with your doctor before you start.',
 }
 const list = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`)

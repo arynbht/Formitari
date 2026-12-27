@@ -17,7 +17,6 @@ export default async function custom({ regular, ok, axe }) {
   const pick = day => tiles.nth(DAYS.indexOf(day)).click()
   const sheet = page.locator('dialog.sheet[open]')
   const closed = () => sheet.waitFor({ state: 'detached' })
-  const picked = week.locator('.cw-name')
   const note = () => week.locator('.cw-note').allInnerTexts()
   const pressed = name => button(name).getAttribute('aria-pressed')
   const autoSide = async () => [await page.locator('.plan-rot-name').allInnerTexts(), await page.locator('.plan-sentence button').getAttribute('aria-label')]
