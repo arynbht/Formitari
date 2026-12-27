@@ -1,4 +1,4 @@
-// Starts WorkStep for a check, on a free port, with a new database in a temporary folder.
+// Starts Formitari for a check, on a free port, with a new database in a temporary folder.
 // It never reads .env.local (vite.config.ts skips it when WORKSTEP_CHECK is set), and it
 // refuses any database that isn't a local file.
 import { execFileSync, spawn } from 'node:child_process'

@@ -108,6 +108,17 @@ It is as wide as its container, from 40 px to the whole phone; the screen sets t
 The figure is hidden from screen readers. **The screen names the muscles in words**, and
 anything tapped on a body is also a button.
 
+### Logo (`src/ui/Logo.tsx`, `public/favicon.svg`)
+
+An F made of three muscles: a long one down the side and two shorter ones off it, with even gaps, like
+the seams on the body. No outline, no lines inside and nothing else in it.
+
+- On an icon it is `--worked` on `--deep`. In the app it is the colour of the text beside it, because warm
+  there means a worked muscle or the main action.
+- It stands before the name, on Welcome and while the account loads. No other screen needs it.
+- `public/favicon.svg` is the one drawing. After a change to it, run `node scripts/make-icons.mjs` and copy
+  the paths to `Logo.tsx`; `src/lib/logo.test.ts` fails when the two differ.
+
 ## Screens
 
 **Match the drawing.** The first view of a screen holds what its drawing holds and nothing more:

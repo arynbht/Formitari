@@ -1,7 +1,7 @@
 // Offline shell. Pages are network-first (so a deploy shows up), assets are cache-first (they are hashed).
 // /api/* is never cached: sign-in and sync must always reach the server or fail honestly.
 const CACHE = 'workstep-shell-v1'
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png']
+const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/favicon.svg']
 const FILES = [] // every script, style and font; the build fills this in
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...SHELL, ...FILES])).then(() => self.skipWaiting())) })

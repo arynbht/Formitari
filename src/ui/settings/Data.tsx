@@ -10,7 +10,7 @@ export function download(name: string, mime: string, text: string) {
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url)
 }
 
-const exportBackup = () => download(`workstep-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', actions.exportJSON())
+const exportBackup = () => download(`formitari-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', actions.exportJSON())
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
@@ -29,7 +29,7 @@ export function DataPage({ unit }: { unit: Profile['unit'] }) {
   const importData = async (f?: File) => {
     if (!f) return
     const ok = actions.importJSON(await f.text())
-    setMsg(ok ? { tone: 'ok', text: 'Backup restored.' } : { tone: 'bad', text: 'That file isn’t a WorkStep backup, so nothing changed.' })
+    setMsg(ok ? { tone: 'ok', text: 'Backup restored.' } : { tone: 'bad', text: 'That file isn’t a Formitari backup, so nothing changed.' })
   }
   const importCsvFile = async (f?: File) => {
     if (!f) return

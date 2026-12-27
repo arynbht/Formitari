@@ -1,6 +1,6 @@
 @import '@fontsource-variable/geist';
 
-/* WorkStep, "Body" (DESIGN.md): one deep green room, round shapes, one warm colour. Dark only.
+/* Formitari, "Body" (DESIGN.md): one deep green room, round shapes, one warm colour. Dark only.
    Loads first (main.tsx); screen files may refine anything here. */
 :root {
   color-scheme: dark;

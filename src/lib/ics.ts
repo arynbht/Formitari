@@ -20,7 +20,7 @@ const text = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, 
 export function trainingCalendar(p: Profile, time = '18:00', today = todayISO()): string {
   const [hh, mm] = time.split(':')
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WorkStep//EN', 'CALSCALE:GREGORIAN']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Formitari//EN', 'CALSCALE:GREGORIAN']
   const event = (d: number, uid: string, minutes: number, summary: string, description: string, alarm: string) => {
     let date = today
     for (let i = 0; i < 7 && dow(date) !== d; i++) date = addDays(date, 1)
@@ -31,11 +31,11 @@ export function trainingCalendar(p: Profile, time = '18:00', today = todayISO())
   }
   const own = p.follow === 'custom' ? p.custom?.days : undefined
   const training: [number, string][] = own
-    ? own.flatMap((d, i) => (d.kind === 'workout' ? [[i, `WorkStep: ${text(d.name)}`]] : []))
-    : trainingDays(p).map(d => [d, 'WorkStep training day'])
+    ? own.flatMap((d, i) => (d.kind === 'workout' ? [[i, `Formitari: ${text(d.name)}`]] : []))
+    : trainingDays(p).map(d => [d, 'Formitari training day'])
   const stretch = own ? own.flatMap((d, i) => (d.kind === 'stretch' ? [i] : [])) : stretchDays(p)
-  for (const [d, summary] of training) event(d, `workstep-${d}`, 60, summary, 'Open WorkStep for today\'s workout.', 'Time to train')
-  for (const d of stretch) event(d, `workstep-stretch-${d}`, STRETCH_DAY_MINUTES, 'WorkStep stretch day', 'Open WorkStep for today\'s stretch session.', 'Time to stretch')
+  for (const [d, summary] of training) event(d, `workstep-${d}`, 60, summary, 'Open Formitari for today\'s workout.', 'Time to train')
+  for (const d of stretch) event(d, `workstep-stretch-${d}`, STRETCH_DAY_MINUTES, 'Formitari stretch day', 'Open Formitari for today\'s stretch session.', 'Time to stretch')
   lines.push('END:VCALENDAR')
   return lines.join('\r\n')
 }
