@@ -108,3 +108,9 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `kit.tsx` has no Sentence part yet; Today builds it in `Today.tsx` and `today.css`. · seen on T-0124
 - 2026-12-27 The kit has no non-blocking details panel; `journey.mjs` would need a step change before Today could use `Sheet`. · seen on T-0124
 - 2026-12-27 `e2e/areas/shell.mjs` logged one 409 console error in a full run and passed 54/54 alone. · seen on T-0124
+- 2026-12-27 `kit.tsx` has no danger button; the discard sheet uses `.btn.danger` directly. · seen on T-0131
+- 2026-12-27 `App.tsx` `TimedBar` shows "Circuit" or "Stretch" for a moment before it reads the move's name. · seen on T-0131
+- 2026-12-27 At 200% text a long cue runs under the dock until scrolled; the move, the whole time, next, Skip and Pause are on screen. · seen on T-0131
+- 2026-12-27 At 200% text the session line and Finish still wrap onto two rows. · seen on T-0131
+- 2026-12-27 At 200% text a long "Next" name is cut with an ellipsis. · seen on T-0131
+- 2026-12-27 The timers still advance one phase at a time after the phone has been locked, as before. · seen on T-0131
