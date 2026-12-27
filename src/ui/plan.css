@@ -30,6 +30,9 @@
 /* The picked day beside the week's sets. The body goes under the day when large text leaves no room for both. */
 .plan-halves { display: flex; flex-wrap: wrap; align-items: flex-start; margin-right: calc(-1 * var(--s-screen)); }
 .plan-picked { flex: 999 1 9rem; min-width: 0; overflow-wrap: break-word; }
+/* Room between an exercise's name and the numbers beside the body */
+.plan-picked:not(:last-child) { padding-right: var(--s3); }
+.plan-delts { flex-basis: 100%; padding: var(--s2) var(--s-screen) 0 0; color: var(--text-2); font-size: var(--t-sm); }
 .plan-picked h3 { display: flex; align-items: center; min-height: 48px; font-size: 1.75rem; font-weight: 500; letter-spacing: -0.03em; }
 .plan-mins { color: var(--text-2); font-size: var(--t-sm); }
 .plan-lifts, .plan-rot, .plan-lib { list-style: none; margin: 0; padding: 0; }
@@ -37,17 +40,18 @@
 .plan-dose { color: var(--text-2); font-weight: 450; font-size: var(--t-sm); }
 
 /* One large body, each muscle's sets beside it. SetsMap.tsx says how far down each number sits. */
-.plan-sets { --figure: 228px; flex: 1 0 clamp(196px, 51.3vw, 200px); max-width: 240px; margin-inline: auto; container-type: inline-size; }
+.plan-sets { --figure: 290px; flex: 1 0 clamp(196px, 51.3vw, 200px); max-width: 240px; margin-inline: auto; container-type: inline-size; }
 .plan-sets h3 { padding: 14px 4px 4px 0; color: var(--text-2); font-size: 0.875rem; font-weight: 450; text-align: center; }
 .plan-map { position: relative; height: calc(var(--rows) * var(--figure)); }
-.plan-map .bf { position: absolute; top: 0; left: calc(50% - 5px); width: auto; height: var(--figure); transform: translateX(-50%); }
+.plan-map .bf { position: absolute; top: 0; left: calc(50% - 6px); width: auto; height: var(--figure); transform: translateX(-50%); }
 .plan-map dl { margin: 0; }
-.plan-map dl > div { position: absolute; top: calc(var(--y) * var(--figure)); display: flex; flex-direction: column-reverse; line-height: 1.05; }
+.plan-map dl > div { position: absolute; top: calc(var(--y) * var(--figure)); display: flex; flex-direction: column-reverse; line-height: 1; }
 .plan-map dl > [data-side='front'] { left: 0; }
-.plan-map dl > [data-side='back'] { right: 8px; align-items: flex-end; }
+.plan-map dl > [data-side='back'] { right: 2px; align-items: flex-end; }
 .plan-map dt { color: var(--text-2); font-size: var(--t-xs); }
 .plan-map dd { margin: 0; font-size: 1.125rem; font-weight: 550; letter-spacing: -0.02em; }
-@media (max-width: 380px) { .plan-map dl > [data-side='back'] { right: 2px; } .plan-map .bf { left: calc(50% - 2px); } }
+.plan-map [data-muscle='Forearms'] dt { width: min-content; }
+@media (max-width: 380px) { .plan-map .bf { left: calc(50% - 4px); } }
 /* Very large text: there is no room beside the body, so the numbers go under it */
 @container (max-width: 11rem) {
   .plan-map { height: auto; }
