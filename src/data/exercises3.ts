@@ -32,7 +32,7 @@ export const ROWS3: Row[] = [
   ['adductor-machine', 'Adductor Machine', 'Adductors', [], 'M', 'hip_adduction', 'mc', 's', 0.5, 'Squeeze the pads together, pause, open slowly.', { family: 'adduction', ratio: 1, range: [10, 20] }],
   ['cable-hip-adduction', 'Cable Hip Adduction', 'Adductors', [], 'C', 'hip_adduction', 'cb', 'v', 0.06, 'Cuff on the near ankle, sweep the leg across in front of the other, control it back.', { family: 'adduction', ratio: 0.15, range: [10, 15] }],
   ['side-lying-adduction', 'Side-Lying Adduction', 'Adductors', [], 'W', 'hip_adduction', '', 'v', 0, 'Lie on your side, top foot planted in front. Lift the bottom leg and lower it slowly.', { family: 'side-adduction', range: [12, 20] }],
-  ['copenhagen-plank', 'Copenhagen Plank', 'Adductors', ['Core'], 'W', 'hip_adduction', '', 'n', 0, 'Side plank with the top leg on a bench or chair. Lift the hips and hold.', { family: 'copenhagen', hold: true, range: [15, 30] }],
+  ['copenhagen-plank', 'Copenhagen Plank', 'Adductors', ['Core'], 'W', 'hip_adduction', 'bn', 'n', 0, 'Side plank with the top leg on a bench or chair. Lift the hips and hold.', { family: 'copenhagen', hold: true, range: [15, 30] }],
   ['cossack-squat', 'Cossack Squat', 'Adductors', ['Quads', 'Glutes'], 'W', 'lunge', '', 'v', 0, 'Wide stance, sit into one hip with the other leg straight, toes up. Alternate sides.', { family: 'cossack', range: [6, 12] }],
   ['goblet-cossack-squat', 'Goblet Cossack Squat', 'Adductors', ['Quads', 'Glutes'], 'D', 'lunge', 'db', 'n', 0.12, 'Hold a dumbbell at the chest, sit into one hip, the other leg stays straight.', { family: 'cossack', ratio: 1, range: [6, 12] }],
   // ---- Abductors ----
