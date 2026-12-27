@@ -350,6 +350,31 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
 
   await screenful(await begin(), ok)
 
+  // Set 1 undone while set 2 stays done: its label is on the band that is still lit
+  const gap = await begin()
+  await completeInHand(gap)
+  await completeInHand(gap)
+  await button(gap, 'Undo set 1').click()
+  const ratio = await card(gap, 'Barbell Bench Press').locator('.ss-bands li').first().locator('> span').evaluate(el => {
+    const light = color => {
+      const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const token = name => {
+      const probe = el.appendChild(document.createElement('i'))
+      probe.style.color = `var(${name})`
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }
+    // With no ground of its own the label is on the muscle, lit or not.
+    const own = getComputedStyle(el).backgroundColor
+    const grounds = own === 'rgba(0, 0, 0, 0)' ? [token('--muscle'), token('--worked')] : [own]
+    const ink = light(getComputedStyle(el).color)
+    return Math.min(...grounds.map(light).map(g => (Math.max(ink, g) + 0.05) / (Math.min(ink, g) + 0.05)))
+  })
+  ok('a set undone under a later one can still be read', ratio >= 4.5, `${ratio.toFixed(2)}:1`)
+
   // A superset runs one set of each in turn
   const pair = await begin()
   for (const name of ['Barbell Bench Press', 'Machine Chest Press', 'Lat Pulldown']) {
