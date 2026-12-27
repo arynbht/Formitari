@@ -1,7 +1,7 @@
 /* Progress: three words for a title, then one thing per view, on the bare room. Classes are prog- namespaced; styles.css loads after this file. */
 .prog, .prog-view, .prog-review, .prog-volume, .prog-strength, .prog-levels, .prog-beyond { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
-/* The words and the gear sit where Today's name and gear do: the drawing's height */
-.prog { gap: var(--s3); margin-top: calc(-1 * var(--s3)); }
+/* The words sit level with the gear, as Plan's do, and the gear sits where Today's does */
+.prog { gap: var(--s3); margin-top: calc(-1 * var(--s4)); }
 .shell .main-page:has(> .prog) > .gear { top: calc(env(safe-area-inset-top) + 10px + var(--badge)); right: 10px; }
 .prog-view { gap: var(--s6); }
 .prog-week { gap: var(--s4); }
