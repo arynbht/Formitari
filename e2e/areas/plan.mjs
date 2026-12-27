@@ -61,12 +61,111 @@ export default async function plan({ regular, ok, axe, errors }) {
   await early.reload()
   const day = early.locator('.plan-day')
   await day.first().waitFor()
-  is('the next day is marked on the week', await day.filter({ hasText: 'Next' }).evaluateAll(els => els.map(e => e.getAttribute('aria-label').slice(0, 3))), ['Mon'])
+  is('the next day is marked on the week', (await day.evaluateAll(els => els.map(e => e.getAttribute('aria-label')))).filter(l => l.endsWith(', next')).map(l => l.slice(0, 3)), ['Mon'])
   for (const [i, name] of [[0, 'today'], [3, 'a later day']]) {
     await day.nth(i).click()
     ok(`${name} lists its lifts and names its muscles`, await early.locator('.plan-lifts li').count() > 2 && (await early.locator('.plan-works').innerText()).startsWith('Works '))
   }
   await axe(early, 'a day with lifts')
+
+  // ---- As drawn (design/look.html), on the drawing's phone
+  await day.first().click()
+  const top = await early.evaluate(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect()
+    return { gap: box('.plan-week').top - box('.plan .k-header').bottom, lifts: box('.plan-lifts').bottom, lead: box('.plan-lead').top, told: box('.plan-works').top }
+  })
+  ok('the seven bodies come straight under the two headings', top.gap >= 0 && top.gap <= 8, JSON.stringify(top))
+  ok('the split, the weekdays and the days a week come after the exercises', top.lead > top.lifts, JSON.stringify(top))
+  ok('the muscles in words come after the exercises', top.told > top.lifts, JSON.stringify(top))
+  ok('the days a week are worded as before', /^\d days a week · next up .+/.test(await early.locator('.plan-sub').innerText()))
+  /** How far the gear's centre is from each heading's, and how far it reaches into the week. */
+  const gear = () => early.evaluate(() => {
+    const box = e => e.getBoundingClientRect()
+    const middle = e => box(e).top + box(e).height / 2
+    const cog = document.querySelector('.gear'), week = box(document.querySelector('.plan-week')).top
+    return { off: [...document.querySelectorAll('.plan-words .seg button')].map(b => Math.round(middle(cog) - middle(b))), into: Math.max(0, Math.round(box(cog).bottom - week)) }
+  })
+  is('the gear is level with the two headings, clear of the week', await gear(), { off: [0, 0], into: 0 })
+  await early.context().setOffline(true)
+  await early.locator('.offline-badge').waitFor()
+  is('and stays level under the offline pill', await gear(), { off: [0, 0], into: 0 })
+  await early.context().setOffline(false)
+  await early.locator('.offline-badge').waitFor({ state: 'detached' })
+  is('under each body are two lines',(await day.allInnerTexts()).map(t => t.split('\n').filter(Boolean).length), Array(7).fill(2))
+  const inView = await early.evaluate(() => {
+    const floor = document.querySelector('.tabbar').getBoundingClientRect().top
+    const seen = e => e.getBoundingClientRect().bottom <= floor
+    const mins = document.querySelector('.plan-mins')
+    return { name: seen(document.querySelector('.plan-picked h3')), minutes: /^\d+ min$/.test(mins.textContent) && seen(mins), lifts: [...document.querySelectorAll('.plan-lifts li')].filter(seen).length }
+  })
+  ok('the picked day’s name, minutes and four exercises are in view', inView.name && inView.minutes && inView.lifts >= 4, JSON.stringify(inView))
+  is('the large body is the detailed one', await early.locator('.plan-map .bf').getAttribute('data-crop'), 'full')
+
+  /** Numbers that sit on the body, on each other or on the exercises, or more than `reach` px from their muscle. */
+  const misplaced = (page, reach) => page.evaluate(reach => {
+    const svg = document.querySelector('.plan-map .bf')
+    svg.scrollIntoView({ block: 'center' })
+    const nav = document.querySelector('.tabbar')
+    nav.style.visibility = 'hidden'
+    const middle = svg.getBoundingClientRect().left + svg.getBoundingClientRect().width / 2
+    // As wide as its letters, as tall as its line
+    const text = e => {
+      const r = document.createRange()
+      r.selectNodeContents(e)
+      const { left, right } = r.getBoundingClientRect(), box = e.getBoundingClientRect()
+      const line = parseFloat(getComputedStyle(e).lineHeight), top = e.matches('dt, dd') ? box.top : r.getBoundingClientRect().top
+      return { left, right, top, bottom: e.matches('dt, dd') ? top + line : r.getBoundingClientRect().bottom }
+    }
+    const cross = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+    const onBody = p => {
+      for (let x = p.left; x <= p.right; x += 2) for (let y = p.top + 3; y <= p.bottom - 3; y += 2)
+        if (document.elementsFromPoint(x, y).some(el => el.matches('.plan-map .bf path'))) return true
+      return false
+    }
+    const rows = [...document.querySelectorAll('.plan-map dl > div')].map(e => ({ muscle: e.dataset.muscle, parts: [...e.children].map(text) }))
+    const lifts = [...document.querySelectorAll('.plan-lifts li span')].map(text)
+    const bad = []
+    rows.forEach((row, i) => {
+      for (const p of row.parts) {
+        if (onBody(p)) bad.push(`${row.muscle} on the body`)
+        if (rows.slice(i + 1).some(o => o.parts.some(q => cross(p, q)))) bad.push(`${row.muscle} on another number`)
+        if (lifts.some(q => cross(p, q))) bad.push(`${row.muscle} on an exercise`)
+      }
+      const y = (row.parts[0].top + row.parts[1].bottom) / 2, left = row.parts[0].left < middle
+      const near = [...svg.querySelectorAll(`path[data-muscle*="${row.muscle}"]`)].map(e => e.getBoundingClientRect())
+        .filter(b => (b.left + b.width / 2 < middle) === left)
+      const away = Math.min(...near.map(b => Math.max(0, b.top - y, y - b.bottom)))
+      if (!(away <= reach)) bad.push(`${row.muscle} ${Math.round(away)}px from its muscle`)
+    })
+    nav.style.visibility = ''
+    scrollTo(0, 0)
+    return [...new Set(bad)]
+  }, reach)
+  ok('the week’s muscles have their sets written', await early.locator('.plan-map dl > div').count() > 4)
+  is('each muscle’s sets sit beside that muscle, and nothing overlaps', await misplaced(early, 40), [])
+  // Every muscle at once is the fullest the two columns get
+  const exercises = MUSCLES.map(muscle => ({ exerciseId: 'none', name: muscle, planned: [{ reps: 8 }], performed: [] }))
+  const ids = readdirSync(data).filter(f => /^exercises.*\.ts$/.test(f)).flatMap(f => [...readFileSync(new URL(f, data), 'utf8').matchAll(/\['([a-z0-9-]+)', (?:'[^']+'|"[^"]+"), '([^']+)', \[/g)])
+  for (const x of exercises) Object.assign(x, { exerciseId: ids.find(m => m[2] === x.name)[1], performed: [{ done: true, reps: 8, weight: 10 }] })
+  const all = await regular('plan', { history: [{ ...finished, exercises }] })
+  await all.locator('.plan-map').waitFor()
+  is('all sixteen muscles can be written at once', await all.locator('.plan-map dl > div').count(), MUSCLES.length)
+  // Nine numbers down one side can't all be level with their muscles, so they may sit further off
+  is('with every muscle written, nothing overlaps', await misplaced(all, 90), [])
+  await early.setViewportSize({ width: 360, height: 640 })
+  is('nothing overlaps on the narrowest phone', await misplaced(early, 60), [])
+
+  // ---- A week part gone: Thursday, with Tuesday done
+  const late = await regular('plan', { history: [{ ...finished, date: '2030-01-08' }] })
+  await late.clock.setFixedTime(new Date('2030-01-10T09:00:00'))
+  await late.reload()
+  const past = late.locator('.plan-day')
+  await past.first().waitFor()
+  is('a missed day says Missed in place of its name', (await past.nth(0).innerText()).split('\n').filter(Boolean), ['Mon', 'Missed'])
+  ok('a done day has a small check beside its weekday', await past.nth(1).evaluate(e => {
+    const row = e.querySelector('.plan-dow').getBoundingClientRect(), icon = e.querySelector('.plan-dow svg')?.getBoundingClientRect()
+    return !!icon && icon.top >= row.top && icon.bottom <= row.bottom && icon.width <= 14
+  }))
 
   // ---- The split and the weekdays
   const save = sheet.getByRole('button', { name: 'Save', exact: true })
