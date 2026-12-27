@@ -9,6 +9,9 @@ const workout = async page => {
 }
 const lift = async page => { await workout(page); await page.locator('.cw-lift').first().click() }
 const daySheet = async page => { await workout(page); await press(page, /day: .+\. Change$/) }
+const naming = async page => { await daySheet(page); await press(page, 'Save this day', true) }
+const saved = async page => { await naming(page); await press(page, 'Save', true) }
+const editing = async page => { await saved(page); await press(page, /^Rename or delete /) }
 
 export default {
   route: '/?demo#plan',
@@ -21,6 +24,10 @@ export default {
     ['exercise', lift],
     ['removed', async page => { await lift(page); await press(page, /^Remove from /) }],
     ['day', daySheet],
+    ['save day', naming],
+    ['saved days', saved],
+    ['saved day', editing],
+    ['delete saved', async page => { await editing(page); await press(page, 'Delete', true) }],
     ['clear', async page => { await daySheet(page); await press(page, 'Clear day', true) }],
     ['copy', async page => { await workout(page); await press(page, /^Copy .+ to other days$/) }],
   ],
