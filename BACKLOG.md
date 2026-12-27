@@ -83,3 +83,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `src/lib/foundation.ts`: bike intervals have a floor of 3 rounds (660 s), more than the 600 s a 30-minute gentle session asks for. · seen on T-0116
 - 2026-12-27 Progress does not show the new stretch session count (`src/ui/Progress.tsx`). · seen on T-0120
 - 2026-12-27 `e2e/areas/today.mjs` does not assert the movement card text that says stretch minutes count. · seen on T-0120
+- 2026-12-27 The swap list (`src/lib/swaps.ts`) can still offer a beginner a level 3 move or a too-heavy dumbbell exercise for the user to choose. · seen on T-0117
