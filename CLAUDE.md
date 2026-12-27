@@ -45,6 +45,18 @@ done check, `/handoff` saves and releases the card (or `NOW.md`) for another mac
 `/pickup` starts from the last resume point on any machine. `/no-comments <files>` sweeps
 out comments that narrate or excuse code.
 
+## This repo's own rules (from the owner)
+
+- Never merge a PR or mark one ready, and never push to `develop` or `main` by hand. The runner
+  may merge and push low-risk cards itself.
+- One topic per PR, as a draft, into the integration branch. Tell the owner when it is ready.
+- Phones only: "There needs to be no consideration for laptop, ipad, or website users."
+- Do what was asked and nothing extra. Keep status short, and don't go quiet.
+- Never read or copy `.env.local`: it holds the live Turso token. `api/sync.ts` talks to the
+  real database, so tests use a local `file:` database only.
+- Rachetari is a public repo and this one is private. WorkStep details, run records and anything
+  about the owner's PC stay here.
+
 ## The overhaul (until it is merged into `develop`)
 
 - The integration branch is `overhaul` (`rachetari.json`). Cut from it, never from `develop`.

@@ -2,7 +2,6 @@
 
 Picked by the owner on 2026-12-26 ("I choose 3, body"). The drawing is `design/look.html`
 (open it in a browser at 390 px wide; it moves and can be used) and `design/look.png`.
-The two that weren't picked are in `design/directions/`.
 
 ## The idea
 
