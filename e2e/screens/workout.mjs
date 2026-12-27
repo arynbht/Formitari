@@ -12,6 +12,8 @@ export default {
   main: page => page.locator('.set-go'),
   parts: [
     ['more', page => page.locator('.ss-more').first().click()],
+    ['plates and why', page => page.locator('[data-active-set] .ss-hint').click()],
+    ['reps in reserve', page => page.getByRole('button', { name: /^Reserve/ }).click()],
     ['next exercises open', openAll],
   ],
   beforeNames: openAll,
