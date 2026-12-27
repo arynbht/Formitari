@@ -136,3 +136,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `src/ui/styles.css` still has `.ss-fin`, `.ss-wrap`, `.pair-tag` and `.ss-card p.set-rir-label` rules; `.ss-wrap` and `.ss-fin` are now unused. · seen on T-0132
 - 2026-12-27 `kit.tsx` `Row` can't be a heading or an open/close row, so the workout rows use its classes on their own markup. · seen on T-0132
 - 2026-12-27 The phone's Back does not leave the wrap up screen (`backclose.ts` holds one closer, which sheets use). · seen on T-0132
+- 2026-12-27 What Today shows while an empty custom week is followed was not checked here (T-0143). · seen on T-0141
