@@ -83,6 +83,18 @@ export default async function today({ regular, ok, axe }) {
   await page.locator('.td-pop').getByRole('button', { name: /^Close / }).click()
   ok('the reason closes again', await page.locator('.td-detail').count() === 0)
 
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('workstep-v1'))
+    const history = s.history.map(h => ({ ...h, exercises: h.exercises.map(e => ({ ...e, note: 'Seat on four' })) }))
+    localStorage.setItem('workstep-v1', JSON.stringify({ ...s, history }))
+  })
+  await page.reload()
+  await row.click()
+  const opened = await page.locator('.td-detail').innerText()
+  ok('an exercise shows its warm-up sets and the last note', opened.includes('then your working sets') && opened.includes('Seat on four'), opened.replace(/\s+/g, ' '))
+  await page.keyboard.press('Escape')
+  ok('Escape closes the details', await page.locator('.td-detail').count() === 0)
+
   const facts = await page.locator('.td-meta').innerText()
   ok('the day says its length', /\d+ min/.test(facts), facts)
   for (const name of ['Time', 'Gear', 'Focus', 'Session']) {
