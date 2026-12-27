@@ -33,9 +33,19 @@ Dark only. Phones only: 390x664, 360x640 and 430x739, and text at 200%.
 | `--worked-ink` | `#2b1703` | text on `--worked` |
 | `--text`, `--text-2` | `#edf6f2`, `#a9c6c1` | text, and quieter text |
 | `--line` | `#5f8a88` | a line from a lift to its muscle, an underline. Never text |
+| `--ok` | `#8fe3b0` | good: done, met |
+| `--warn` | `#efe27c` | warning: limited, offline |
+| `--bad` | `#ffaca6` | bad: failed, can't, delete |
+| `--ok-bg`, `--warn-bg`, `--bad-bg` | `#173b2f`, `#35371f`, `#432a2d` | the ground of a message in that tone |
 
-Good, warning and bad each need a colour that isn't `--worked`; they always come with a word
-or an icon. T-0121 picks them and adds them here.
+Good, warning and bad always come with a word or an icon.
+
+**Contrast.** `--text` reads on every surface. `--text-2` reads on the room, on what floats and
+on `--skin`, but not on `--muscle`, `--skin-on` or `--muscle-on`: put only `--text` there.
+On `--worked` and `--worked-2` use `--worked-ink`. `src/ui/kit.test.ts` holds every pair to 4.5.
+
+The names the old screens use (`--bg`, `--surface`, `--ink`, `--muted`, `--accent` and so on) point at
+these until T-0161 removes them. New screens use the names above.
 
 **Type.** Geist Variable. Two voices: *names* are 500 to 600 weight and tight (screen title
 38, exercise in hand 27, exercise in a list 16), and *numbers you lift* are light and huge
@@ -56,14 +66,29 @@ stops when the phone asks for reduced motion.
 
 ## Parts (`src/ui/kit.tsx`)
 
-One of each, used everywhere. T-0121 builds them and says here when to use which.
+One of each, used everywhere. If a screen needs something else, the part changes here first.
 
-- **Dock.** Floats at the bottom: the four tabs in one round bar and, beside them, the one
-  thing to do on this screen, in `--worked`. A screen with nothing to do has only the tabs.
-- **Main button**, **quiet button** (text, or on `--float`), **choice** (a round chip; the
-  picked one is `--worked`), **stepper** (two round buttons under the number).
-- **Row.** A name, a quieter line under it, and nothing around it.
-- **Sheet.** Floats 8 px from the edges, title at the top left, close at the top right.
+| Part | In code | Use it for | Not for |
+| --- | --- | --- | --- |
+| **Main button** | `MainButton` | the one thing to do here, in `--worked`. One per screen or sheet | a second action, navigation |
+| **Quiet button** | `QuietButton`, or `QuietButton float` | every other action: text by default, `float` (on `--float`) when it must read as a button on its own | the thing the screen is for |
+| **Card** | `Card` | one block that floats above the room, such as the picked thing | layout or grouping: space does that. Never a card in a card |
+| **List row** | `Row` | things in a list: a name, a quieter line, nothing around it. With `onClick` the whole row is the target | settings for today (a sentence) |
+| **Sheet** | `Sheet` | one short choice or one thing's details, over the screen it came from | a flow of several steps: that is a screen |
+| **Number stepper** | `Stepper` | a number you lift or weigh: huge and light, two round buttons under it | a choice among a few fixed values |
+| **Choice** | `Seg` (one of a few), `Chip` (on or off) | round chips; the picked one is `--worked` | an action |
+| **Dock** | `Dock` | the screen's main button, floating beside the tabs. A screen with nothing to do has only the tabs | more than one button |
+| **Empty** | `State kind="empty"` | nothing to list: why, and what to do | a filter that can be cleared by typing again needs no action |
+| **Loading** | `State kind="loading"` | waiting longer than a moment, with nothing to show yet | a press that answers at once |
+| **Error** | `State kind="error"` | the screen or block couldn't be made: what happened, and one way on | a message beside content that still works: `Notice` |
+| **Done** | `State kind="done"` | something is finished and saved | a set ticked off: the muscle fills |
+
+A sheet floats 8 px from the edges, with its title at the top left and close at the top right. It
+closes by that button, by Back, by a tap outside and by dragging its head down, and focus goes
+back to what opened it. The dock sits above the keyboard when that is open.
+
+Still to build, by the first screen that needs them:
+
 - **Sentence.** Settings for today read as a sentence with underlined words you can tap:
   "Lift for 60 min, full gym, any focus". Used only where there are two to four of them.
 - **Body.** The figure, front and back, from the shapes already in `MuscleMap.tsx`. It takes
