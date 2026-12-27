@@ -38,6 +38,6 @@ export default {
     ['.check aria-pressed', p => p.locator('.check[aria-pressed]'), 3, Infinity],
     ['.check without aria-pressed', p => p.locator('.check:not([aria-pressed])'), 0, 0],
     // finishers only exist once a weight-loss plan is started, so the demo state has none
-    ['.check-row input (finishers, optional)', p => p.locator('.check-row input'), 0, Infinity],
+    ['.ss-drill input (finishers, optional)', p => p.locator('.ss-after .ss-drill input'), 0, Infinity],
   ],
 }
