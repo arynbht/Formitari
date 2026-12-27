@@ -1,0 +1,5 @@
+{"t":"2026-12-25T02:29:53.538Z","run":"run-1798165792046","type":"card-started","cardId":"T-0056"}
+{"t":"2026-12-25T02:29:55.553Z","run":"run-1798165792046","type":"agent-started","cardId":"T-0056","role":"builder"}
+{"t":"2026-12-25T02:32:07.658Z","run":"run-1798165792046","type":"agent-finished","cardId":"T-0056","role":"builder","kind":"ok","costUsd":0.48712949999999994}
+{"t":"2026-12-25T02:32:11.794Z","run":"run-1798165792046","type":"held","cardId":"T-0056","reason":"over-budget","detail":"the agents cost $0.49, over budget.cardUsd $0.05 (the work is on card/T-0056)"}
+{"t":"2026-12-25T02:32:11.965Z","run":"run-1798165792046","type":"run-stopped","reason":"complete"}
