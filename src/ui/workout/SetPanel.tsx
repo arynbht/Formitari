@@ -11,6 +11,14 @@ import { PlateStack, platesText } from '../plate'
 /** The height of one set on the muscle, and how many show before the list scrolls. */
 const BAND = 52
 const BANDS = 5
+/** A tall narrow muscle is drawn taller, up to TALL, until it is about ACROSS wide. */
+const TALL = 300
+const ACROSS = 140
+/** The most a label moves off centre to stay on its muscle. */
+const SHIFT = 24
+
+/** Padding that moves a label off centre, only as far as the row has room beside it: none with large text. */
+const nudge = (px: number) => `min(${Math.max(0, px)}px, max(0px, 100% - 6.5em))`
 
 /** Brings a panel that was just opened above the dock. Outside the component, so it runs on opening only. */
 const reveal = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'nearest' })
@@ -23,21 +31,29 @@ function Gauge({ we, ex, at, unit, onUndo }: { we: WorkoutExercise; ex?: Exercis
   const done = we.performed.filter(s => s.done).length
   // The list runs from the bottom up, so scrolling towards later sets is negative.
   useEffect(() => { if (list.current) list.current.scrollTop = -Math.max(0, at - 2) * BAND }, [at])
-  // The drawing gives the bands 1/1.4 of its height, under a fifth of their own height.
-  const height = shown * BAND * 1.4
-  const box = ex && fillLayout(ex.muscle, sets).box
+  const plain = ex && fillLayout(ex.muscle, sets)
+  const muscle = plain ? Math.min(TALL, Math.max(shown * BAND, (ACROSS * (plain.y1 - plain.y0)) / (plain.x1 - plain.x0))) : shown * BAND
+  // The drawing leaves a tenth of the muscle's height above and below it.
+  const height = muscle * 1.2
+  const least = sets > BANDS ? 0 : BAND / muscle
+  const layout = ex && fillLayout(ex.muscle, sets, least)
+  const width = layout ? (height * layout.box[2]) / layout.box[3] : 0
+  // With every set on show each label has its own part of the muscle; more than that scroll.
+  const rows = sets > BANDS ? undefined : layout?.rows
+  const span = rows ? { top: rows[sets - 1].top * height, height: rows[0].height * sets * height } : { top: muscle * 0.1, height: shown * BAND }
   return (
     <div className="ss-gauge" style={{ height }}>
-      {ex && box && (
-        <div className="ss-limb" style={{ width: height * box[2] / box[3] }}>
-          <BodyFigure fill={{ muscle: ex.muscle, sets, done }} />
+      {ex && (
+        <div className="ss-limb" style={{ width }}>
+          <BodyFigure fill={{ muscle: ex.muscle, sets, done, least }} />
         </div>
       )}
-      <ol ref={list} className="ss-bands ss-later" style={{ top: shown * BAND * 0.2, height: shown * BAND }} aria-label="Sets, from the bottom up">
+      <ol ref={list} className="ss-bands ss-later" style={span} aria-label="Sets, from the bottom up">
         {we.performed.map((s, si) => {
           const load = `${s.weight > 0 ? `${displayWeight(s.weight, unit)} × ` : ''}${s.reps}${ex?.hold ? ' s' : ''}`
+          const x = rows ? Math.max(-SHIFT, Math.min(SHIFT, (rows[si].x - 0.5) * width)) : 0
           return (
-            <li key={si} aria-current={si === at ? 'step' : undefined}>
+            <li key={si} aria-current={si === at ? 'step' : undefined} style={{ minHeight: rows ? rows[si].height * height : BAND, paddingLeft: nudge(2 * x), paddingRight: nudge(-2 * x) }}>
               {s.done
                 ? <button type="button" className="ss-set-done" aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => onUndo(si)}>
                     <span><Check size={14} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{load}{s.rir !== undefined && <small>{s.rir === 4 ? '4+' : s.rir} left</small>}</span>

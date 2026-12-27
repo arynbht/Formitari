@@ -163,7 +163,7 @@ function ExercisePage({ exercise, profile }: { exercise: Exercise; profile: Prof
   const pref = profile.prefs[exercise.id]
   return (
     <div className="plan-sheet">
-      <div className="plan-figure"><BodyFigure load={load} /></div>
+      <div className="plan-figure"><BodyFigure load={load} crop="full" /></div>
       <dl className="plan-facts">
         <div><dt>Works</dt><dd>{exercise.muscle}</dd></div>
         {exercise.secondary.length > 0 && <div><dt>Also</dt><dd>{exercise.secondary.join(', ')}</dd></div>}

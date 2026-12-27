@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { dayOf } from '../screens/stretch.mjs'
 
 export const complete = true
-/** The areas to focus on are one row of chips, and the kinds of session one row of choices. */
-export const same = [/^button "(Neck|Shoulders|Chest and arms|Upper back|Lower back|Hips|Hamstrings|Quads|Calves and ankles)"/, /^button "(Lift|Stretch|Circuit)"/]
+/** The areas to focus on are one row of chips, and the kinds of session one row of choices. The put-away bar is one button under any stretch's name. */
+export const same = [/^button "(Neck|Shoulders|Chest and arms|Upper back|Lower back|Hips|Hamstrings|Quads|Calves and ankles)"/, /^button "(Lift|Stretch|Circuit)"/, /^button "Back to the stretch: /]
 
 // Read from the source, like the exercise names in check.mjs.
 const hipStretches = new Set(readFileSync(new URL('../../src/data/stretches.ts', import.meta.url), 'utf8').split('\n')
@@ -99,6 +99,14 @@ export default async function stretch({ regular, ok, axe }) {
   await phase(holding)
   ok('resume carries on from where it paused', await seconds() < stopped && await seconds() >= stopped - 5, `${stopped} then ${await seconds()}`)
 
+  const leaving = await seconds()
+  await press('Put the stretch away')
+  await button(/^Back to the stretch:/).waitFor()
+  await page.clock.fastForward(5000)
+  await press(/^Back to the stretch:/)
+  const gone = leaving - await seconds()
+  ok('put away, the countdown is right on coming back', gone >= 5 && gone <= 8, `${leaving} then ${await seconds()}`)
+
   await press('Skip')
   await at(2)
   ok('skip goes to the next stretch without counting the one left', await current() === list[1] && await held() === 0, await current())
@@ -119,6 +127,8 @@ export default async function stretch({ regular, ok, axe }) {
   ok('back returns to the first stretch not done', await current() === list[0], await current())
   await press('Finish')
   await press('Discard stretch')
+  const asked = await sheet.innerText()
+  ok('discarding asks first and says what will be lost', /1 stretch held, about \d+ min\. It won’t go into History/.test(asked), asked)
   await press('Keep it')
   ok('keeping it leaves the session unsaved and on screen', await button('Save stretch').isVisible() && await button('Discard stretch').isVisible())
   await press('Save stretch')
