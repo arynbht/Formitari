@@ -119,6 +119,8 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
 
       {/* Both stay mounted, so the search and the picked day are still there on the way back. */}
       <div className="plan-view" hidden={view !== 'week'}>
+        <Week state={state} profile={profile} week={week} today={today} />
+
         <div className="plan-lead">
           <p className="plan-sentence">
             <button type="button" aria-haspopup="dialog" aria-label={`Split and weekdays: ${SPLIT_LABEL[split]}`} onClick={() => setSheet('split')}>
@@ -127,8 +129,6 @@ export function Plan({ state, profile }: { state: AppState; profile: Profile }) 
           </p>
           <p className="plan-sub">{profile.daysPerWeek} days a week · next up {slots[nextIdx].name}</p>
         </div>
-
-        <Week state={state} profile={profile} week={week} today={today} />
 
         <section className="plan-split" aria-label="Your split">
           <h2>Your split, in order</h2>
