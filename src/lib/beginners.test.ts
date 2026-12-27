@@ -106,7 +106,7 @@ describe('A5: only owned dumbbells are asked for', () => {
       const today = addDays(START, seq * 2)
       const g = generateWorkout({ profile: before, history, seq, today })
       history.unshift({
-        id: `r${seq}`, date: today, slotSeq: seq, name: g.day.name, status: 'completed', setup: 'home', minutes: 60,
+        id: `r${seq}`, date: today, slotSeq: seq, name: g.day.name, status: 'completed', setup: 'home', minutes: 60, deload: false, extras: [],
         exercises: g.exercises.map(e => ({ ...e, performed: e.planned.map(s => ({ ...s, done: true })) })), startedAt: seq,
       })
     }
