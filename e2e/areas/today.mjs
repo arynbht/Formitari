@@ -1,8 +1,9 @@
 // What a person does on Today: chooses time, gear, emphasis, focus and kind of session, reads why, logs a walk,
 // skips a day and starts.
 export const complete = true
-// Exercise rows are alike, and a pill is one control whose name carries its value.
-export const same = [/^button "\*# × /, /^button "(Time|Gear|Focus|Session): /]
+// Exercise rows (numbered or not) and their close buttons are alike, as is the offer of each day, and a word of the
+// sentence is one control whose name carries its value.
+export const same = [/^button "#?\*# × /, /^button "Close \*/, /^button "Do .+ instead"$/, /^button "(Time|Gear|Focus|Session): /]
 
 export default async function today({ regular, ok, axe }) {
   const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('workstep-v1')))
@@ -17,7 +18,7 @@ export default async function today({ regular, ok, axe }) {
   const heading = page => page.locator('h1').innerText()
   const sheet = page => page.locator('dialog.sheet[open]')
   const pill = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}: `) })
-  const pillText = (page, name) => pill(page, name).innerText()
+  const pillText = (page, name) => pill(page, name).getAttribute('aria-label')
   const choose = async (page, name, option) => {
     await pill(page, name).click()
     await sheet(page).getByRole('button', { name: option, exact: true }).click()
@@ -79,8 +80,26 @@ export default async function today({ regular, ok, axe }) {
   await row.click()
   const why = await page.locator('.td-detail div').filter({ hasText: 'Why this number' }).locator('dd').innerText()
   ok('an exercise says why that weight', why.trim().length > 10, why)
-  await row.click()
+  await page.locator('.td-pop').getByRole('button', { name: /^Close / }).click()
   ok('the reason closes again', await page.locator('.td-detail').count() === 0)
+
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('workstep-v1'))
+    const history = s.history.map(h => ({ ...h, exercises: h.exercises.map(e => ({ ...e, note: 'Seat on four' })) }))
+    localStorage.setItem('workstep-v1', JSON.stringify({ ...s, history }))
+  })
+  await page.reload()
+  await row.click()
+  const opened = await page.locator('.td-detail').innerText()
+  ok('an exercise shows its warm-up sets and the last note', opened.includes('then your working sets') && opened.includes('Seat on four'), opened.replace(/\s+/g, ' '))
+  await page.keyboard.press('Escape')
+  ok('Escape closes the details', await page.locator('.td-detail').count() === 0)
+
+  const facts = await page.locator('.td-meta').innerText()
+  ok('the day says its length', /\d+ min/.test(facts), facts)
+  for (const name of ['Time', 'Gear', 'Focus', 'Session']) {
+    ok(`${name} is one tap away and shows its value`, await pill(page, name).isVisible() && (await pill(page, name).innerText()).trim().length > 2, await pillText(page, name))
+  }
 
   // Muscles worked
   const muscles = await page.locator('section[aria-label="Muscles worked today"] li').allInnerTexts()
@@ -98,7 +117,9 @@ export default async function today({ regular, ok, axe }) {
     const used = await equipment(await rows(page))
     if (allowed) ok(`gear: ${gear} only lists what that gear can do`, used.length > 0 && used.every(e => allowed.includes(e)), used.join(', '))
   }
-  // Emphasis, in the same sheet
+  await close(page)
+  // Emphasis, behind Focus
+  await pill(page, 'Focus').click()
   for (const label of ['Arms', 'Shoulders', 'Chest', 'Back', 'Glutes', 'Legs', 'Core', 'Grip', 'None']) {
     const option = sheet(page).getByRole('button', { name: new RegExp(`^${label}`) })
     await option.click()
@@ -170,6 +191,49 @@ export default async function today({ regular, ok, axe }) {
   await drop(page)
   await choose(page, 'Session', 'Lift')
   ok('kind of session: back to Lift', await page.getByRole('button', { name: /^Start workout/ }).isVisible())
+
+  // A day off the plan says it is one, and the next lift is still there
+  const rester = await regular('today')
+  const off = (new Date().getDay() + 6) % 7
+  await rester.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), todayMinutes: undefined, history: [] })))
+  await patch(rester, { weekdays: [1, 3, 5].map(n => (off + n) % 7), daysPerWeek: 3, stretchDays: [] })
+  ok('a rest day says so and can still be trained', await rester.getByText('Rest day.').isVisible() && await rester.getByRole('button', { name: /^Start workout/ }).isVisible())
+  await axe(rester, 'rest day')
+
+  // Too little gear
+  // A pull day with bodyweight only can't be filled.
+  await rester.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: 1 })))
+  await patch(rester, { equipment: ['Bodyweight'], support: [], split: 'ppl' })
+  const short = rester.getByText(/Limited session|Not enough equipment|Nothing to build yet/).first()
+  ok('a day with too little gear says so', await short.isVisible())
+
+  // A long day on a small phone is numbered, and every number can be read
+  const small = await regular('today')
+  await small.setViewportSize({ width: 360, height: 640 })
+  await choose(small, 'Session', 'Lift')
+  await choose(small, 'Time', '90 min')
+  const hidden = []
+  let tallest = 0
+  for (const split of ['ppl', 'upper-lower']) for (const cursor of [0, 1, 2, 3]) for (const focus of ['None', 'Back']) {
+    await small.evaluate(c => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: c })), cursor)
+    await patch(small, { split })
+    await pill(small, 'Focus').click()
+    await sheet(small).getByRole('button', { name: new RegExp(`^${focus}`) }).click()
+    await close(small)
+    const seen = await small.evaluate(() => {
+      const chart = document.querySelector('.td-numbered')
+      if (!chart) return null
+      const all = [...chart.querySelectorAll('.td-badge')].map(b => ({ n: b.textContent, ...b.getBoundingClientRect().toJSON() }))
+      const bad = all.flatMap((a, i) => all.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.n} on ${b.n}`))
+      bad.push(...all.filter(a => a.left < 0 || a.right > innerWidth).map(a => `${a.n} off the screen`))
+      if (all.length !== chart.querySelectorAll('.ex-row').length) bad.push('a number is missing')
+      return { bad, side: Math.max(0, ...all.map(a => all.filter(b => b.left === a.left).length)) }
+    })
+    if (!seen) continue
+    tallest = Math.max(tallest, seen.side)
+    if (seen.bad.length) hidden.push(`${split} ${cursor} ${focus}: ${seen.bad.join(', ')}`)
+  }
+  ok('every number beside the small body can be read', tallest >= 5 && !hidden.length, hidden.join(' | ') || `up to ${tallest} on a side`)
 
   // Logging cardio, which the program with a movement target shows on Today
   const walker = await regular('today')
