@@ -1,18 +1,19 @@
 import type { WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { bestSet, beats } from './pr'
-import { completed, doneSets } from './stats'
+import { completed, doneSets, isLift, mondayOf } from './stats'
 import { addDays } from './units'
 
-export interface Review { sessions: number; sets: number; prs: number; avgSets: number; highVolume: boolean }
+export interface Review { sessions: number; stretches: number; sets: number; prs: number; avgSets: number; highVolume: boolean }
 
-/** Last 7 days against the average of the 4 weeks before; PRs = lifts whose top set beat everything earlier. */
+/** This week, from Monday as the streak counts it, against the average of the 4 weeks before; PRs = lifts whose top set beat everything earlier. */
 export function weeklyReview(history: WorkoutRecord[], today: string): Review {
-  const done = completed(history)
+  const done = completed(history), lifts = done.filter(isLift)
   const setsIn = (rs: WorkoutRecord[]) => rs.reduce((n, r) => n + r.exercises.reduce((m, e) => m + doneSets(e).length, 0), 0)
-  const start = addDays(today, -6)
-  const week = done.filter(r => r.date >= start && r.date <= today)
-  const prior = done.filter(r => r.date < start && r.date >= addDays(start, -28))
+  const start = mondayOf(today)
+  const thisWeek = (r: WorkoutRecord) => r.date >= start && r.date <= today
+  const week = lifts.filter(thisWeek)
+  const prior = lifts.filter(r => r.date < start && r.date >= addDays(start, -28))
   let prs = 0
   for (const r of week) for (const we of r.exercises) {
     const ex = BY_ID[we.exerciseId]; if (!ex) continue
@@ -21,5 +22,5 @@ export function weeklyReview(history: WorkoutRecord[], today: string): Review {
     if (top && prev && beats(prev, top.weight, top.reps)) prs++
   }
   const sets = setsIn(week), avgSets = setsIn(prior) / 4
-  return { sessions: week.length, sets, prs, avgSets, highVolume: avgSets > 0 && sets >= avgSets * 1.2 }
+  return { sessions: week.length, stretches: done.filter(r => r.kind === 'mobility' && thisWeek(r)).length, sets, prs, avgSets, highVolume: avgSets > 0 && sets >= avgSets * 1.2 }
 }
