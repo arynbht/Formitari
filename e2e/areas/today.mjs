@@ -1,0 +1,188 @@
+// What a person does on Today: chooses time, gear, emphasis, focus and kind of session, reads why, logs a walk,
+// skips a day and starts.
+export const complete = true
+// Exercise rows are alike, and a pill is one control whose name carries its value.
+export const same = [/^button "\*# × /, /^button "(Time|Gear|Focus|Session): /]
+
+export default async function today({ regular, ok, axe }) {
+  const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('workstep-v1')))
+  const patch = async (page, profile) => {
+    await page.evaluate(p => {
+      const s = JSON.parse(localStorage.getItem('workstep-v1'))
+      localStorage.setItem('workstep-v1', JSON.stringify({ ...s, profile: { ...s.profile, ...p } }))
+    }, profile)
+    await page.reload()
+  }
+  const button = (page, name) => page.getByRole('button', { name, exact: true })
+  const heading = page => page.locator('h1').innerText()
+  const sheet = page => page.locator('dialog.sheet[open]')
+  const pill = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}: `) })
+  const pillText = (page, name) => pill(page, name).innerText()
+  const choose = async (page, name, option) => {
+    await pill(page, name).click()
+    await sheet(page).getByRole('button', { name: option, exact: true }).click()
+  }
+  const close = page => sheet(page).getByRole('button', { name: 'Close' }).click()
+  const rows = page => page.locator('section[aria-label="Today\'s exercises"] .ex-name').allInnerTexts()
+  // The screen a start button opens belongs to another area, so it is kept out of sight here.
+  const start = async (page, name) => {
+    await page.addStyleTag({ content: '.main:not(.main-page) { visibility: hidden !important }' })
+    await page.getByRole('button', { name }).click()
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('workstep-v1')).current)
+    return (await saved(page)).current
+  }
+  const drop = async page => {
+    await page.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), current: null })))
+    await page.reload()
+  }
+
+  // Offered only when the day's muscles were trained in the last 48 hours, which depends on the date and the day up.
+  const takeFresher = async page => {
+    const fresher = page.getByRole('button', { name: /^Do .+ instead$/ })
+    if (!await fresher.count()) return
+    const was = await heading(page)
+    await fresher.click()
+    ok('a fresher day can be taken instead', await heading(page) !== was, `${was} then ${await heading(page)}`)
+  }
+
+  const page = await regular('today')
+  await patch(page, { goal: 'Lose Fat' })
+  await choose(page, 'Session', 'Lift')
+  await axe(page, 'today')
+  await takeFresher(page)
+
+  // Time
+  const counts = []
+  for (const m of [20, 30, 45, 60, 90]) {
+    await choose(page, 'Time', `${m} min`)
+    ok(`time: ${m} min is picked`, (await pillText(page, 'Time')).includes(`${m} min`))
+    counts.push((await rows(page)).length)
+  }
+  // From 30 minutes a finisher and cool-down take some of the time, so 20 is not compared with 30.
+  ok('time: more time fits more exercises', counts.every((n, i) => i < 2 || n >= counts[i - 1]) && counts.at(-1) > counts[1], counts.join(', '))
+  await choose(page, 'Time', '60 min')
+  await page.reload()
+  ok('time: the choice is still there after a reload', (await pillText(page, 'Time')).includes('60 min'))
+
+  // Finisher and cool-down, warm-up
+  const after = await page.locator('section[aria-label="Finisher and cool-down"] li').allInnerTexts()
+  ok('a finisher and a cool-down follow the lifting', after.some(t => t.includes('Zone 2 cardio')) && after.length >= 2, after.join(' | '))
+  const warm = page.getByRole('button', { name: /^Warm-up/ })
+  await warm.click()
+  const drills = await page.locator('.td-warm-list li').count()
+  ok('the warm-up opens to its drills', drills > 0 && (await warm.innerText()).includes(`${drills} drills`), `${drills} drills`)
+  await warm.click()
+  ok('the warm-up closes again', await page.locator('.td-warm-list').count() === 0)
+
+  // The reason behind a weight
+  const row = page.locator('section[aria-label="Today\'s exercises"] .ex-row').first()
+  await row.click()
+  const why = await page.locator('.td-detail div').filter({ hasText: 'Why this number' }).locator('dd').innerText()
+  ok('an exercise says why that weight', why.trim().length > 10, why)
+  await row.click()
+  ok('the reason closes again', await page.locator('.td-detail').count() === 0)
+
+  // Muscles worked
+  const muscles = await page.locator('section[aria-label="Muscles worked today"] li').allInnerTexts()
+  ok('muscles worked today are listed', muscles.length > 0, muscles.join(', '))
+
+  // Gear, all four
+  const equipment = names => page.evaluate(async names => {
+    const { BY_ID } = await import('/src/data/exercises.ts')
+    return names.map(n => Object.values(BY_ID).find(e => e.name === n)?.equipment)
+  }, names)
+  await pill(page, 'Gear').click()
+  for (const [gear, allowed] of [['Dumbbells only', ['Dumbbell', 'Bodyweight']], ['Hotel', ['Dumbbell', 'Bodyweight', 'Cable', 'Machine']], ['Bodyweight', ['Bodyweight']], ['My gear', null]]) {
+    await button(sheet(page), gear).click()
+    ok(`gear: ${gear} is picked`, await button(sheet(page), gear).getAttribute('aria-pressed') === 'true' && (await saved(page)).todayMinutes.setup === { 'My gear': 'home', 'Dumbbells only': 'dumbbells', Hotel: 'hotel', Bodyweight: 'bodyweight' }[gear])
+    const used = await equipment(await rows(page))
+    if (allowed) ok(`gear: ${gear} only lists what that gear can do`, used.length > 0 && used.every(e => allowed.includes(e)), used.join(', '))
+  }
+  // Emphasis, in the same sheet
+  for (const label of ['Arms', 'Shoulders', 'Chest', 'Back', 'Glutes', 'Legs', 'Core', 'Grip', 'None']) {
+    const option = sheet(page).getByRole('button', { name: new RegExp(`^${label}`) })
+    await option.click()
+    ok(`emphasis: ${label} is picked`, await option.getAttribute('aria-pressed') === 'true')
+  }
+  await close(page)
+  await choose(page, 'Gear', 'Bodyweight')
+  await close(page)
+  await page.reload()
+  ok('gear: the choice is still there after a reload', (await pillText(page, 'Gear')).includes('Bodyweight'))
+  const dumbbellsOnly = button(page, 'Use dumbbells only')
+  if (await dumbbellsOnly.count()) {
+    await dumbbellsOnly.first().click()
+    ok('a short session can switch to dumbbells', (await saved(page)).todayMinutes.setup === 'dumbbells')
+  }
+  await choose(page, 'Gear', 'My gear')
+  await close(page)
+
+  // Skip this day
+  const day = await heading(page), cursor = (await saved(page)).cursor
+  await button(page, 'Skip this day').click()
+  ok('skipping moves to the next day', await heading(page) !== day && (await saved(page)).cursor === cursor + 1, `${day} then ${await heading(page)}`)
+  const next = await heading(page)
+  await page.reload()
+  ok('the skipped day stays skipped after a reload', await heading(page) === next)
+  await takeFresher(page)
+
+  // Start a workout
+  await choose(page, 'Time', '30 min')
+  const listed = await rows(page)
+  const lift = await start(page, /^Start workout/)
+  ok('start opens that workout', lift.minutes === 30 && lift.setup === 'home' && lift.exercises.map(e => e.name).join() === listed.join(), `${lift.name}, ${lift.exercises.length} exercises`)
+  await drop(page)
+
+  // Stretch: kind of session, time and focus
+  await choose(page, 'Session', 'Stretch')
+  ok('kind of session: Stretch', (await heading(page)).startsWith('Stretch') && await page.locator('section[aria-label="Today\'s stretches"] li').count() > 0)
+  for (const m of [10, 15, 20, 30, 45]) {
+    await choose(page, 'Time', `${m} min`)
+    ok(`stretch time: ${m} min is picked`, (await pillText(page, 'Time')).includes(`${m} min`))
+  }
+  await choose(page, 'Time', '15 min')
+  await pill(page, 'Focus').click()
+  for (const area of ['Neck', 'Shoulders', 'Chest and arms', 'Upper back', 'Lower back', 'Hips', 'Hamstrings', 'Quads', 'Calves and ankles']) {
+    const chip = button(sheet(page), area)
+    await chip.click()
+    const on = await chip.getAttribute('aria-pressed') === 'true'
+    await chip.click()
+    ok(`focus: ${area} can be picked and dropped`, on && await chip.getAttribute('aria-pressed') === 'false')
+  }
+  await button(sheet(page), 'Hips').click()
+  await close(page)
+  ok('focus: the pick shows on Today', (await pillText(page, 'Focus')).includes('Hips'))
+  await page.reload()
+  ok('kind of session: Stretch is still picked after a reload', (await heading(page)).startsWith('Stretch'))
+  const stretch = await start(page, /^Start stretching/)
+  ok('start opens a stretch session', stretch.kind === 'mobility' && stretch.extras.length > 0)
+  await drop(page)
+
+  // Circuit
+  await choose(page, 'Session', 'Circuit')
+  ok('kind of session: Circuit', await heading(page) === 'Circuit')
+  for (const m of [10, 15, 20, 30]) {
+    await choose(page, 'Time', `${m} min`)
+    ok(`circuit time: ${m} min is picked`, (await pillText(page, 'Time')).includes(`${m} min`))
+  }
+  const circuit = await start(page, /^Start circuit/)
+  ok('start opens a circuit', circuit.kind === 'circuit' && circuit.circuit.stations.length > 0)
+  await drop(page)
+  await choose(page, 'Session', 'Lift')
+  ok('kind of session: back to Lift', await page.getByRole('button', { name: /^Start workout/ }).isVisible())
+
+  // Logging cardio, which the program with a movement target shows on Today
+  const walker = await regular('today')
+  await patch(walker, { split: 'special' })
+  await choose(walker, 'Session', 'Lift')
+  await takeFresher(walker)
+  const minutes = async () => Number(await walker.locator('.fd-move-num b').innerText())
+  const before = await minutes()
+  for (const n of [10, 20, 30]) await button(walker, `+${n} min of walking or cardio`).click()
+  ok('cardio: what is logged adds up', await minutes() === before + 60, `${before} then ${await minutes()}`)
+  await walker.getByRole('button', { name: /^Undo the 30 min/ }).click()
+  ok('cardio: the last one can be undone', await minutes() === before + 30)
+  await walker.reload()
+  ok('cardio: still counted after a reload', await minutes() === before + 30)
+  await axe(walker, 'today with movement')
+}
