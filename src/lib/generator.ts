@@ -1,4 +1,4 @@
-import type { Emphasis, Exercise, Extra, Profile, Setup, WeightPlan, WorkoutExercise, WorkoutRecord } from '../types'
+import type { Emphasis, Exercise, Extra, Muscle, Profile, Setup, WeightPlan, WorkoutExercise, WorkoutRecord } from '../types'
 import { EXERCISES } from '../data/exercises'
 import { canPerform, capabilities, effectiveProfile, hasLoadedKit } from './kit'
 import { isFillIn, slotAt, type DayDef, type SlotSpec } from './plan'
@@ -184,9 +184,10 @@ export function generateWorkout(input: GenInput): Generated {
 
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
   // Warm-up drills for the day's focus muscles ride along; they fit the warm-up time already counted in the plan.
-  const extras = buildExtras(profile, [...new Set(items.map(i => i.ex.muscle))], minutes, input.weightPlan, day.gentle ? { done: programSessions(session.history).length } : undefined,
-    { caps, previous: done.find(h => h.name === day.name)?.extras, focus: day.focus })
-  const budget = minutes * 60 - extrasSeconds(extras)
+  const extrasFor = (trained: Muscle[], room?: number) => buildExtras(profile, [...new Set(trained)], minutes, input.weightPlan,
+    day.gentle ? { done: programSessions(session.history).length } : undefined,
+    { caps, previous: done.find(h => h.name === day.name)?.extras, focus: day.focus, room })
+  const budget = minutes * 60 - extrasSeconds(extrasFor(items.map(i => i.ex.muscle)))
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
   const fitted = fitSession(items, { budget, minutes, superOn, plain, isAdded })
 
@@ -195,12 +196,16 @@ export function generateWorkout(input: GenInput): Generated {
     const why = emph ? emphasisWhy(emph.label, i, sets, rx.why, isAdded(i.spec, i.ex), plain?.get(i.ex.id)) : rx.why
     return { ...workoutExercise(i.ex, i.role, i.rp.rest, rx, why), ...(pair !== undefined ? { pair } : {}) }
   })
+  // The cool-down is chosen again now that nothing more will be dropped, so it never stretches for a dropped exercise.
+  // Fill-ins only go on top and don't change it.
+  const room = minutes * 60 - fitted.seconds
+  const extras = exercises.length ? extrasFor(fitted.rows.map(r => r.item.ex.muscle), room) : []
   let seconds = fitted.seconds + extrasSeconds(extras)
   const feasibility = feasibilityOf(exercises.length, chosen, session)
-  if (fills.length && exercises.length && minutes >= FILL_IN_MINUTES) seconds += addFillIns(exercises, session, chosen, budget - fitted.seconds)
+  if (fills.length && exercises.length && minutes >= FILL_IN_MINUTES) seconds += addFillIns(exercises, session, chosen, room - extrasSeconds(extras))
   const emphasisNote = emph && exercises.length ? emphasisNoteFor(emph, emphasis, chosen.picks, items, fitted.rows, session) : undefined
   return {
-    day: session.fullDay, exercises, extras: exercises.length ? extras : [], feasibility, deload, seconds, targetCount: chosen.target, trimmed: fitted.trimmed,
+    day: session.fullDay, exercises, extras, feasibility, deload, seconds, targetCount: chosen.target, trimmed: fitted.trimmed,
     ...(emphasisNote ? { emphasisNote } : {}),
   }
 }
