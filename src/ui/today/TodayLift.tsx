@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Link2, X } from 'lucide-react'
 import type { AppState, Basis, Muscle, Profile, WorkoutExercise } from '../../types'
@@ -45,13 +45,25 @@ function place(calls: { left: boolean; at: number; tall: number }[], height: num
   return out.some((y, i) => Math.abs(y - calls[i].at) > stray) ? null : out
 }
 
-/** The body over a numbered list: `width` wide, or wider up to `most` until every number fits on its muscle. */
-function underList(muscles: Muscle[], crop: Crop, width: number, most: number) {
-  for (let grow = 1; ; grow += 0.1) {
-    const w = Math.min(width * grow, most)
-    const at = pins(muscles, crop, w, 2 * BADGE + 2)
-    if (at || w === most) return { width: w, at }
+/** The body over a numbered list, `tall` high with full-size numbers. Numbers that don't all fit get smaller, and only
+    then is the body higher, up to `most`. */
+function underList(muscles: Muscle[], crop: Crop, room: number, tall: number, most: number) {
+  const [, , across, down] = FRAMES[crop].box
+  const sized = (height: number, badge: number) => {
+    const width = Math.min(height * across / down, room)
+    return { width, badge, at: pins(muscles, crop, width, badge + 2) }
   }
+  for (const [height, badge] of [[tall, 2 * BADGE], [tall, 22], [most, 22]]) {
+    const fitted = sized(height, badge)
+    if (fitted.at) return fitted
+  }
+  return sized(most, 20)
+}
+
+/** `underList` for the day's muscles, joined in the lifts' order, worked out again only when something it reads
+    changes. Nothing when there are none. */
+function useUnderList(muscles: string, crop: Crop, room: number, tall: number, most: number) {
+  return useMemo(() => muscles ? underList(muscles.split(',') as Muscle[], crop, room, tall, most) : null, [muscles, crop, room, tall, most])
 }
 
 /** The space the chart has: its width, what is left of the screen above the dock, and whether text is enlarged. */
@@ -161,7 +173,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   // and larger only if the numbers don't fit on their muscles.
   const screen = box?.screen ?? 664
   const tall = Math.max(screen * 0.4, Math.min(screen * 0.47, (box?.room ?? 420) - TWO_ROWS))
-  const numbered = map ? null : underList(lifts.map(l => l.muscle), crop, tall * ratio, width)
+  const numbered = useUnderList(map ? '' : lifts.map(l => l.muscle).join(), crop, width, tall, screen * 0.55)
   const figureWidth = numbered?.width ?? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
   const figureHeight = figureWidth / ratio
   const figureLeft = (width - figureWidth) / 2
@@ -193,7 +205,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
             <BodyFigure load={quiet ? {} : load} crop={crop} />
             {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
           </div>
-          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
+          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className={(numbered?.badge ?? 2 * BADGE) < 2 * BADGE ? 'td-badge td-tight' : 'td-badge'} data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y, width: numbered?.badge, height: numbered?.badge }} aria-hidden="true">{i + 1}</span>)}
         </div>
         <ul ref={list} className="td-lifts">
           {lifts.map((l, i): ReactNode => {

@@ -262,6 +262,7 @@ export default async function today({ regular, ok, axe }) {
       crop: figure.dataset.crop,
       lifts,
       height: figure.getBoundingClientRect().height / innerHeight,
+      first: chart.querySelector('.td-item').getBoundingClientRect().bottom / innerHeight,
       columns: new Set([...chart.querySelectorAll('.td-item')].map(li => Math.round(li.getBoundingClientRect().left))).size,
       bad: [...off, ...clashes, ...(badges.length === lifts ? [] : ['a number is missing'])],
     }
@@ -284,6 +285,22 @@ export default async function today({ regular, ok, axe }) {
     ok(`a long ${kind} day with large text is one column`, large && large.columns === 1 && !large.bad.length, large ? `${large.columns} columns ${large.bad.join(', ')}` : 'not numbered')
     await numbered.evaluate(() => { document.documentElement.style.fontSize = '' })
     await numbered.setViewportSize({ width: 390, height: 664 })
+  }
+
+  // A focus adds lifts for a few muscles, so more numbers share them: the body still stays about half the screen
+  await numbered.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), history: [] })))
+  await numbered.reload()
+  await choose(numbered, 'Time', '60 min')
+  for (const [split, cursor, focus] of [['upper-lower', 1, 'Arms'], ['ppl', 0, 'Legs'], ['ppl', 1, 'Legs'], ['full-body', 1, 'Shoulders']]) {
+    await numbered.evaluate(c => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: c })), cursor)
+    await patch(numbered, { split })
+    await pill(numbered, 'Focus').click()
+    await sheet(numbered).getByRole('button', { name: new RegExp(`^${focus}`) }).click()
+    await close(numbered)
+    await numbered.waitForTimeout(200)
+    const seen = await look()
+    ok(`${split} day ${cursor + 1} with a ${focus} focus has each number on its muscle and the first lift in view`,
+      seen && !seen.bad.length && seen.height < 0.56 && seen.first < 1, seen ? `${seen.lifts} lifts, body ${seen.height.toFixed(2)}, first lift at ${seen.first.toFixed(2)} of the screen ${seen.bad.join(', ')}` : 'not numbered')
   }
 
   // Logging cardio, which the program with a movement target shows on Today

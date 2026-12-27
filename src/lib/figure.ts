@@ -260,45 +260,69 @@ function across(poly: [number, number][], y: number): [number, number][] {
 }
 const covers = (poly: [number, number][], x: number, y: number) => across(poly, y).some(([a, b]) => x > a && x < b)
 
+type Candidate = { view: View; x: number; y: number }
+const CANDIDATES = new Map<string, Candidate[]>()
+
+/** Every point of a muscle a number may sit on, on either view that draws it. It doesn't depend on the figure's size,
+    so each muscle is worked out once. */
+function candidates(m: Muscle, crop: Crop) {
+  const key = `${crop} ${m}`
+  let points = CANDIDATES.get(key)
+  if (points) return points
+  points = []
+  for (const view of ['front', 'back'] as const) {
+    const shapes = FRAMES[crop].drawing.parts[view].map(p => ({ own: p.m.includes(m), seen: p.m.length > 0, poly: outline(p.d) }))
+    for (const [k, s] of shapes.entries()) {
+      if (!s.own) continue
+      const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1])
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y += 2) for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2) {
+        if (!covers(s.poly, x - 1, y) || !covers(s.poly, x + 1, y)) continue
+        // Not where another muscle is drawn over this one.
+        if (!shapes.slice(k + 1).some(o => o.seen && !o.own && covers(o.poly, x, y))) points.push({ view, x, y })
+      }
+    }
+  }
+  CANDIDATES.set(key, points)
+  return points
+}
+
 /** Where the numbers of these lifts sit on a figure `width` pixels wide: one for each, on its own muscle, `apart`
     pixels or more from each other across or down, and side by side where two lifts share a muscle that is wide
-    enough. As fractions of the figure's box; nothing when they don't all fit at this size. */
+    enough. A number with no room on the muscle's usual view takes the other one, when that draws it too. As
+    fractions of the figure's box; nothing when they don't all fit at this size. */
 export function pins(muscles: Muscle[], crop: Crop, width: number, apart: number): { x: number; y: number }[] | undefined {
   const { drawing, box: [, , bw, bh] } = FRAMES[crop]
   const scale = width / bw
-  const step = 2 / scale, edge = 1 / scale
-  const choices = muscles.map((m, i) => {
-    const view = viewOf(m)
-    const shapes = drawing.parts[view].map(p => ({ own: p.m.includes(m), seen: p.m.length > 0, poly: outline(p.d) }))
-    const points: [number, number][] = []
-    shapes.forEach((s, k) => {
-      if (!s.own) return
-      const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1])
-      for (let y = Math.min(...ys); y <= Math.max(...ys); y += step) for (let x = Math.min(...xs); x <= Math.max(...xs); x += step) {
-        if (!covers(s.poly, x - edge, y) || !covers(s.poly, x + edge, y)) continue
-        // Not where another muscle is drawn over this one.
-        if (!shapes.slice(k + 1).some(o => o.seen && !o.own && covers(o.poly, x, y))) points.push([x, y])
-      }
-    })
-    return { m, i, view, points }
-  })
-  const placed: { x: number; y: number }[] = []
-  const out: { x: number; y: number }[] = []
   // The smallest muscles have the least room, so they choose first.
-  for (const { m, i, view, points } of choices.sort((a, b) => a.points.length - b.points.length)) {
-    const at = drawing.spots[m]
-    if (!at) return undefined
-    const share = muscles.filter(o => o === m).length, nth = muscles.slice(0, i).filter(o => o === m).length
-    // The first is the leftmost on screen; the back view is mirrored.
-    const aim = [at[0] + ((view === 'back' ? -1 : 1) * (nth - (share - 1) / 2) * apart) / scale, at[1]]
-    const far = ([x, y]: [number, number]) => Math.abs(x - aim[0]) + 3 * Math.abs(y - aim[1])
-    const best = [...points].sort((a, b) => far(a) - far(b)).map(p => inBox(crop, view, ...p))
-      .find(p => placed.every(o => Math.max(Math.abs(p.x - o.x) * bw, Math.abs(p.y - o.y) * bh) * scale >= apart))
-    if (!best) return undefined
-    placed.push(best)
-    out[i] = best
+  const order = muscles.map((m, i) => ({ m, i, points: candidates(m, crop) })).sort((a, b) => a.points.length - b.points.length)
+  // A number left without room goes to the front of the queue, and they all choose again. When that isn't enough,
+  // they pack towards a corner of their muscles.
+  for (const corner of [undefined, [-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let again = 0; again <= muscles.length; again++) {
+    const out: { x: number; y: number }[] = []
+    const left = order.find(({ m, i, points }) => {
+      const at = drawing.spots[m]
+      if (!at) return true
+      const share = muscles.filter(o => o === m).length, nth = muscles.slice(0, i).filter(o => o === m).length
+      // The first is the leftmost on screen; the back view is mirrored.
+      const aim = ((nth - (share - 1) / 2) * apart) / scale
+      let best: { x: number; y: number } | undefined, near = Infinity
+      for (const { view, x, y } of points) {
+        // Any point of the usual view comes before the other view.
+        const far = (corner ? corner[0] * x + 3 * corner[1] * y : Math.abs(x - at[0] - (view === 'back' ? -aim : aim)) + 3 * Math.abs(y - at[1]))
+          + (view === viewOf(m) ? 0 : 10000)
+        if (far >= near) continue
+        const p = inBox(crop, view, x, y)
+        if (out.every(o => !o || Math.max(Math.abs(p.x - o.x) * bw, Math.abs(p.y - o.y) * bh) * scale >= apart)) { best = p; near = far }
+      }
+      if (!best) return true
+      out[i] = best
+      return false
+    })
+    if (!left) return out
+    order.splice(order.indexOf(left), 1)
+    order.unshift(left)
   }
-  return out
+  return undefined
 }
 
 /** A muscle as one outline where its heads would leave gaps in the filling. Triceps, forearms and core join the
