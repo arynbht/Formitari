@@ -1,27 +1,113 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Component, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { CalendarDays, ChevronDown, Dumbbell, LineChart, Scale, Settings as Cog } from 'lucide-react'
 import type { AppState, Profile, WorkoutRecord } from './types'
 import { localOwner, useAccount } from './lib/auth'
 import { useEntry } from './lib/entry'
 import { restView, useRest } from './lib/rest'
 import { setInHand } from './lib/session'
-import { useAppState } from './lib/store'
+import { getState, useAppState } from './lib/store'
 import { refreshUnlocks } from './lib/unlocks'
-import { Body } from './ui/Body'
-import { Circuit } from './ui/Circuit'
-import { fmtDuration } from './ui/kit'
-import { Onboarding } from './ui/Onboarding'
+// Every stylesheet, in the order the cascade relies on. A screen that loads later must not add its own after these.
+import './ui/kit.css'
+import './ui/progress.css'
+import './ui/body.css'
+import './ui/figure.css'
+import './ui/stretch.css'
+import './ui/circuit.css'
+import './ui/fields.css'
+import './ui/onboarding.css'
+import './ui/musclemap.css'
+import './ui/custom/saved.css'
+import './ui/custom/custom.css'
+import './ui/plan.css'
+import './ui/welcome.css'
+import './ui/session.css'
+import './ui/plate.css'
+import './ui/account.css'
+import './ui/settings.css'
+import './ui/today.css'
+import './ui/emphasis.css'
+import './ui/foundation.css'
+import { fmtDuration, MainButton, State } from './ui/kit'
 import { OfflineBadge } from './ui/OfflineBadge'
-import { Plan } from './ui/Plan'
 import { Privacy, useReadingPrivacy } from './ui/Privacy'
-import { Progress } from './ui/Progress'
 import { SavedProblem } from './ui/SavedProblem'
-import { Session } from './ui/Session'
-import { Settings } from './ui/Settings'
-import { Stretch } from './ui/Stretch'
-import { Today } from './ui/Today'
 import { Loading, Welcome } from './ui/Welcome'
 import './ui/shell.css'
+
+/** A screen fetched when first shown, or ahead of that. Once it is here it renders at once, with nothing in between. */
+function later<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let Loaded: ComponentType<P> | undefined
+  let coming: Promise<void> | undefined
+  let failed: { error: unknown } | undefined
+  // A download that failed is let go, so that asking again tries again.
+  const fetch = () => coming ??= load().then(screen => { Loaded = screen }, (error: unknown) => { coming = undefined; throw error })
+  const wait = () => fetch().catch((error: unknown) => { failed = { error } })
+  function Later(props: P) {
+    if (Loaded) return <Loaded {...props} />
+    // The error itself this time, so that the boundary shows it rather than waiting for ever.
+    if (failed) throw failed.error
+    // Thrown rather than passed to `use`, which would suspend once even for a screen fetched ahead.
+    throw wait()
+  }
+  return Object.assign(Later, { fetch, here: () => !!Loaded, forget: () => { failed = undefined } })
+}
+const Body = later(() => import('./ui/Body').then(m => m.Body))
+const Circuit = later(() => import('./ui/Circuit').then(m => m.Circuit))
+const Today = later(() => import('./ui/Today').then(m => m.Today))
+const Onboarding = later(() => import('./ui/Onboarding').then(m => m.Onboarding))
+const Plan = later(() => import('./ui/Plan').then(m => m.Plan))
+const Progress = later(() => import('./ui/Progress').then(m => m.Progress))
+const Session = later(() => import('./ui/Session').then(m => m.Session))
+const Settings = later(() => import('./ui/Settings').then(m => m.Settings))
+const Stretch = later(() => import('./ui/Stretch').then(m => m.Stretch))
+const PAGES = { today: Today, plan: Plan, progress: Progress, body: Body, settings: Settings }
+const RUNNERS = { lift: Session, mobility: Stretch, circuit: Circuit }
+/** Dev only: the address can name the tab to open on. */
+const startTab = () => (import.meta.env.DEV && location.hash !== '#privacy' ? (location.hash.slice(1) as Tab | '') : '') || 'today'
+/** The tabs arrive together with what they open on: the first tab, and a session that is running. */
+const Tabs = later(() => {
+  const running = getState().current
+  return Promise.all([PAGES[startTab()].fetch(), running && RUNNERS[running.kind ?? 'lift'].fetch()]).then(() => Frame)
+})
+const LATER = [Tabs, ...Object.values(PAGES), ...Object.values(RUNNERS), Onboarding]
+// A phone that has a plan is headed for the tabs: fetch them alongside the sign-in check.
+if (getState().profile) Tabs.fetch().catch(() => {})
+
+/** Fetches the other screens. It sits beside the first one, so it starts only once that one is up. */
+function Ahead() {
+  useEffect(() => {
+    // A fetch that fails is reported by the screen that needs it.
+    const t = setTimeout(() => { for (const screen of LATER) screen.fetch().catch(() => {}) }, 200)
+    return () => clearTimeout(t)
+  }, [])
+  return null
+}
+
+/** What stands in for a screen that is still on its way, or that could not be shown. */
+class Arriving extends Component<{ children: ReactNode; at?: string }, { failed: boolean; where?: string }> {
+  state: { failed: boolean; where?: string } = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  // Moving elsewhere leaves the failure behind. `where` is noted after the failure shows, so the move that brought it keeps it.
+  static getDerivedStateFromProps({ at }: { at?: string }, { where }: { where?: string }) {
+    return where !== undefined && where !== at ? { failed: false, where: undefined } : null
+  }
+  componentDidCatch() {
+    // The next time a screen is asked for, it is fetched again.
+    for (const screen of LATER) screen.forget()
+    this.setState({ where: this.props.at })
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <State kind="error" title="Couldn’t open this screen" action={<MainButton onClick={() => location.reload()}>Reload</MainButton>}>
+          What you logged is saved on this phone.
+        </State>
+      )
+    }
+    return <Suspense fallback={<State kind="loading" title="Loading…" />}>{this.props.children}</Suspense>
+  }
+}
 
 type Tab = 'today' | 'plan' | 'progress' | 'body' | 'settings'
 const TABS: { id: Tab; label: string; Icon: typeof Dumbbell }[] = [
@@ -51,7 +137,10 @@ export default function App() {
       {/* Hidden rather than removed while the privacy page is open, so what was typed is still there. */}
       <div hidden={reading}>
         <SavedProblem />
-        {gate ?? (profile ? <Frame state={state} profile={profile} /> : <Onboarding />)}
+        <Arriving>
+          {gate ?? (profile ? <Tabs state={state} profile={profile} /> : <Onboarding />)}
+          {(NO_GATE || entry.screen !== 'loading') && <Ahead />}
+        </Arriving>
       </div>
     </>
   )
@@ -59,7 +148,7 @@ export default function App() {
 
 /** The tabs, and over them the running session, which can be put away without stopping it. */
 function Frame({ state, profile }: { state: AppState; profile: Profile }) {
-  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && location.hash !== '#privacy' ? (location.hash.slice(1) as Tab | '') : '') || 'today')
+  const [tab, setTab] = useState<Tab>(startTab)
   // Where Settings' Back button returns to.
   const [from, setFrom] = useState<Tab>('today')
   const current = state.current
@@ -107,26 +196,31 @@ function Frame({ state, profile }: { state: AppState; profile: Profile }) {
     setTab(saved ? 'progress' : 'today')
   }
 
+  // A screen that is here shows at once. One still on its way is a transition, so the screen on show stays until then.
+  const show = (to: Tab) => { if (PAGES[to].here()) setTab(to); else startTransition(() => setTab(to)) }
   const go = (to: Tab) => {
     if (to === 'today' && current) { setTab(to); resume() }
     else if (to === tab) window.scrollTo(0, 0)
-    else setTab(to)
+    else show(to)
   }
   return (
     <div className="shell" data-away={current && !open ? true : undefined}>
       <OfflineBadge />
-      {!open && (
-        <main className="main main-page" key={tab}>
-          {tab !== 'settings' && (
-            <button type="button" className="icon-btn gear" aria-label="Settings" onClick={() => { setFrom(tab); delete places.current.settings; setTab('settings') }}><Cog size={22} strokeWidth={1.75} aria-hidden="true" /></button>
-          )}
-          {tab === 'today' && <Today state={state} profile={profile} />}
-          {tab === 'plan' && <Plan state={state} profile={profile} />}
-          {tab === 'progress' && <Progress state={state} profile={profile} />}
-          {tab === 'body' && <Body state={state} profile={profile} />}
-          {tab === 'settings' && <Settings profile={profile} onBack={() => setTab(from)} />}
-        </main>
-      )}
+      {/* Around the keyed page, not in it: a boundary new with each tab would show its stand-in every time. */}
+      <Arriving at={tab}>
+        {!open && (
+          <main className="main main-page" key={tab}>
+            {tab !== 'settings' && (
+              <button type="button" className="icon-btn gear" aria-label="Settings" onClick={() => { setFrom(tab); delete places.current.settings; show('settings') }}><Cog size={22} strokeWidth={1.75} aria-hidden="true" /></button>
+            )}
+            {tab === 'today' && <Today state={state} profile={profile} />}
+            {tab === 'plan' && <Plan state={state} profile={profile} />}
+            {tab === 'progress' && <Progress state={state} profile={profile} />}
+            {tab === 'body' && <Body state={state} profile={profile} />}
+            {tab === 'settings' && <Settings profile={profile} onBack={() => show(from)} />}
+          </main>
+        )}
+      </Arriving>
       {current && (
         // Hidden rather than removed while away, so its clocks and open rows carry on.
         <main className="main sh-session" data-kind={kind} hidden={!open} key={id} ref={setSessionEl}>
@@ -134,11 +228,13 @@ function Frame({ state, profile }: { state: AppState; profile: Profile }) {
           <div className="gear sh-away">
             <button type="button" className="icon-btn" aria-label={`Put the ${CURRENT_LABEL[kind].toLowerCase()} away`} onClick={putAway}><ChevronDown size={26} aria-hidden="true" /></button>
           </div>
-          {kind === 'mobility'
-            ? <Stretch state={state} onDone={done} />
-            : kind === 'circuit'
-              ? <Circuit state={state} onDone={done} />
-              : <Session state={state} profile={profile} onDone={done} />}
+          <Arriving>
+            {kind === 'mobility'
+              ? <Stretch state={state} onDone={done} />
+              : kind === 'circuit'
+                ? <Circuit state={state} onDone={done} />
+                : <Session state={state} profile={profile} onDone={done} />}
+          </Arriving>
         </main>
       )}
       {current && !open && (kind === 'lift'

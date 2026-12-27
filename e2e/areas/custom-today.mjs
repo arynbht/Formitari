@@ -18,7 +18,12 @@ export default async function customToday({ regular, ok, axe }) {
     await page.reload()
     await tab('Today')
   }
-  const tab = name => page.locator('nav[aria-label="Main"]').getByRole('button', { name }).click()
+  /** Opens a tab and waits for its screen, which may still be on its way. */
+  const tab = async name => {
+    const button = page.locator('nav[aria-label="Main"]').getByRole('button', { name })
+    await button.click()
+    await button.and(page.locator('[aria-current="page"]')).waitFor()
+  }
   const heading = () => page.locator('h1').innerText()
   const sheet = page.locator('dialog.sheet[open]')
   const close = () => press('Close', sheet)

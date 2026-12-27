@@ -1,5 +1,8 @@
 // The app frame: the tabs and the settings gear, Back on an open sheet, a deload week, installing to the home
-// screen, working with no network, and two phones syncing while one of them is in a workout.
+// screen, working with no network, and two phones syncing while one of them is in a workout. On a real build:
+// screens that load later.
+import { builtApp, demoData } from './size.mjs'
+
 export const complete = true
 
 export default async function shell({ base, open, ok, axe, errors }) {
@@ -13,9 +16,9 @@ export default async function shell({ base, open, ok, axe, errors }) {
   const gone = locator => locator.waitFor({ state: 'detached' }).then(() => true, () => false)
 
   /** A new phone on which only the tab bar and the gear count: every other control belongs to another area. */
-  const phone = async path => {
+  const phone = async (path, options) => {
     // The manifest has no controls, so nothing is noted before the filter is in place.
-    const page = await open('/manifest.webmanifest')
+    const page = await open('/manifest.webmanifest', options)
     // A page that isn't the app asks for /favicon.ico, which there isn't; only that message is dropped.
     page.on('console', m => { if (m.location().url.endsWith('/favicon.ico')) errors.splice(errors.lastIndexOf('console: ' + m.text()), 1) })
     await page.context().addInitScript(() => {
@@ -178,6 +181,7 @@ export default async function shell({ base, open, ok, axe, errors }) {
   }
   const todayAt = await scrollTo(300)
   await tab(places, 'Progress').click()
+  await heading(places, 'Progress').waitFor()
   ok('a tab seen for the first time opens at the top', await scrolled() === 0)
   const first = await layout()
   await places.waitForTimeout(700)
@@ -289,6 +293,96 @@ export default async function shell({ base, open, ok, axe, errors }) {
   await places.reload()
   await nav(places).waitFor()
   ok('once removed, the message is gone', await problem.count() === 0)
+
+  // ---- Screens that load later, on a real build
+  const app = await builtApp()
+  try {
+    app.signedIn = true
+    const data = await demoData(open)
+    /** A phone with weeks of history, on the built app. */
+    const built = async options => {
+      const p = await phone('/manifest.webmanifest', options)
+      await p.context().addInitScript(saved => { if (!localStorage.getItem('workstep-v1')) localStorage.setItem('workstep-v1', saved) }, data)
+      return p
+    }
+    const today = p => p.getByRole('button', { name: /^Session:/ })
+
+    // Slow to arrive: every script but the first is held back, and each frame is looked at for an empty screen.
+    const slow = await built({ serviceWorkers: 'block' })
+    await slow.route(/\/assets\/(?!index-).*\.js$/, async route => { await new Promise(r => setTimeout(r, 700)); await route.continue() })
+    await slow.goto(app.url)
+    await today(slow).waitFor()
+    const watch = () => slow.evaluate(() => {
+      window.blank = 0
+      const look = () => {
+        if (![...document.querySelectorAll('main, .k-state')].some(e => e.checkVisibility() && e.innerText.trim())) window.blank++
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await watch()
+    await tab(slow, 'Plan').click()
+    ok('a tab still on its way leaves the one on show in place', await today(slow).isVisible())
+    ok('it opens when it arrives', await appears(heading(slow, 'Plan')))
+    await tab(slow, 'Today').click()
+    await press(slow, /Start workout/)
+    ok('a workout still on its way is not a blank screen, and then opens', await appears(slow.getByRole('progressbar')))
+    const blank = await slow.evaluate(() => window.blank)
+    ok('no frame was blank while screens loaded', blank === 0, `${blank} blank frames`)
+
+    // Opened once, then no network: screens never visited still open.
+    const off = await built()
+    await off.goto(app.url)
+    await today(off).waitFor()
+    await off.evaluate(() => navigator.serviceWorker.ready)
+    const before = errors.length
+    await off.context().setOffline(true)
+    await off.reload()
+    ok('the built app opens with no network', await appears(today(off)))
+    for (const name of ['Plan', 'Progress', 'Body']) {
+      await tab(off, name).click()
+      ok(`${name} opens with no network, not visited before`, await appears(heading(off, name)))
+    }
+    await press(off, 'Settings')
+    ok('Settings opens with no network', await appears(heading(off, 'Settings')))
+    for (const [kind, start, noun] of [['Lift', /Start workout/, 'workout'], ['Stretch', /Start stretching/, 'stretch'], ['Circuit', /Start circuit/, 'circuit']]) {
+      await off.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), current: null })))
+      await off.reload()
+      await tab(off, 'Today').click()
+      await press(off, /^Session:/)
+      await off.getByRole('group', { name: 'Session' }).getByRole('button', { name: kind, exact: true }).click()
+      await press(off, start)
+      ok(`a ${noun} starts with no network`, await appears(off.getByRole('button', { name: `Put the ${noun} away` }))
+        && await appears(off.locator('.sh-session').getByRole(kind === 'Lift' ? 'progressbar' : 'timer')))
+    }
+    for (let i = errors.length - 1; i >= before; i--) if (/net::ERR_(INTERNET_DISCONNECTED|FAILED)/.test(errors[i])) errors.splice(i, 1)
+
+    // A screen's script that fails to download says so, and can be had once the network is back.
+    const unopened = p => p.getByRole('heading', { name: 'Couldn’t open this screen' })
+    for (const [name, opened] of [['Today', today], ['Plan', p => heading(p, 'Plan')]]) {
+      const flaky = await built({ serviceWorkers: 'block' })
+      const from = errors.length
+      let down = true
+      await flaky.route(new RegExp(`/assets/${name}-[^/]*\\.js$`), route => down ? route.abort() : route.continue())
+      await flaky.goto(app.url)
+      if (name !== 'Today') await tab(flaky, name).click()
+      ok(`${name} whose script fails to download says it couldn’t open`, await appears(unopened(flaky)))
+      down = false
+      if (name === 'Today') {
+        await press(flaky, 'Reload')
+        ok('Reload opens Today once the network is back', await appears(opened(flaky)))
+      } else {
+        await tab(flaky, 'Today').click()
+        ok('the other tabs still open after that', await appears(today(flaky)))
+        await tab(flaky, name).click()
+        ok(`tapping ${name} again fetches it once the network is back`, await appears(opened(flaky)))
+      }
+      // The failed download and React's report of it are expected here.
+      for (let i = errors.length - 1; i >= from; i--) if (/net::ERR_FAILED|dynamically imported module/.test(errors[i])) errors.splice(i, 1)
+    }
+  } finally {
+    await app.stop()
+  }
 
   // ---- A new account, for the checks that need a real sign-in
   const signIn = async (p, how) => {
