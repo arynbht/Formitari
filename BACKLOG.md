@@ -126,3 +126,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 onboarding.css still holds the old hero and dock rules for Welcome.tsx. · seen on T-0128
 - 2026-12-27 `e2e/check.mjs --only circuit,stretch` fails: "Cannot read properties of undefined (reading 'top')". By reading the code: `BodyFigure.tsx:26` indexes `bands[done - 1]`, and `Stretch.tsx` and `Circuit.tsx` pass `done` as a fraction. None of those files is changed here. · seen on T-0137
 - 2026-12-27 `shell: no errors in the browser` failed once on a 409 console message from sync, then passed on the next run. · seen on T-0137
+- 2026-12-27 `node e2e/check.mjs --only journey,settings,shell` failed once on "shell: no errors in the browser" (a 409 Conflict in the console) and passed 349 of 349 on the next run, with no change between them. · seen on T-0136
