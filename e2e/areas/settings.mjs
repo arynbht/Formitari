@@ -90,7 +90,10 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   for (const m of [20, 30, 60, 75, 90, 45]) await press(`${m} min`, section('schedule').getByRole('group', { name: 'Session length' }))
   const lifting = (await profile()).weekdays
   const free = DAYS.map((_, d) => d).filter(d => !lifting.includes(d))
-  const stretchDay = free.find(d => d !== weekday(new Date())) ?? free[0]
+  // Plan names a day after its finished workout, so take the latest free day: Sunday, or Thursday on a Sunday. Neither has one this week.
+  const stretchDay = free.findLast(d => d !== weekday(new Date())) ?? free[0]
+  // The other free days go on and off again, so their chips are used whichever one is kept.
+  for (const d of free.filter(d => d !== stretchDay)) { await press(DAYS[d], stretchChips); await press(DAYS[d], stretchChips) }
   await press(DAYS[stretchDay], stretchChips)
   await reload()
   await unfold('schedule')
