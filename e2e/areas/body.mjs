@@ -84,6 +84,15 @@ export default async function body({ regular, ok, axe }) {
   ok('what was typed is still there after looking at Weight', await field('Age').inputValue() === '35')
   await press('Start this plan')
   await plan.getByText('kcal / day').waitFor()
+  const clear = await plan.locator('.body-facts > div:first-child dd').evaluate(dd => {
+    // The lowest ink of the number, comma included, and the top of the words under it.
+    const { fontWeight, fontSize, fontFamily } = getComputedStyle(dd), ctx = document.createElement('canvas').getContext('2d')
+    ctx.font = `${fontWeight} ${fontSize} ${fontFamily}`
+    const number = document.createRange(); number.selectNode(dd.firstChild)
+    const m = ctx.measureText(dd.firstChild.textContent), base = number.getBoundingClientRect().top + m.fontBoundingBoxAscent
+    return dd.querySelector('small').getBoundingClientRect().top - (base + m.actualBoundingBoxDescent)
+  })
+  ok('the calories’ comma stays clear of the words under it', clear >= 2, `${clear.toFixed(1)} px`)
   const calories = await fact('Eat about')
   await page.reload()
   await view('Plan')
