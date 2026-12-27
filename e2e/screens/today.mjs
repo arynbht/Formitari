@@ -1,5 +1,19 @@
 import { gear, heading, inSheet, press, tabs } from './shared.mjs'
 
+// Nothing on the chart may lie on anything else: not the numbers, not the lifts beside the body.
+async function pickTime(page, time) {
+  await press(page, /^Time:/)
+  await page.locator('dialog.sheet[open]').getByRole('button', { name: time }).click()
+  await page.waitForTimeout(400)
+  const clashes = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.td-badge, .td-call .td-row-main')].map(el => [el.textContent.slice(0, 24), el.getBoundingClientRect()])
+    return boxes.flatMap(([a, p], i) => boxes.slice(i + 1)
+      .filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1)
+      .map(([b]) => `${a} on ${b}`))
+  })
+  if (clashes.length) throw new Error(`overlap: ${clashes.join('; ')}`)
+}
+
 export default {
   route: '/?demo',
   async ready(page) {
@@ -9,6 +23,12 @@ export default {
     await heading(page, /Upper|Lower|Push|Pull|Legs/)
   },
   main: page => page.locator('.td-start'),
+  // A short session has few enough lifts to sit around the body; a long one is numbered under it.
+  parts: [
+    ['around the body', page => pickTime(page, '30 min')],
+    ['numbered', page => pickTime(page, '90 min')],
+    ['why', page => page.locator('.ex-row').first().click()],
+  ],
   async extra(page, line, height) {
     const least = height >= 664 ? 3 : 2
     const n = await page.evaluate(() => {

@@ -189,8 +189,10 @@ export default async function today({ regular, ok, axe }) {
   await axe(rester, 'rest day')
 
   // Too little gear
-  await patch(rester, { equipment: ['Bodyweight'], support: [] })
-  const short = rester.getByText(/^(Limited session|Not enough equipment|Nothing to build yet)$/).first()
+  // A pull day with bodyweight only can't be filled.
+  await rester.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: 1 })))
+  await patch(rester, { equipment: ['Bodyweight'], support: [], split: 'ppl' })
+  const short = rester.getByText(/Limited session|Not enough equipment|Nothing to build yet/).first()
   ok('a day with too little gear says so', await short.isVisible())
 
   // Logging cardio, which the program with a movement target shows on Today
