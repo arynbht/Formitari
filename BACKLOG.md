@@ -140,3 +140,8 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 The streak's weekly target in `src/ui/Progress.tsx` comes from `daysPerWeek`, also when Custom is followed. · seen on T-0143
 - 2026-12-27 The Reminders and Schedule text in `src/ui/Settings.tsx` counts Auto's stretch days and days per week, also when Custom is followed. · seen on T-0143
 - 2026-12-27 A calendar file imported before switching between Auto and Custom keeps its old events on weekdays the new file does not have. · seen on T-0143
+- 2026-12-27 `App.tsx` could give Progress an `onStart` prop, so the empty state need not press the tab through the DOM. · seen on T-0126
+- 2026-12-27 `circuit` and `stretch` fail on this branch with `Cannot read properties of undefined (reading 'top')` in `BodyFigure` when the clock starts. T-0139 (`6a430e8`) fixes it on `overhaul`; it is not in this branch. · seen on T-0126
+- 2026-12-27 `settings: every control is used` failed on the hidden file inputs in both runs of six or more areas, and passed alone and beside `progress`. It looks like the check missing a use under load (not confirmed). · seen on T-0126
+- 2026-12-27 `EmptyState` in `kit.tsx` has one user left, Progress; the two can go together. · seen on T-0126
+- 2026-12-27 The kit has no large-word view switch; Plan and Progress each style `Seg` the same way in their own CSS. · seen on T-0126
