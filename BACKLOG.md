@@ -80,3 +80,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 After a full reset, setup offers no way to import a backup; it has to be finished first. · seen on T-0104
 - 2026-12-27 The registration of the offline worker in the built app (src/main.tsx) has no automated check; it is on the by-hand list in docs/system-check.md. · seen on T-0105
 - 2026-12-27 Only the time, gear, kind of session and split sheets are checked with Back; the others share the same Sheet part but are not tried one by one. · seen on T-0105
+- 2026-12-27 `src/lib/foundation.ts`: bike intervals have a floor of 3 rounds (660 s), more than the 600 s a 30-minute gentle session asks for. · seen on T-0116
