@@ -119,3 +119,8 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `DESIGN.md`, "Screens", says the workout shows a count past six sets; `SetPanel.tsx` already scrolls and counts past five. · seen on T-0134
 - 2026-12-27 The adductors' lower tip on the big legs is too narrow for a label when the muscle fills with many sets. · seen on T-0134
 - 2026-12-27 At 200% text the tab bar cuts "Progress" short ("Progre…"). · seen on T-0134
+- 2026-12-27 kit.tsx has no "Sentence" part; setup builds its own tappable sentence (.ob-say) in onboarding.css. · seen on T-0128
+- 2026-12-27 kit.tsx has no progress marks; setup builds its own (.ob-marks). · seen on T-0128
+- 2026-12-27 e2e/check.mjs --shots makes settings "every control is used" fail: the screenshot adds a style to the hidden file inputs, which then count as new controls. · seen on T-0128
+- 2026-12-27 src/assets/photos/onboard.webp is no longer used by the app; it and its row in docs/photo-credits.md were kept for the owner to delete or not. · seen on T-0128
+- 2026-12-27 onboarding.css still holds the old hero and dock rules for Welcome.tsx. · seen on T-0128
