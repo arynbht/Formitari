@@ -125,7 +125,8 @@ function check(person: Person, out: Problems): void {
   }
 }
 
-const problems: Problems = { time: [], gear: [], level: [], jump: [], muscle: [] }
+// One pass at load answers every test below, so no single test carries the whole sweep against Vitest's timeout.
+const problems: Problems ={ time: [], gear: [], level: [], jump: [], muscle: [] }
 let people = 0
 for (const person of everyone()) { check(person, problems); people++ }
 
