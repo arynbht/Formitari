@@ -49,12 +49,27 @@ export async function atAGlance(page) {
       const b = el.getBoundingClientRect()
       if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth) return 'is off the screen'
       if (!el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) return 'is covered'
+      // The pill can hide the lower half and leave the middle free, so what is above it has to end above it.
+      if (!el.closest('.str-dock') && b.bottom > document.querySelector('.str-up').getBoundingClientRect().top) return 'runs under the dock'
       const size = parseFloat(getComputedStyle(el).fontSize)
       return px && size < px ? `is ${size}px, under ${px}px` : ''
     }, px)
     if (why) wrong.push(`${what} ${why}`)
   }
   if (wrong.length) throw new Error(wrong.join(', '))
+}
+
+/** Looks at every phase of every move, up to the last one, and says all that is wrong. */
+export async function atAGlanceThroughout(page) {
+  const wrong = []
+  for (;;) {
+    try { await atAGlance(page) } catch (e) {
+      wrong.push(`${await page.locator('.str-title h2').innerText()} (${await page.locator('.str-label').innerText()}): ${e.message}`)
+    }
+    if (/^Last /.test(await page.locator('.str-up p').innerText())) break
+    await page.locator('.str-up button').click()
+  }
+  if (wrong.length) throw new Error(wrong.join('; '))
 }
 
 export default {
@@ -72,9 +87,9 @@ export default {
     ['large-text', async page => {
       await start(page)
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-      await atAGlance(page)
+      await atAGlanceThroughout(page)
     }],
-    ['summary', async page => {
+    ['summary',async page => {
       await start(page)
       await page.clock.fastForward(6000)
       await page.getByRole('timer', { name: /^(Hold|Keep moving|First side),/ }).waitFor()

@@ -5,16 +5,17 @@
 
 /* Pulled up onto the row of the put-away button: where the session stands, and Finish. Large text wraps it downward. */
 .str-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2); min-height: 48px; margin: calc(var(--s2) - var(--s7) - var(--s3)) calc(var(--float-gap) - var(--s-screen)) 0 44px; }
-.str-meta { color: var(--text-2); font-size: var(--t-sm); }
+/* The lines above the time, and the time, are capped by the screen's height too, so large text leaves the whole time
+   above the dock. At the usual text size no cap is reached. */
+.str-meta { color: var(--text-2); font-size: min(var(--t-sm), 3dvh); }
 .str-finish { flex: none; margin-left: auto; }
 
 /* The first view ends above the dock; the marks come below it */
 .str-first { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; min-height: calc(100dvh - 190px); }
 .str-title { display: grid; gap: var(--s1); }
-/* Capped by the width too, so large text leaves the time on the first screen */
-.str-title h2 { font-size: min(var(--t-title), 12.5vw); line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; overflow-wrap: break-word; }
-.str-where { color: var(--text-2); font-size: var(--t-sm); }
-.str-load { font-size: var(--t-xl); line-height: 1.2; }
+.str-title h2 { font-size: min(var(--t-title), 12.5vw, 7dvh); line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; overflow-wrap: break-word; }
+.str-where { color: var(--text-2); font-size: min(var(--t-sm), 3dvh); }
+.str-load { font-size: min(var(--t-xl), 4dvh); line-height: 1.2; }
 
 .str-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 .str-stage[data-body] { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
@@ -27,7 +28,7 @@
 
 .str-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; container-type: inline-size; min-width: 0; }
 .str-clock { display: grid; justify-items: start; }
-.str-secs { font-size: min(var(--t-huge), calc(100cqi / (var(--len) * 0.6))); line-height: 1; font-weight: var(--w-light); letter-spacing: -0.06em; }
+.str-secs { font-size: min(var(--t-huge), 18dvh, calc(100cqi / (var(--len) * 0.6))); line-height: 1; font-weight: var(--w-light); letter-spacing: -0.06em; }
 .str-label { font-size: var(--t-xl); line-height: 1.2; font-weight: var(--w-name); }
 .str-label[data-switch] { padding: 2px var(--s3); margin-left: calc(-1 * var(--s3)); border-radius: var(--r-pill); background: var(--float-press); }
 .str[data-phase='prep'] .str-secs, .str[data-phase='ready'] .str-secs, .str[data-paused] .str-secs { color: var(--text-2); }

@@ -1,5 +1,5 @@
 import { gear, press, tabs } from './shared.mjs'
-import { atAGlance, openOn, start } from './stretch.mjs'
+import { atAGlance, atAGlanceThroughout, openOn, start } from './stretch.mjs'
 
 export default {
   route: '/icon-192.png',
@@ -18,9 +18,9 @@ export default {
     ['large-text', async page => {
       await start(page)
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-      await atAGlance(page)
+      await atAGlanceThroughout(page)
     }],
-    ['finished', async page => {
+    ['finished',async page => {
       await start(page)
       await press(page, 'Skip lead-in')
       await page.clock.fastForward(100_000)
