@@ -375,6 +375,36 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   })
   ok('a set undone under a later one can still be read', ratio >= 4.5, `${ratio.toFixed(2)}:1`)
 
+  // Every upper muscle in hand: its sets are written on it, apart from each other, at both text sizes
+  const upper = await begin()
+  const lifts = [['barbell-bench-press', 'Barbell Bench Press'], ['barbell-row', 'Barbell Row'], ['barbell-curl', 'Barbell Curl'], ['triceps-pushdown', 'Triceps Pushdown'],
+    ['overhead-press', 'Overhead Press'], ['dumbbell-lateral-raise', 'Dumbbell Lateral Raise'], ['reverse-pec-deck', 'Reverse Pec Deck'], ['barbell-shrug', 'Barbell Shrug'],
+    ['dumbbell-wrist-curl', 'Dumbbell Wrist Curl'], ['hanging-leg-raise', 'Hanging Leg Raise']]
+  for (const [exerciseId, name] of lifts) {
+    await upper.evaluate(([exerciseId, name]) => {
+      const s = JSON.parse(localStorage.getItem('workstep-v1'))
+      const first = s.current.exercises[0]
+      const sets = Array.from({ length: 5 }, () => ({ ...first.planned[0] }))
+      s.current.exercises[0] = { ...first, exerciseId, name, planned: sets, performed: sets.map((set, i) => ({ ...set, done: i < 2 })) }
+      localStorage.setItem('workstep-v1', JSON.stringify(s))
+    }, [exerciseId, name])
+    await upper.reload()
+    await upper.getByRole('progressbar').waitFor()
+    for (const [size, text] of [['', 'usual'], ['200%', 'the largest']]) {
+      await upper.evaluate(size => { document.documentElement.style.fontSize = size }, size)
+      await upper.waitForTimeout(300)
+      const bad = await upper.locator('.ss-gauge').evaluate(gauge => {
+        const labels = [...gauge.querySelectorAll('.ss-bands li > span, .ss-set-done > span')].map(el => [el.textContent, el.getBoundingClientRect()])
+        const out = labels.filter(([, b]) => b.left < 0 || b.right > gauge.getBoundingClientRect().right + 8).map(([a]) => `${a} off its muscle's side`)
+        return [...out, ...labels.flatMap(([a, p], i) => labels.slice(i + 1)
+          .filter(([, q]) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5)
+          .map(([b]) => `${a} on ${b}`)), ...(labels.length === 5 ? [] : [`${labels.length} labels`])]
+      })
+      ok(`${name}: the five sets on the muscle are apart, with ${text} text`, !bad.length, bad.join('; '))
+    }
+    await upper.evaluate(() => { document.documentElement.style.fontSize = '' })
+  }
+
   // A superset runs one set of each in turn
   const pair = await begin()
   for (const name of ['Barbell Bench Press', 'Machine Chest Press', 'Lat Pulldown']) {
