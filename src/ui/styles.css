@@ -73,7 +73,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 
 /* ---------- Layout ---------- */
 .shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
-.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom) + var(--dock-h, 0px) + var(--kb, 0px)); }
+.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom) + var(--dock-room, var(--dock-h, 0px)) + var(--kb, 0px)); }
 /* The keyboard takes the tab bar's place */
 :root[data-kb] .tabbar { visibility: hidden; }
 /* The dock: the four tabs in one floating round bar. A screen's one action sits beside it (kit.css). */
@@ -98,8 +98,8 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .row { display: flex; align-items: center; gap: var(--s3); } .row.between { justify-content: space-between; } .row.wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .page-head { display: grid; gap: var(--s1); margin-bottom: var(--s2); }
-/* Beside the tabs the dock takes no room of its own */
-:root:not([data-kb]) .shell:has(> .tabbar) { --dock-h: 0px; }
+/* Beside the tabs the dock needs room only for what stands above the tab bar (large text) */
+:root:not([data-kb]) .shell:has(> .tabbar) { --dock-room: max(0px, var(--dock-h, 0px) - (var(--tabbar-h) - var(--float-bottom))); }
 /* Tab pages and Settings start below the notch. The gear sits level with the title and scrolls away with the page. */
 .main-page { position: relative; padding-top: calc(var(--s5) + env(safe-area-inset-top)); }
 .gear { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + var(--s5) - 4px); right: var(--s3); }
@@ -142,7 +142,7 @@ input[type='text'], input[type='number'], input[type='search'], input[type='emai
   transition: border-color var(--dur-press) ease, box-shadow var(--dur-press) ease;
 }
 select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); }
+input:where(:not([type='checkbox'])):focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); }
 input::placeholder { color: var(--muted); opacity: 1; }
 input[type='checkbox'] { accent-color: var(--accent); }
 textarea { border-radius: var(--r-big); padding-block: var(--s3); }
