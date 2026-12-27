@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Muscle } from '../types'
-import { FRAMES, closeUp, cropFor,fillLayout, outline, pins, spot, tone, viewOf, type Crop } from './figure'
+import { FRAMES, closeUp, cropFor, fillLayout, fillLevel, outline, pins, spot, tone, viewOf, type Crop } from './figure'
 
 // Record, so a muscle added to the app fails the type check here until the figure draws it.
 const ALL = Object.keys({
@@ -126,6 +126,17 @@ describe('fillLayout', () => {
       expect(by + (bands[0].top + bands[0].height) * bh).toBeCloseTo(y1)
       expect(by + bands[3].top * bh).toBeCloseTo(y0)
       for (let i = 1; i < 4; i++) expect(bands[i].top + bands[i].height).toBeCloseTo(bands[i - 1].top)
+    }
+  })
+
+  it('fills bit by bit for a timer, and a whole set lands on its own band', () => {
+    for (const m of ALL) for (const sets of [1, 4]) {
+      const layout = fillLayout(m, sets), { bands, box: [, by, , bh], y0, y1 } = layout
+      expect(fillLevel(layout, 0)).toBe(y1)
+      bands.forEach((band, i) => expect(fillLevel(layout, i + 1)).toBeCloseTo(by + band.top * bh))
+      expect(fillLevel(layout, sets + 1)).toBeCloseTo(y0)
+      const levels = Array.from({ length: 41 }, (_, i) => fillLevel(layout, (i * sets) / 40))
+      for (let i = 1; i < levels.length; i++) expect(levels[i]).toBeLessThan(levels[i - 1])
     }
   })
 
