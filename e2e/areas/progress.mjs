@@ -181,9 +181,11 @@ export default async function progress({ base, errors, regular, ok, axe }) {
     await fresh.goto(`${base}/?noauth#progress`)
     await fresh.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), history: [] })))
     await fresh.reload()
+    await fresh.locator('main h1').first().waitFor()
     ok('with nothing logged it says what will show up', await fresh.getByRole('heading', { name: 'Log your first workout to see your numbers here' }).isVisible())
     await axe(fresh, 'before the first workout')
     await fresh.getByRole('button', { name: 'Go to Today' }).click()
+    await fresh.getByRole('button', { name: /^Session:/ }).waitFor()
     is('it offers a way to start', await fresh.locator('nav[aria-label="Main"] button[aria-current="page"]').innerText(), 'Today')
   } finally {
     await context.close()

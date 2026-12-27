@@ -42,7 +42,7 @@ export async function builtApp() {
 
 /** What a phone holds after weeks of use, made by the dev app's demo. `session` leaves a workout running. */
 export async function demoData(open, session = false) {
-  const page = await open(session ? '/?demo=session' : '/?demo')
+  const page = await open(session ? '/?demo=session' : '/?demo', { wait: false }) // left before its screen shows
   await page.waitForFunction(() => localStorage.getItem('workstep-v1'))
   const data = await page.evaluate(() => localStorage.getItem('workstep-v1'))
   await page.close()
