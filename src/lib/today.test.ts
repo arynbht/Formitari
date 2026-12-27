@@ -72,3 +72,49 @@ describe('planToday', () => {
     expect(detail('push-up', 0)).toMatchObject({ barbell: false, ramp: [] })
   })
 })
+
+describe('planToday on the week the user built', () => {
+  const custom: Profile = {
+    ...gym, follow: 'custom',
+    custom: {
+      editedAt: 1,
+      days: [
+        { kind: 'rest' },
+        { kind: 'workout', name: 'Push day', exercises: [{ exerciseId: 'barbell-bench-press', sets: 4, reps: 6 }] },
+        { kind: 'stretch' },
+        { kind: 'rest' }, { kind: 'rest' }, { kind: 'rest' }, { kind: 'rest' },
+      ],
+    },
+  }
+  const own = (over: Partial<TodayInput> = {}) => plan({ profile: custom, ...over })
+
+  it('shows the weekday’s workout as chosen', () => {
+    const t = own()
+    expect(t).toMatchObject({ kind: 'lift', weekday: 1, rest: false, dumbbellsHelp: false, offer: null })
+    expect(t.workout.day.name).toBe('Push day')
+    expect(t.workout.custom).toBe(true)
+    expect(t.workout.exercises.map(e => [e.exerciseId, e.planned.length, e.planned[0].reps])).toEqual([['barbell-bench-press', 4, 6]])
+  })
+
+  it('shows a stretch day and a rest day, whatever was picked for Auto', () => {
+    const picked: AppState = { ...state, todayMinutes: { date: '2026-02-11', minutes: 90, setup: 'hotel', kind: 'circuit', emphasis: 'arms' } }
+    const t = own({ state: picked, today: '2026-02-11', stretchMinutes: 45 })
+    expect(t).toMatchObject({ kind: 'mobility', rest: false, setup: 'hotel', emphasis: 'none', circuit: null, stretchMinutes: 15 })
+    expect(t.stretches.length).toBeGreaterThan(0)
+    const rest = own({ today: '2026-02-09' })
+    expect(rest).toMatchObject({ rest: true, stretches: [], circuit: null })
+    expect(rest.workout.exercises).toEqual([])
+  })
+
+  it('shows another day when it is picked by hand', () => {
+    const t = own({ today: '2026-02-09', weekday: 1 })
+    expect(t).toMatchObject({ rest: false, weekday: 1 })
+    expect(t.workout.day.name).toBe('Push day')
+  })
+
+  it('stays on Auto when Auto is followed, even with a week saved', () => {
+    const t = plan({ profile: { ...custom, follow: 'auto' }, weekday: 2 })
+    expect(t).toMatchObject({ kind: 'lift', rest: false, weekday: null })
+    expect(t.workout.custom).toBeUndefined()
+  })
+})
