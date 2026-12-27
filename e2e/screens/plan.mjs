@@ -8,6 +8,7 @@ export default {
   route: '/?demo#plan',
   ready: page => heading(page, 'Plan', true),
   parts: [
+    ['day', page => page.locator('.plan-day').nth(1).click()],
     ['split', page => page.getByRole('button', { name: /^Split and weekdays:/ }).click()],
     ['exercises', exercises],
     ['exercise', async page => { await exercises(page); await page.locator('section[aria-label="Exercise library"] li button').first().click() }],
