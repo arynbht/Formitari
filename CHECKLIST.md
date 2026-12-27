@@ -1,7 +1,8 @@
 # Checklist
 
-Stage: Foundation — decided by the failing foundation lines: `dev.linter.configured`, `dev.formatter.configured`, `dev.precommit-hooks`, `repo.license.present`, `repo.editorconfig.present`, `repo.codeowners.present`, `repo.toolchain-pinned`, `repo.branch-protection`, lint fails on unused code, complexity limits, `sec.secret-scanning.pre-commit`
+Stage: Foundation — decided by the failing foundation lines: `dev.formatter.configured`, `dev.precommit-hooks`, `dev.conventional-commits`, `repo.license.present`, `repo.editorconfig.present`, `repo.codeowners.present`, `repo.toolchain-pinned`, `repo.dependency-update-bot`, `repo.security-policy.present`, `repo.contributing.present`, `sec.secret-scanning.pre-commit`. `repo.branch-protection` is unchecked.
 Last `/setup`: 2026-12-08, on setup/rachetari.
+Last checked: 2026-12-27 (T-0162), on the tree of `overhaul` at 4d66de5. GitHub settings and open pull requests could not be read, so no line names one.
 
 What must stay true for this repo, in fifteen sections. Every section stays, even one
 that doesn't apply: it says `n/a` and why, so leaving it out is a recorded choice.
@@ -23,15 +24,15 @@ rather than deleting it, so a re-run doesn't add it back.
 
 ## accessibility
 
-- [ ] `a11y.ci.automated-checks` Automated accessibility checks in CI (axe) · stage: building · check: axe-core is used in e2e/run.mjs (12 hits) but ci.yml does not run e2e, so it is not in CI
-- [ ] unchecked: `a11y.contrast.enforced` Color contrast enforced in design tokens · stage: building · check: a person should compare the `oklch()` tokens in `src/ui/styles.css`, light and dark
-- [ ] unchecked: `a11y.keyboard.manual-pass` Keyboard-only manual pass recorded · stage: building · check: a person should tab through Today, Session and Settings
-- [ ] unchecked: `a11y.screen-reader.pass` Screen-reader pass on key flows recorded · stage: building · check: a person should run a screen reader over onboarding and a workout
-- [ ] `a11y.target.stated` Accessibility target stated (WCAG 2.2 AA) · stage: building · check: `grep -il wcag PRODUCT.md DESIGN.md README.md` found nothing
+- [x] `a11y.ci.automated-checks` Automated accessibility checks in CI (axe) · stage: building · check: `.github/workflows/ci.yml` runs `npm run e2e`, and `e2e/check.mjs` runs axe (that step is on `overhaul`, not yet on `origin/develop`)
+- [x] `a11y.contrast.enforced` Color contrast enforced in design tokens · stage: building · check: `npm test`: `src/ui/kit.test.ts` holds the text tokens of `src/ui/styles.css` to 4.5:1 (dark only)
+- [ ] `a11y.keyboard.manual-pass` Keyboard-only manual pass recorded · stage: building · check: searched `*.md` and `docs/*.md` for "keyboard" (no record of a manual pass)
+- [ ] `a11y.screen-reader.pass` Screen-reader pass on key flows recorded · stage: building · check: searched `*.md` and `docs/*.md` for "screen reader" (no record of a pass)
+- [ ] `a11y.target.stated` Accessibility target stated (WCAG 2.2 AA) · stage: building · check: searched `PRODUCT.md`, `DESIGN.md`, `README.md` for "wcag" (not named; `PRODUCT.md` gives contrast and tap sizes only)
 
 ## cicd
 
-- [x] `ci.workflow.present` CI workflow present · stage: foundation · check: `.github/workflows/ci.yml` written by /setup on this branch (not yet merged or run)
+- [x] `ci.workflow.present` CI workflow present · stage: foundation · check: `.github/workflows/ci.yml` (also on `origin/main` and `origin/develop`, in older versions; no run on GitHub was looked at)
 - [x] `ci.runs-on-pr` CI runs on pull requests · stage: foundation · check: `on: pull_request` in ci.yml
 - [x] `ci.runs-on-push` CI runs on push · stage: foundation · check: `on: push` to main, staging, develop in ci.yml
 - [x] `ci.actions-pinned-sha` GitHub Actions pinned by commit SHA · stage: hardening · check: every `uses:` in ci.yml carries a SHA
@@ -42,107 +43,107 @@ rather than deleting it, so a re-run doesn't add it back.
 - [x] `ci.pr-linux-only` Windows and macOS stay off PRs · stage: building · check: only `ubuntu-latest` in ci.yml
 - [x] `ci.required-aggregator` One required `ci` check · stage: building · check: single job named `ci` (making it required is the branch-protection line)
 - [x] `ci.secret-scan-on-pr` CI scans each PR's commits for secrets · stage: hardening · check: gitleaks step in ci.yml (an organisation repo needs a licence key in `GITLEAKS_LICENSE`)
-- [x] `ci.workflow-permissions` Workflow token permissions declared · stage: hardening · check: `permissions: contents: read` in ci.yml
-- [ ] CI runs `npm run build` and the lint/dead-code checks too · stage: building · check: ci.yml runs typecheck and test only; `npm run check` also builds (kit template stops at typecheck and test) · new
+- [x] `ci.workflow-permissions` Workflow token permissions declared · stage: hardening · check: `permissions:` in ci.yml, `contents: read` and `pull-requests: read`
+- [x] CI runs `npm run build` and the lint/dead-code checks too · stage: building · check: `npm run lint` (oxlint, knip) and `npm run build` steps in ci.yml · new
 
 ## cloud
 
-- [ ] unchecked: `cloud.backups-restore-tested` Backups configured and restore tested (Turso database behind `api/sync.ts`) · stage: hardening · check: a person should look at the Turso dashboard for backups and try one restore
-- [ ] `cloud.rpo-rto-documented` RPO and RTO written down · stage: building · check: `grep -il "rpo\|rto" *.md` found nothing
+- [ ] unchecked: `cloud.backups-restore-tested` Backups configured and restore tested (Turso database: accounts, `account_state`, `program_unlock`, `workstep_state`) · stage: hardening · check: a person should look at the Turso dashboard for backups and try one restore
+- [ ] `cloud.rpo-rto-documented` RPO and RTO written down · stage: building · check: searched `*.md` and `docs/*.md` for "RPO" and "RTO" (nothing outside this file)
 
 ## data
 
-- [ ] unchecked: `data.pii-classified` PII classified: workout history, body weight, weigh-ins and a sync key hash are stored in `workstep_state` · stage: building · check: a person should confirm what counts as personal data in `src/types.ts` `AppState`
+- [ ] unchecked: `data.pii-classified` PII classified: email, password hash, IP address, browser, workout history and body weight · stage: building · check: a person should confirm what counts as personal data; `src/ui/Privacy.tsx` lists what is kept, and is marked a draft
 - [ ] unchecked: `data.encryption-verified` Encryption at rest and in transit verified · stage: hardening · check: a person should confirm Turso at-rest encryption and HTTPS on the deploy
-- [ ] unchecked: `data.retention-jobs` Retention and deletion implemented · stage: hardening · check: a person should look for a way to delete a user's row; `api/sync.ts` has GET and PUT only
+- [ ] `data.retention-jobs` Retention and deletion implemented · stage: hardening · check: methods in `api/*.ts` and options in `api/_auth.ts` (nothing deletes an account or its server copy, as `src/ui/Privacy.tsx` says)
 
 ## development
 
 - [x] `dev.typecheck.strict` TypeScript strict mode enabled · stage: foundation · check: `tsconfig.json` has `"strict": true`
-- [x] `dev.env-example` .env.example present · stage: foundation · check: `.env.example` exists (values blank of real secrets)
-- [ ] `dev.linter.configured` Linter configured · stage: foundation · check: no eslint/biome config and no lint script in package.json
-- [ ] `dev.formatter.configured` Formatter configured · stage: foundation · check: no prettier/biome config
-- [ ] `dev.precommit-hooks` Pre-commit hooks installed · stage: foundation · check: no `.husky`, lefthook or pre-commit config
-- [ ] `dev.conventional-commits` Conventional commits enforced · stage: foundation · check: no commitlint config; history is plain sentences
-- [ ] `dev.linter.in-ci` Linter runs in CI · stage: building · check: no linter exists to run
-- [ ] `dev.code-review-required` Code review required before merge · stage: building · check: not run, needs `gh api repos/arynbht/WorkStep/rulesets` after the branches script is applied (it was dry-run only)
-- [x] it builds · stage: foundation · check: `npm run build` (tsc -b + vite build) exit 0, 1.4s
+- [x] `dev.env-example` .env.example present · stage: foundation · check: `git ls-files` lists `.env.example` (contents not read)
+- [x] `dev.linter.configured` Linter configured · stage: foundation · check: `.oxlintrc.json`; `npm run lint` passed
+- [ ] `dev.formatter.configured` Formatter configured · stage: foundation · check: `git ls-files` (no prettier or biome config)
+- [ ] `dev.precommit-hooks` Pre-commit hooks installed · stage: foundation · check: `git ls-files` and `package.json` (no husky, lefthook or pre-commit config)
+- [ ] `dev.conventional-commits` Conventional commits enforced · stage: foundation · check: `git ls-files` (no commitlint config, so nothing enforces them)
+- [x] `dev.linter.in-ci` Linter runs in CI · stage: building · check: `npm run lint` step in ci.yml (on `overhaul`, not yet on `origin/develop`)
+- [ ] unchecked: `dev.code-review-required` Code review required before merge · stage: building · check: a person should look at the repo's rulesets on GitHub
+- [x] it builds · stage: foundation · check: `npm run build` passed
 - [x] typecheck is strict · stage: foundation · check: `tsconfig.json` strict true (same as `dev.typecheck.strict`)
 
 ## documentation
 
-- [x] the README says how to run it · stage: foundation · check: README.md has Run section (`npm install`, `npm run dev`; note it says port 5173)
-- [x] `docs.onboarding-guide` Onboarding / getting-started guide present · stage: foundation · check: README.md Run section
-- [ ] `docs.changelog-present` Changelog present · stage: building · check: no CHANGELOG file
+- [x] the README says how to run it · stage: foundation · check: README.md "Run" section (`npm install`, `npm run migrate`, `npm run dev`)
+- [x] `docs.onboarding-guide` Onboarding / getting-started guide present · stage: foundation · check: README.md "Run" and "Server" sections
+- [ ] `docs.changelog-present` Changelog present · stage: building · check: `git ls-files` (no CHANGELOG)
 
 ## hygiene
 
 - [x] `repo.readme.present` README present · stage: foundation · check: README.md exists
-- [x] `repo.lockfile.present` Dependency lockfile committed · stage: foundation · check: `package-lock.json` tracked; `npm ci` installed it, 0 vulnerabilities
+- [x] `repo.lockfile.present` Dependency lockfile committed · stage: foundation · check: `git ls-files` lists `package-lock.json`
 - [x] dependencies are locked · stage: foundation · check: same as `repo.lockfile.present`
-- [ ] `repo.license.present` LICENSE present · stage: foundation · check: no LICENSE file
-- [ ] `repo.editorconfig.present` .editorconfig present · stage: foundation · check: no .editorconfig
-- [ ] `repo.codeowners.present` CODEOWNERS present · stage: foundation · check: no CODEOWNERS
-- [ ] `repo.toolchain-pinned` Toolchain version pinned · stage: foundation · check: no `.nvmrc`, `.node-version` or `engines` in package.json (CI uses Node 22)
-- [ ] `repo.dependency-update-bot` Dependency update bot configured · stage: foundation · check: no dependabot or renovate config
-- [ ] `repo.security-policy.present` SECURITY policy with a disclosure contact · stage: foundation · check: no SECURITY.md
-- [ ] `repo.contributing.present` CONTRIBUTING guide present · stage: foundation · check: no CONTRIBUTING.md
-- [ ] unchecked: `repo.branch-protection` main, staging, develop can't be deleted or force-pushed; main and staging take changes only by a PR with a green `ci` · stage: foundation · check: gh api repos/arynbht/WorkStep/rulesets (dry run: nothing applied yet; branches script would also create develop and staging from main, which is the empty initial commit, so it was not applied)
-- [x] worktrees stay out of lint, format and test runs (hygiene) · stage: foundation · check: prettier, eslint and vitest ignore `.claude/worktrees/` (script said no ignore files are used here, so nothing to add)
+- [ ] `repo.license.present` LICENSE present · stage: foundation · check: `git ls-files` (no LICENSE at the root)
+- [ ] `repo.editorconfig.present` .editorconfig present · stage: foundation · check: `git ls-files` (no .editorconfig)
+- [ ] `repo.codeowners.present` CODEOWNERS present · stage: foundation · check: `git ls-files` (no CODEOWNERS)
+- [ ] `repo.toolchain-pinned` Toolchain version pinned · stage: foundation · check: `git ls-files` and `package.json` (no `.nvmrc`, `.node-version` or `engines`; only CI says Node 22)
+- [ ] `repo.dependency-update-bot` Dependency update bot configured · stage: foundation · check: `git ls-files` (no dependabot or renovate config)
+- [ ] `repo.security-policy.present` SECURITY policy with a disclosure contact · stage: foundation · check: `git ls-files` (no SECURITY.md)
+- [ ] `repo.contributing.present` CONTRIBUTING guide present · stage: foundation · check: `git ls-files` (none for this repo; the one under `skills/` is a skill's own)
+- [ ] unchecked: `repo.branch-protection` main, staging, develop can't be deleted or force-pushed; main and staging take changes only by a PR with a green `ci` · stage: foundation · check: a person should run `gh api repos/arynbht/WorkStep/rulesets`
+- [x] worktrees stay out of lint, format and test runs (hygiene) · stage: foundation · check: this card's worktree sits beside the repo, in `workstep.wt/`; vitest (`vite.config.ts`) and knip (`knip.json`) also name their own folders; there is no formatter
 
 ## legal
 
-- [ ] unchecked: `legal.data.inventory` Data inventory and map maintained · stage: building · check: a person should list what `api/sync.ts` stores per user
-- [ ] unchecked: `legal.dsar.process` DSAR process documented · stage: building · check: a person should decide how a user asks for deletion or export
-- [ ] `legal.privacy.policy` Privacy policy published · stage: hardening · check: no privacy policy in the repo or app (cloud sync stores workout and body-weight data)
-- [ ] `legal.license-summary` Third-party license summary · stage: hardening · check: no summary file
+- [ ] unchecked: `legal.data.inventory` Data inventory and map maintained · stage: building · check: a person should confirm the list in `src/ui/Privacy.tsx`
+- [ ] `legal.dsar.process` DSAR process documented · stage: building · check: `src/ui/Privacy.tsx` (how to ask for account data or deletion is "to confirm")
+- [ ] `legal.privacy.policy` Privacy policy published · stage: hardening · check: `src/ui/Privacy.tsx`, at `#privacy` (still a draft waiting for approval)
+- [ ] `legal.license-summary` Third-party license summary · stage: hardening · check: `git ls-files` (no summary file)
 
 ## observability
 
-- n/a: a single serverless function and a client-only app; nothing is deployed from this repo with alerts, SLOs or on-call yet. Revisit when the sync API goes live.
+- n/a: the repo has no alerting, SLOs or on-call, only the app and a few serverless functions in `api/`. `vercel.json` is there, but whether a deploy is live was not checked. Revisit once people use it.
 
 ## performance
 
-- [ ] `perf.bundle-size-budget` Bundle size budget enforced · stage: building · check: no budget; the last build was dist js 350 kB (108 kB gzip)
+- [x] `perf.bundle-size-budget` Bundle size budget enforced · stage: building · check: `e2e/areas/size.mjs`, in `npm run e2e`: under 410, 425, 505 and 535 kB of script before four first screens (407.0, 422.0, 503.6, 533.8)
 
 ## product
 
-- [x] `product.discovery.brief` Discovery brief · stage: building · check: PRODUCT.md exists (written by the Impeccable skill; read by a person, not judged here)
-- [ ] `product.scope.out-of-scope` Out-of-scope list recorded · stage: building · check: grep -inE "out of scope|non-goal" PRODUCT.md README.md found nothing
+- [x] `product.discovery.brief` Discovery brief · stage: building · check: PRODUCT.md exists (written from a spec, not an interview)
+- [ ] `product.scope.out-of-scope` Out-of-scope list recorded · stage: building · check: searched PRODUCT.md and README.md for "out of scope" and "non-goal" (nothing)
 
 ## quality
 
-- [x] `quality.typecheck.clean` Typecheck passes · stage: building · check: `npm run typecheck` exit 0
-- [x] `quality.tests.pass` Tests pass · stage: building · check: `npm test` 3 files, 42 tests passed in 2.1s
-- [ ] `quality.lint.clean` Lint passes · stage: building · check: no lint script exists (missing, not guessed)
-- [ ] lint fails on unused code · stage: foundation · check: no linter; `tsc` has `noUnusedLocals` and `noUnusedParameters` on, which covers locals and parameters only
-- [ ] complexity and file-length limits are set · stage: foundation · check: no linter config
-- [ ] a dead-code check runs · stage: building · check: no knip in package.json scripts or CI
-- [ ] `/done` runs the comment report · stage: building · check: `.claude/skills/done/` was not installed: `.claude/skills/` is gitignored here (third-party design skills) and was off limits to this run
-- [ ] `quality.required-checks.named` Merges require passing status checks · stage: building · check: not run; needs the rulesets applied
-- [ ] unchecked: `npm run e2e` passes · stage: building · check: UNTESTED (browser suite, needs a dev server and Edge; not run) · new
+- [x] `quality.typecheck.clean` Typecheck passes · stage: building · check: `npm run typecheck` passed
+- [x] `quality.tests.pass` Tests pass · stage: building · check: `npm test`: 37 files, 479 tests passed
+- [x] `quality.lint.clean` Lint passes · stage: building · check: `npm run lint` passed
+- [x] lint fails on unused code · stage: foundation · check: `no-unused-vars` is `error` in `.oxlintrc.json`, and `npm run lint` runs knip
+- [x] complexity and file-length limits are set · stage: foundation · check: `.oxlintrc.json`: `max-lines` 500 (error), `complexity` 30 (warning only, hidden by `--quiet`)
+- [x] a dead-code check runs · stage: building · check: knip in `npm run lint`, which ci.yml runs
+- [ ] `/done` runs the comment report · stage: building · check: `git ls-files .claude` (no `done` skill is tracked)
+- [ ] unchecked: `quality.required-checks.named` Merges require passing status checks · stage: building · check: a person should look at the repo's rulesets on GitHub
+- [x] `npm run e2e` passes · stage: building · check: `npm run e2e`: 2049 passed, 0 failed (an earlier full run the same day exited 1; the failing check was not captured) · new
 
 ## security
 
-- [x] no secrets in the repo · stage: foundation · check: `git ls-files` has `.env.example` only, `.gitignore` covers `.env` and `*.local`; no scanner was run locally (gitleaks is in ci.yml)
+- [x] no secrets in the repo · stage: foundation · check: the only env file in `git ls-files` is `.env.example`; `.gitignore` covers `.env` and `*.local` (no scanner run locally)
 - [x] `sec.secret-scanning.ci` Secret scanning runs in CI · stage: hardening · check: gitleaks step in ci.yml
-- [ ] `sec.secret-scanning.pre-commit` Secret scanning runs before commit · stage: foundation · check: no pre-commit hook
-- [ ] `sec.dependency-scan.ci` Dependency vulnerability scan in CI · stage: hardening · check: ci.yml has no `npm audit` step (local `npm ci` reported 0 vulnerabilities)
-- [ ] unchecked: `sec.threat-model` Threat model documented · stage: hardening · check: a person should write one for the sync key and `api/sync.ts` (the key is the only credential; anyone with the key reads and overwrites the data)
-- [ ] unchecked: `sec.vulnerability-alerts` Dependency vulnerability alerts enabled · stage: hardening · check: gh api repos/arynbht/WorkStep/vulnerability-alerts
-- [ ] unchecked: `sec.push-protection` Secret scanning push protection enabled · stage: hardening · check: gh api repos/arynbht/WorkStep (security_and_analysis)
+- [ ] `sec.secret-scanning.pre-commit` Secret scanning runs before commit · stage: foundation · check: `git ls-files` (no pre-commit hook)
+- [x] `sec.dependency-scan.ci` Dependency vulnerability scan in CI · stage: hardening · check: `npm audit --omit=dev --audit-level=high` step in ci.yml (runtime packages only; not run here)
+- [ ] `sec.threat-model` Threat model documented · stage: hardening · check: searched `*.md` and `docs/*.md` for "threat model" (none written)
+- [ ] unchecked: `sec.vulnerability-alerts` Dependency vulnerability alerts enabled · stage: hardening · check: a person should run `gh api repos/arynbht/WorkStep/vulnerability-alerts`
+- [ ] unchecked: `sec.push-protection` Secret scanning push protection enabled · stage: hardening · check: a person should run `gh api repos/arynbht/WorkStep` and read `security_and_analysis`
 
 ## testing
 
-- [x] tests exist and pass · stage: foundation · check: `npm test` 42 passed
+- [x] tests exist and pass · stage: foundation · check: `npm test`: 479 passed
 - [x] `test.runner.configured` Test runner configured · stage: building · check: `test` block in vite.config.ts, vitest in devDependencies
-- [x] `test.e2e.present` End-to-end tests present · stage: building · check: `e2e/run.mjs` exists
+- [x] `test.e2e.present` End-to-end tests present · stage: building · check: `e2e/check.mjs` and `e2e/areas/`
 - [x] `test.runner.in-ci` Tests run in CI · stage: building · check: `npm run test` step in ci.yml
-- [ ] `test.coverage-config` Test coverage configured · stage: building · check: no coverage setting in vite.config.ts
+- [ ] `test.coverage-config` Test coverage configured · stage: building · check: `vite.config.ts` (no coverage setting)
 
 ## ux
 
-- [x] `ux.design-system.adopted` Design tokens adopted · stage: building · check: CSS custom properties on `:root` in `src/ui/styles.css`
-- [x] `ux.responsive.breakpoints` Responsive breakpoints defined · stage: building · check: `@media (min-width: 900px)` in `src/ui/styles.css`
-- [ ] unchecked: `ux.states.designed` Empty, loading, error, and offline states designed · stage: building · check: a person should look at `.empty`, `.skeleton` and the sync error state
-- [ ] unchecked: `ux.feedback.channel` User feedback channel exists · stage: live · check: a person should look for one in the app
+- [x] `ux.design-system.adopted` Design tokens adopted · stage: building · check: custom properties on `:root` in `src/ui/styles.css`, matched to DESIGN.md by `src/ui/kit.test.ts`
+- [x] `ux.responsive.breakpoints` Responsive breakpoints defined · stage: building · check: `@media (max-width: 380px)` and others in `src/ui/*.css` (phones only)
+- [x] `ux.states.designed` Empty, loading, error, and offline states designed · stage: building · check: `State` in `src/ui/kit.tsx` and `src/ui/OfflineBadge.tsx`; the `shell`, `welcome` and `progress` areas of `npm run e2e` passed
+- [ ] `ux.feedback.channel` User feedback channel exists · stage: live · check: searched `src/ui` for "feedback", "mailto", "contact" (only the how-did-it-feel choice after a workout)
