@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { FRAMES, fillLayout, tone, type Crop, type View } from '../lib/figure'
+import { FRAMES, fillLayout, tone, type Box, type Crop, type View } from '../lib/figure'
 import type { Muscle } from '../types'
 import './figure.css'
 
@@ -10,8 +10,10 @@ type Props = {
   view?: View | 'both'
   crop?: Crop
   /** One muscle close up, `done` of its `sets` bands filled. It takes the place of the other props.
-      `least` goes to fillLayout, so the levels match the screen's labels. */
-  fill?: { muscle: Muscle; sets: number; done: number; least?: number }
+      `least` goes to fillLayout, so the levels match the screen's labels. `box` shows that part of the whole body
+      instead, unfaded: the screen frames and fades it. `level` is how high the colour stands, in the drawing's
+      units, for a screen that lays out its own bands. */
+  fill?: { muscle: Muscle; sets: number; done: number; least?: number; box?: Box; level?: number }
   className?: string
 }
 
@@ -19,18 +21,19 @@ type Props = {
 export function BodyFigure({ load = {}, view = 'both', crop = 'whole', fill, className = '' }: Props) {
   const id = useId()
   const close = fill && fillLayout(fill.muscle, fill.sets, fill.least)
-  const frame = FRAMES[close?.crop ?? crop]
+  // The upper body ends at the hips; a window on it may reach further, so it is taken from the whole body.
+  const frame = FRAMES[fill?.box && close?.crop === 'upper' ? 'full' : close?.crop ?? crop]
   const { drawing } = frame
   const shown = close?.view ?? view
   // How far up the colour has risen, in the drawing's units.
-  const level = fill && close && fill.done > 0 ? close.box[1] + close.bands[Math.min(fill.done, fill.sets) - 1].top * close.box[3] : close?.y1
+  const level = fill?.level !== undefined ? fill.level : fill && close && fill.done > 0 ?close.box[1] + close.bands[Math.min(fill.done, fill.sets) - 1].top * close.box[3] : close?.y1
   const halves = [
     { side: 'left', transform: drawing.left, from: shown === 'back' ? 'back' as const : 'front' as const },
     { side: 'right', transform: drawing.right, from: shown === 'front' ? 'front' as const : 'back' as const },
   ]
 
   return (
-    <svg className={`bf ${className}`} viewBox={(close?.box ?? frame.box).join(' ')} data-crop={close ? 'fill' : crop} aria-hidden="true" focusable="false">
+    <svg className={`bf ${className}`} viewBox={(fill?.box ?? close?.box ?? frame.box).join(' ')} data-crop={fill?.box ? 'closeup' : close ? 'fill' : crop} aria-hidden="true" focusable="false">
       {drawing.mid.map(d => <path key={d} className="bf-skin" d={d} />)}
       {drawing.under && <clipPath id={`${id}under`}><rect x="0" y={drawing.under.from} width="200" height="500" /></clipPath>}
       {halves.map(h => (
