@@ -91,3 +91,9 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `overhaul` has moved on since this branch started (T-0116, T-0120); not merged here. · seen on T-0121
 - 2026-12-27 `incline-push-up`, `incline-push-up-wide` and `incline-push-up-close` say "raised surface" and need no gear. · seen on T-0118
 - 2026-12-27 `src/ui/Plan.tsx` search matches names only, so other common names need to be written into the name. · seen on T-0118
+- 2026-12-27 `src/ui/motion.css:60` (`.mm-fig .mm-on`) matches nothing now; the figure's own fill transition is in `figure.css`. Remove it. · seen on T-0133
+- 2026-12-27 `src/ui/plan.css:59,68` and `src/ui/session.css:19` set a radius on thumbnails that no longer have a tile. · seen on T-0133
+- 2026-12-27 `kit.tsx` has no part for the "put away" bar; it is built in `App.tsx` and `shell.css`, and DESIGN.md's parts table doesn't list it. · seen on T-0122
+- 2026-12-27 `e2e/controls.mjs` should name frame controls itself instead of going by `.gear`. · seen on T-0122
+- 2026-12-27 `Stretch.tsx` and `Circuit.tsx` should share their step and clock, so the bar needn't read the page. · seen on T-0122
+- 2026-12-27 `Today.tsx` while a session is away is two lines of text, and says "Open the Workout tab" when the tab is named Stretch or Circuit. · seen on T-0122

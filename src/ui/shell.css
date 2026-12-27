@@ -1,0 +1,52 @@
+/* The frame around the tabs: the running session over them, and the bar it leaves when put away. */
+
+/* Put away, the bar stands on the tab bar, so everything that clears the tabs clears it too. */
+:root:has(.shell[data-away]) { --tabbar-h: 144px; }
+
+.sh-bar {
+  position: fixed; z-index: 19; left: var(--float-gap); right: var(--float-gap); bottom: calc(var(--float-bottom) + 72px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 60px; padding: var(--s1) var(--s5);
+  border: 0; border-radius: var(--r-pill); background: var(--worked); color: var(--worked-ink); font-weight: var(--w-strong); text-align: left; cursor: pointer;
+  transition: translate 240ms var(--ease-drawer), scale var(--dur-press) var(--ease-out);
+}
+@starting-style { .sh-bar { translate: 0 160px; } }
+.sh-bar:active { scale: var(--press); }
+.sh-bar:focus-visible { outline-color: var(--text); }
+.sh-bar-name { min-width: 0; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.sh-bar-time { flex: none; display: flex; align-items: baseline; gap: var(--s2); font-size: var(--t-xs); }
+.sh-bar-time b { font-size: var(--t-xl); font-weight: 450; line-height: 1.2; }
+.sh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root[data-kb] .sh-bar { display: none; }
+
+/* While the offline pill shows, the top of every screen starts under it. */
+.shell { --badge: 0px; }
+.shell:has(> .offline-badge) { --badge: 24px; }
+.shell > .main-page { padding-top: calc(var(--s5) + env(safe-area-inset-top) + var(--badge)); }
+.shell .main-page > .gear { top: calc(env(safe-area-inset-top) + var(--s5) - 4px + var(--badge)); }
+
+/* The session has no tabs under it: putting it away is the round button at its top left. */
+.sh-session { position: relative; transition: translate 260ms var(--ease-drawer); }
+@starting-style { .sh-session { translate: 0 96px; } }
+.sh-away.gear { left: var(--s2); right: auto; top: calc(env(safe-area-inset-top) + var(--s2) + var(--badge)); z-index: 16; }
+.sh-away .icon-btn { width: 48px; height: 48px; background: transparent; color: var(--text-2); }
+
+/* A workout scrolls, so its head stays with the button on it: bare room, no rule under it. */
+.sh-session[data-kind='lift'] .sh-away { position: fixed; }
+.sh-session .ss-head { background: var(--deep); backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; padding: calc(var(--s2) + env(safe-area-inset-top) + var(--badge)) var(--s3) var(--s2); margin-bottom: var(--s2); }
+.sh-session .ss-head-row { align-items: flex-start; padding-left: 52px; }
+.sh-session .ss-head-text { flex: 1; }
+.sh-session .ss-head-text h2 { font-size: var(--t-hand); font-weight: var(--w-name); line-height: 1.15; letter-spacing: -0.028em; white-space: normal; text-wrap: balance; }
+.sh-session .ss-head .ss-finish { background: transparent; color: var(--text-2); padding: 0 var(--s3); }
+.sh-session .ss-progress { margin-inline: var(--s2); }
+
+/* Stretch and circuit: the button takes the top row and their titles start under it. */
+.sh-session:not([data-kind='lift']) { padding-top: calc(var(--s7) + var(--s3) + env(safe-area-inset-top) + var(--badge)); }
+
+/* A landscape phone's workout head scrolls away, and the button goes with it. */
+@media (max-height: 500px) { .sh-session[data-kind='lift'] .sh-away { position: absolute; } }
+
+/* Unreadable saved data: above whichever screen is showing. */
+.sh-problem { width: 100%; max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + var(--s3)) var(--float-gap) 0; }
+.sh-problem-title { display: flex; align-items: center; gap: var(--s2); }
+.sh-problem-title svg { flex: none; color: var(--warn); }
+.sh-problem-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
