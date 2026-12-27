@@ -40,18 +40,18 @@
 .plan-dose { color: var(--text-2); font-weight: 450; font-size: var(--t-sm); }
 
 /* One large body, each muscle's sets beside it. SetsMap.tsx says how far down each number sits. */
-.plan-sets { --figure: 290px; flex: 1 0 clamp(196px, 51.3vw, 200px); max-width: 240px; margin-inline: auto; container-type: inline-size; }
+.plan-sets { --figure: 282px; flex: 1 0 clamp(196px, 33.3vw + 76px, 206px); max-width: 240px; margin-inline: auto; container-type: inline-size; }
 .plan-sets h3 { padding: 14px 4px 4px 0; color: var(--text-2); font-size: 0.875rem; font-weight: 450; text-align: center; }
 .plan-map { position: relative; height: calc(var(--rows) * var(--figure)); }
-.plan-map .bf { position: absolute; top: 0; left: calc(50% - 6px); width: auto; height: var(--figure); transform: translateX(-50%); }
+.plan-map .bf { position: absolute; top: 0; left: calc(50% - 7px); width: auto; height: var(--figure); transform: translateX(-50%); }
 .plan-map dl { margin: 0; }
 .plan-map dl > div { position: absolute; top: calc(var(--y) * var(--figure)); display: flex; flex-direction: column-reverse; line-height: 1; }
 .plan-map dl > [data-side='front'] { left: 0; }
-.plan-map dl > [data-side='back'] { right: 2px; align-items: flex-end; }
+.plan-map dl > [data-side='back'] { right: 10px; align-items: flex-end; }
 .plan-map dt { color: var(--text-2); font-size: var(--t-xs); }
 .plan-map dd { margin: 0; font-size: 1.125rem; font-weight: 550; letter-spacing: -0.02em; }
 .plan-map [data-muscle='Forearms'] dt { width: min-content; }
-@media (max-width: 380px) { .plan-map .bf { left: calc(50% - 4px); } }
+@media (max-width: 380px) { .plan-map .bf { left: calc(50% - 5px); } .plan-map dl > [data-side='back'] { right: 6px; } .plan-map dt { font-size: 0.71875rem; } }
 /* Very large text: there is no room beside the body, so the numbers go under it */
 @container (max-width: 11rem) {
   .plan-map { height: auto; }

@@ -61,8 +61,7 @@ function PlanForm({ profile, kg, onSaved }: { profile: Profile; kg: number; onSa
         <label className="field">Activity
           <select value={activity} onChange={e => setActivity(e.target.value as WeightPlan['activity'])}>
             {Object.entries(ACTIVITY).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
-          </select>
-          <span className="body-quiet">{ACTIVITY[activity].label}</span></label>
+          </select></label>
       </div>
       <div className="body-group">
         <h3>Target</h3>
