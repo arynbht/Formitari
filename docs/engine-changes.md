@@ -16,7 +16,7 @@ This page is written by a test, so don’t edit it by hand. To write it again: `
 | Grace | Intermediate, General Fitness, 3 days a week, 30 min, full gym, on the gentle program | 7 |
 | Hiro | Intermediate, Get Stronger, 3 days a week, 45 min, one kettlebell | 8 |
 | Ines | Advanced, Get Stronger, 5 days a week, 90 min, full gym | 5 |
-| Jon | Advanced, Build Muscle, 6 days a week, 75 min, no gear | 6 |
+| Jon | Advanced, Build Muscle, 6 days a week, 75 min, no gear | 10 |
 
 ## Asha
 
@@ -954,7 +954,7 @@ Advanced, Get Stronger, 5 days a week, 90 min, full gym. 5 lines changed.
 
 ## Jon
 
-Advanced, Build Muscle, 6 days a week, 75 min, no gear. 6 lines changed.
+Advanced, Build Muscle, 6 days a week, 75 min, no gear. 10 lines changed.
 
 ### Week 1, Mon
 
@@ -1084,7 +1084,8 @@ Advanced, Build Muscle, 6 days a week, 75 min, no gear. 6 lines changed.
 | | Double-Leg Calf Raise: 3 sets of 17 with bodyweight, rest 75 s | Double-Leg Calf Raise: 3 sets of 17 with bodyweight, rest 75 s |
 | | Sliding Leg Curl: 3 sets of 10 with bodyweight, rest 75 s | Sliding Leg Curl: 3 sets of 10 with bodyweight, rest 75 s |
 | | Sissy Squat: 3 sets of 10 with bodyweight, rest 75 s | Sissy Squat: 3 sets of 10 with bodyweight, rest 75 s |
-| | Copenhagen Plank: 3 holds of 17 s with bodyweight, rest 75 s | Copenhagen Plank: 3 holds of 17 s with bodyweight, rest 75 s |
+| **Gone** | Copenhagen Plank: 3 holds of 17 s with bodyweight, rest 75 s | |
+| **New** | | Side-Lying Adduction: 3 sets of 16 with bodyweight, rest 75 s |
 | | Russian Twist: 3 sets of 14 with bodyweight, rest 60 s | Russian Twist: 3 sets of 14 with bodyweight, rest 60 s |
 | | Cool-down: Standing hamstring stretch, Standing hip flexor stretch, Overhead side bend, Lying towel hamstring stretch | Cool-down: Standing hamstring stretch, Standing hip flexor stretch, Overhead side bend, Lying towel hamstring stretch |
 
@@ -1128,6 +1129,7 @@ Advanced, Build Muscle, 6 days a week, 75 min, no gear. 6 lines changed.
 | | Double-Leg Calf Raise: 3 sets of 18 with bodyweight, rest 75 s | Double-Leg Calf Raise: 3 sets of 18 with bodyweight, rest 75 s |
 | | Reverse Nordic: 3 sets of 8 with bodyweight, rest 75 s | Reverse Nordic: 3 sets of 8 with bodyweight, rest 75 s |
 | | Sliding Leg Curl: 3 sets of 11 with bodyweight, rest 75 s | Sliding Leg Curl: 3 sets of 11 with bodyweight, rest 75 s |
-| | Copenhagen Plank: 3 holds of 22 s with bodyweight, rest 75 s | Copenhagen Plank: 3 holds of 22 s with bodyweight, rest 75 s |
+| **Gone** | Copenhagen Plank: 3 holds of 22 s with bodyweight, rest 75 s | |
+| **New** | | Side-Lying Adduction: 3 sets of 17 with bodyweight, rest 75 s |
 | | Bicycle Crunch: 3 sets of 15 with bodyweight, rest 60 s | Bicycle Crunch: 3 sets of 15 with bodyweight, rest 60 s |
 | | Cool-down: Standing hip flexor stretch, Overhead side bend, Lying towel hamstring stretch, Figure-four glute stretch | Cool-down: Standing hip flexor stretch, Overhead side bend, Lying towel hamstring stretch, Figure-four glute stretch |

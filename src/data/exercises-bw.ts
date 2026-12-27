@@ -11,9 +11,9 @@ import type { Row } from './exercises'
  *  - bodyweight rows never join a family that has loaded members, so no load transfers onto them.
  */
 export const ROWS_BW: Row[] = [
-  // ---- Push-up ladder (family pushup: wall 0.4, knee 0.5, incline 0.6, push-up 1, decline 1.2, archer 1.5, pseudo-planche 1.7) ----
+  // ---- Push-up ladder (family pushup: wall 0.4, incline 0.6, knee 0.7, push-up 1, decline 1.2, archer 1.5, pseudo-planche 1.7) ----
   ['wall-push-up', 'Wall Push-Up', 'Chest', ['Triceps', 'Shoulders'], 'W', 'horizontal_push', '', 'n', 0, 'Hands on the wall at chest height, body straight. Bend the elbows until your nose nearly touches, then push away.', { family: 'pushup', ratio: 0.4, level: 1, range: [10, 20] }],
-  ['knee-push-up', 'Knee Push-Up', 'Chest', ['Triceps', 'Shoulders'], 'W', 'horizontal_push', '', 'v', 0, 'Knees down, hips in line with the shoulders. Lower your chest to the floor and press up.', { family: 'pushup', ratio: 0.5, level: 1 }],
+  ['knee-push-up', 'Knee Push-Up', 'Chest', ['Triceps', 'Shoulders'], 'W', 'horizontal_push', '', 'v', 0, 'Knees down, hips in line with the shoulders. Lower your chest to the floor and press up.', { family: 'pushup', ratio: 0.7, level: 1 }],
   ['decline-push-up', 'Decline Push-Up', 'Chest', ['Shoulders', 'Triceps'], 'W', 'horizontal_push', 'bn', 'v', 0, 'Feet on the bench, body straight. Lower your chest to the floor between your hands and press up.', { family: 'pushup', ratio: 1.2, level: 2 }],
   ['archer-push-up', 'Archer Push-Up', 'Chest', ['Triceps', 'Shoulders'], 'W', 'horizontal_push', '', 'n', 0, 'Hands very wide. Lower toward one hand while the other arm stays straight, press back up, and switch sides.', { family: 'pushup', ratio: 1.5, level: 3, range: [4, 10] }],
   ['pseudo-planche-push-up', 'Pseudo-Planche Push-Up', 'Chest', ['Shoulders', 'Triceps'], 'W', 'horizontal_push', '', 'n', 0, 'Hands beside your waist, fingers turned out, shoulders leaning past the hands. Keep that lean as you lower and press.', { family: 'pushup', ratio: 1.7, level: 3, range: [4, 10] }],

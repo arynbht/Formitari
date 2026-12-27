@@ -73,7 +73,7 @@ function rollout(p: Profile, n: number, reps: Reps) {
 
 describe('the ladders read from the catalog (T-0044)', () => {
   it('orders each ladder by famRatio over bodyweight steps only, with grip variants and load-ratio rows left off', () => {
-    expect(PUSHUPS).toEqual(['wall-push-up', 'knee-push-up', 'incline-push-up', 'push-up', 'decline-push-up', 'archer-push-up', 'pseudo-planche-push-up'])
+    expect(PUSHUPS).toEqual(['wall-push-up', 'incline-push-up', 'knee-push-up', 'push-up', 'decline-push-up', 'archer-push-up', 'pseudo-planche-push-up'])
     expect(rungs('pull-up')).toEqual(['scapular-pull-up', 'chin-up-negative', 'pull-up-negative', 'pull-up'])
     expect(rungs('pistol-squat')).toEqual(['skater-squat', 'box-pistol-squat', 'shrimp-squat', 'pistol-squat'])
     expect(rungs('nordic-curl')).toEqual(['hamstring-walkout', 'sliding-leg-curl', 'single-leg-sliding-leg-curl', 'nordic-curl'])
@@ -82,7 +82,7 @@ describe('the ladders read from the catalog (T-0044)', () => {
 })
 
 describe('moving up and down a bodyweight ladder (T-0044)', () => {
-  it('A1: two top-of-range sessions of Incline Push-Up move the next session to Push-Up, and say why', () => {
+  it('A1: two top-of-range sessions of Incline Push-Up move the next session to Knee Push-Up, and say why', () => {
     const { s0, s1, s2 } = climb()
     const first = on(s0, PUSHUPS), second = on(s1, PUSHUPS), next = on(s2, PUSHUPS)
     expect(first.exerciseId).toBe('incline-push-up')
@@ -91,18 +91,18 @@ describe('moving up and down a bodyweight ladder (T-0044)', () => {
     expect(second.exerciseId).toBe('incline-push-up')
     expect(second.basis).toBe('hold')
     expect(second.planned.every(s => s.weight === 0)).toBe(true)
-    expect(second.why).toBe('Every set hit 6. Hit 6 again on your next Push day and you move up to Push-Up.')
-    expect(next.exerciseId).toBe('push-up')
+    expect(second.why).toBe('Every set hit 6. Hit 6 again on your next Push day and you move up to Knee Push-Up.')
+    expect(next.exerciseId).toBe('knee-push-up')
     expect(next.basis).toBe('ladder-up')
     expect(first.planned.length).toBe(second.planned.length)
-    expect(next.why).toBe(`You hit ${second.planned.length} × 6 twice. Next step: Push-Up.`)
+    expect(next.why).toBe(`You hit ${second.planned.length} × 6 twice. Next step: Knee Push-Up.`)
   })
 
   it('A2: two sessions under the range on a step move the next session one step down', () => {
     let { s2, h } = climb()
     h = [log(BW, s2, DATES[2], under(PUSHUPS)), ...h]
     const s3 = gen(BW, h, PUSH[3], DATES[3])
-    expect(on(s3, PUSHUPS).exerciseId).toBe('push-up')
+    expect(on(s3, PUSHUPS).exerciseId).toBe('knee-push-up')
     h = [log(BW, s3, DATES[3], under(PUSHUPS)), ...h]
     const back = on(gen(BW, h, PUSH[4], DATES[4]), PUSHUPS)
     expect(back.exerciseId).toBe('incline-push-up')
@@ -131,12 +131,12 @@ describe('moving up and down a bodyweight ladder (T-0044)', () => {
     expect(on(gen(BW, [], PUSH[3], DATES[3]), PUSHUPS).exerciseId).toBe('incline-push-up')
     const s3 = gen(BW, h, PUSH[3], DATES[3])
     const kept = on(s3, PUSHUPS)
-    expect(kept.exerciseId).toBe('push-up')
+    expect(kept.exerciseId).toBe('knee-push-up')
     expect(kept.role).toBe('lead')
     expect(['ladder-up', 'ladder-down']).not.toContain(kept.basis)
     // and the next block starts where the user is, not back on the step they outgrew
     h = [log(BW, s3, DATES[3], asPlanned), ...h]
-    expect(on(gen(BW, h, PUSH[4], DATES[4]), PUSHUPS).exerciseId).toBe('push-up')
+    expect(on(gen(BW, h, PUSH[4], DATES[4]), PUSHUPS).exerciseId).toBe('knee-push-up')
   })
 
   it('A5: with dumbbells owned, a step below the top climbs the ladder first, and the top step gets added load', () => {
@@ -185,12 +185,12 @@ describe('which step comes next (T-0044)', () => {
   it('skips a step the kit rules out or the user marked less', () => {
     // from Push-Up with no bench: Decline Push-Up is out, so the next step is Archer Push-Up
     expect(step(BW, twiceAtTop('push-up'))?.ex.id).toBe('archer-push-up')
-    expect(step({ ...BW, prefs: { 'push-up': 'less' } }, twiceAtTop('incline-push-up'))?.ex.id).toBe('archer-push-up')
-    expect(step({ ...BW, support: ['Bench'], exclusions: ['push-up'] }, twiceAtTop('incline-push-up'))?.ex.id).toBe('decline-push-up')
+    expect(step({ ...BW, prefs: { 'push-up': 'less' } }, twiceAtTop('knee-push-up'))?.ex.id).toBe('archer-push-up')
+    expect(step({ ...BW, support: ['Bench'], exclusions: ['push-up'] }, twiceAtTop('knee-push-up'))?.ex.id).toBe('decline-push-up')
   })
 
   it('never lands on or jumps past a step in use elsewhere (a sibling day or this day)', () => {
-    const blocked = step(BW, twiceAtTop('incline-push-up'), { taken: new Set(['push-up']) })
+    const blocked = step(BW, twiceAtTop('incline-push-up'), { taken: new Set(['knee-push-up']) })
     expect(blocked).toEqual({ ex: BY_ID['incline-push-up'] })
     expect(step(BW, twiceAtTop('push-up'), { taken: new Set(['push-up']) })).toEqual({ ex: BY_ID['incline-push-up'] })
   })
@@ -208,8 +208,8 @@ describe('which step comes next (T-0044)', () => {
   })
 
   it('needs both sessions on the same step: one session on each side of a move does not count', () => {
-    const mixed = [...hist('incline-push-up', [[4, 6]]), ...hist('push-up', [[4, 6]]).map(r => ({ ...r, date: DATES[0], id: 'x' }))]
-    expect(step(BW, mixed)).toEqual({ ex: BY_ID['incline-push-up'], next: BY_ID['push-up'] })
+    const mixed = [...hist('incline-push-up', [[4, 6]]), ...hist('knee-push-up', [[4, 6]]).map(r => ({ ...r, date: DATES[0], id: 'x' }))]
+    expect(step(BW, mixed)).toEqual({ ex: BY_ID['incline-push-up'], next: BY_ID['knee-push-up'] })
   })
 
   it('a step the user can no longer do today leaves the pick as it is', () => {
