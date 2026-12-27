@@ -95,6 +95,27 @@ export default async function today({ regular, ok, axe }) {
   await page.keyboard.press('Escape')
   ok('Escape closes the details', await page.locator('.td-detail').count() === 0)
 
+  // The one line under the name, as drawn: the day, the minutes, the number of exercises
+  const line = await page.locator('.td-meta').evaluate(el => {
+    const seen = el.cloneNode(true)
+    seen.querySelector('.td-sr')?.remove()
+    return seen.textContent
+  })
+  ok('under the name there is one line: day, minutes, exercises', /^\p{L}+, \d+ min, \d+ exercises$/u.test(line), line)
+
+  // A muscle a lift is for is fully lit; one that only helps is not
+  const lit = await page.evaluate(async () => {
+    const { BY_ID } = await import('/src/data/exercises.ts')
+    const names = [...document.querySelectorAll('.td-chart .ex-name')].map(el => el.textContent)
+    const primary = new Set(names.map(n => Object.values(BY_ID).find(e => e.name === n).muscle))
+    return [...document.querySelectorAll('.td-chart .bf path[data-muscle]')].flatMap(path => {
+      const muscles = path.dataset.muscle.split(',')
+      const full = path.style.fill === 'var(--worked)'
+      return muscles.some(m => primary.has(m)) === full ? [] : [`${muscles.join('/')} ${path.style.fill || 'unlit'}`]
+    })
+  })
+  ok('only the muscles a lift is for are fully lit', !lit.length, [...new Set(lit)].join(', '))
+
   const facts = await page.locator('.td-meta').innerText()
   ok('the day says its length', /\d+ min/.test(facts), facts)
   for (const name of ['Time', 'Gear', 'Focus', 'Session']) {
