@@ -1,5 +1,5 @@
 // The rules of a week the user built (Profile.custom). Nothing they chose is added, dropped or trimmed: only the weight is suggested.
-import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, PerformedSet, Profile, SavedDay, Setup,WorkoutExercise, WorkoutRecord } from '../types'
+import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, PerformedSet, Profile, SavedDay, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout, isDeloadWeek, type Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
@@ -18,6 +18,8 @@ const NEW_SETS = 3
 const BIG_MUSCLES: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps']
 
 type WorkoutDay = Extract<CustomDay, { kind: 'workout' }>
+
+export const count = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
 
 export const clampSets = (sets: number) => Math.min(MAX_SETS, Math.max(1, sets))
 
