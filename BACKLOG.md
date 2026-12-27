@@ -72,3 +72,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `e2e/areas/workout.mjs` checks the +30s button, so T-0123 changes that line when it replaces the button. · seen on T-0101
 - 2026-12-27 App bug, for T-0125: the weekday chips in "Split and weekdays" can't change the training days. Each toggle starts from `trainingDays()`, which returns the default days unless exactly the right number is saved, so one tap snaps back. · seen on T-0103
 - 2026-12-27 A card that means to change workouts has to record `src/lib/golden.json` again (`npx vitest run src/lib/golden.test.ts -u`), so `golden.json` needs to be in its files in scope. · seen on T-0110
+- 2026-12-27 "Too much" feedback followed by a comeback or deload week takes two steps down, though the old comment said never more than one. Behaviour kept and recorded in a test; the comment is gone. · seen on T-0111
+- 2026-12-27 bestSetE1RM in src/lib/progression.ts takes an exercise it never uses (void ex). · seen on T-0111
