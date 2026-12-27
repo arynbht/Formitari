@@ -114,7 +114,7 @@ dialog.sheet .ss-drill input[type='checkbox'] { background: var(--deep); }
 .ss-thumb { width: 48px; }
 .k-row-meta .ss-done-ic { margin-right: var(--s1); vertical-align: -3px; color: var(--ok); }
 .ss-done-ic { flex: none; }
-.ss-pr { color: var(--ok); font-weight: var(--w-strong); }
+.ss-pr { color: var(--ok); font-weight: var(--w-strong); white-space: nowrap; }
 
 .ss-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .ss-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding-bottom: var(--s4); }
@@ -162,7 +162,8 @@ dialog.sheet .ss-drill input[type='checkbox'] { background: var(--deep); }
 dialog.sheet .ss-choices .k-row { min-height: 72px; padding: var(--s2) var(--s5); border-radius: 0; }
 dialog.sheet .ss-choices .k-row:focus-visible { outline-offset: -2px; }
 dialog.sheet .ss-choices .k-row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.ss-choice-tag { flex: none; font-size: var(--t-xs); color: var(--text-2); text-transform: capitalize; }
+.ss-choice-tag { display: inline-block; flex: none; font-size: var(--t-xs); color: var(--text-2); }
+.ss-choice-tag::first-letter { text-transform: uppercase; }
 
 /* More has a field: the sheet stands on the keyboard. */
 dialog.sheet:has(.ss-panel) { margin-bottom: max(calc(var(--kb, 0px) + var(--sheet-gap)), env(safe-area-inset-bottom)); max-height: calc(88dvh - var(--kb, 0px)); }
