@@ -164,6 +164,14 @@ export default async function progress({ base, errors, regular, ok, axe }) {
   await press('Week')
   is('Week can be picked again', await section('Weekly review').count(), 1)
 
+  // ---- Two sessions close together: the axis numbers stay apart
+  const near = await regular('progress', { history: [[0, 60.4], [7, 60]].map(([back, kg]) => ({
+    ...history.at(-1), id: `near${back}`, date: day(back), exercises: [lifted('barbell-bench-press', kg, 8, 3)],
+  })) })
+  await near.getByRole('button', { name: 'Strength', exact: true }).click()
+  const axis = await near.locator('section[aria-label="Strength over time"] svg text[x="0"]').evaluateAll(all => all.map(t => t.getBoundingClientRect().toJSON()).sort((a, b) => a.top - b.top))
+  ok('close values have axis numbers that don’t overlap', axis.length === 2 && axis[0].bottom <= axis[1].top, axis.map(b => `${Math.round(b.top)} to ${Math.round(b.bottom)}`).join(', '))
+
   // ---- Before the first workout
   // On a second page that isn't watched: following the way to start lands on Today, whose controls aren't this area's.
   const context = await page.context().browser().newContext({ viewport: page.viewportSize(), isMobile: true, hasTouch: true, storageState: await page.context().storageState() })

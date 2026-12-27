@@ -11,11 +11,15 @@ export function Chart({ points, unit, label = 'Estimated one-rep max' }: { point
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b)
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')
   const last = points[points.length - 1]
+  // The lowest and highest value label the axis at their own heights, pushed apart when those would print over each other.
+  const low = displayWeight(min, unit), high = displayWeight(max, unit)
+  const mid = (y(min) + y(max)) / 2, half = Math.max(y(min) - y(max), 16) / 2
+  const axis = low === high ? [{ v: high, at: mid }] : [{ v: low, at: mid + half }, { v: high, at: mid - half }]
   return (
     <figure className="prog-figure">
       <figcaption>{label}, {unit}</figcaption>
       <svg className="chart prog-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} over ${points.length} sessions, from ${displayWeight(min, unit)} to ${displayWeight(max, unit)} ${unit}`}>
-        {(min === max ? [max] : [min, max]).map(v => <text key={v} x={0} y={y(v) + 4}>{displayWeight(v, unit)}</text>)}
+        {axis.map(a => <text key={a.v} x={0} y={a.at + 4}>{a.v}</text>)}
         <path className="line" d={d} />
         {points.map((p, i) => <circle key={p.date + i} className="dot" cx={x(i)} cy={y(p.v)} r={i === points.length - 1 ? 5 : 2.5} />)}
         <text x={pad.l} y={H - 4}>{points[0].date.slice(5)}</text><text x={W - pad.r} y={H - 4} textAnchor="end">{last.date.slice(5)}</text>
