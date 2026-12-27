@@ -227,13 +227,64 @@ export default async function today({ regular, ok, axe }) {
       const bad = all.flatMap((a, i) => all.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.n} on ${b.n}`))
       bad.push(...all.filter(a => a.left < 0 || a.right > innerWidth).map(a => `${a.n} off the screen`))
       if (all.length !== chart.querySelectorAll('.ex-row').length) bad.push('a number is missing')
-      return { bad, side: Math.max(0, ...all.map(a => all.filter(b => b.left === a.left).length)) }
+      // The front is the figure's left half, the back its right.
+      const figure = chart.querySelector('.bf').getBoundingClientRect()
+      const front = all.filter(a => a.left + a.width / 2 < figure.left + figure.width / 2).length
+      return { bad, side: Math.max(front, all.length - front) }
     })
     if (!seen) continue
     tallest = Math.max(tallest, seen.side)
     if (seen.bad.length) hidden.push(`${split} ${cursor} ${focus}: ${seen.bad.join(', ')}`)
   }
   ok('every number beside the small body can be read', tallest >= 5 && !hidden.length, hidden.join(' | ') || `up to ${tallest} on a side`)
+
+  // Seven lifts or more: the body about half the screen, each number on its own muscle, the lifts in two columns
+  const numbered = await regular('today')
+  await choose(numbered, 'Session', 'Lift')
+  await choose(numbered, 'Time', '90 min')
+  const look = () => numbered.evaluate(() => {
+    const chart = document.querySelector('.td-numbered')
+    if (!chart) return null
+    const badges = [...chart.querySelectorAll('.td-badge')]
+    const off = badges.filter(badge => {
+      const b = badge.getBoundingClientRect()
+      const at = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2)
+      return ![...chart.querySelectorAll('.bf path[data-muscle]')]
+        .some(path => path.dataset.muscle.split(',').includes(badge.dataset.muscle) && path.isPointInFill(at.matrixTransform(path.getScreenCTM().inverse())))
+    }).map(b => `${b.textContent} is off its ${b.dataset.muscle}`)
+    const boxes = [...badges, ...chart.querySelectorAll('.td-item .td-row-main')].map(el => [el.textContent.slice(0, 24), el.getBoundingClientRect()])
+    const clashes = boxes.flatMap(([a, p], i) => boxes.slice(i + 1)
+      .filter(([, q]) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5)
+      .map(([b]) => `${a} on ${b}`))
+    const lifts = chart.querySelectorAll('.td-item').length
+    const figure = chart.querySelector('.bf')
+    return {
+      crop: figure.dataset.crop,
+      lifts,
+      height: figure.getBoundingClientRect().height / innerHeight,
+      columns: new Set([...chart.querySelectorAll('.td-item')].map(li => Math.round(li.getBoundingClientRect().left))).size,
+      bad: [...off, ...clashes, ...(badges.length === lifts ? [] : ['a number is missing'])],
+    }
+  })
+  for (const [kind, split, cursor, crop] of [['upper', 'upper-lower', 0, 'upper'], ['leg', 'upper-lower', 1, 'legs'], ['full-body', 'full-body', 0, 'full']]) {
+    await numbered.evaluate(c => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: c })), cursor)
+    await patch(numbered, { split })
+    for (const [width, height] of [[390, 664], [360, 640], [430, 739]]) {
+      await numbered.setViewportSize({ width, height })
+      await numbered.waitForTimeout(200)
+      const seen = await look()
+      ok(`a long ${kind} day has each number on its muscle and nothing overlapping @${width}x${height}`,
+        seen && seen.crop === crop && seen.lifts >= 7 && !seen.bad.length, seen ? `${seen.crop}, ${seen.lifts} lifts ${seen.bad.join(', ')}` : 'not numbered')
+      ok(`a long ${kind} day has the body about half the screen and two columns @${width}x${height}`,
+        seen && seen.height > 0.39 && seen.height < 0.62 && seen.columns === 2, seen ? `${seen.height.toFixed(2)} of the screen, ${seen.columns} columns` : 'not numbered')
+    }
+    await numbered.evaluate(() => { document.documentElement.style.fontSize = '200%'; dispatchEvent(new Event('resize')) })
+    await numbered.waitForTimeout(200)
+    const large = await look()
+    ok(`a long ${kind} day with large text is one column`, large && large.columns === 1 && !large.bad.length, large ? `${large.columns} columns ${large.bad.join(', ')}` : 'not numbered')
+    await numbered.evaluate(() => { document.documentElement.style.fontSize = '' })
+    await numbered.setViewportSize({ width: 390, height: 664 })
+  }
 
   // Logging cardio, which the program with a movement target shows on Today
   const walker = await regular('today')
