@@ -13,6 +13,7 @@ import { fmtDuration } from './ui/kit'
 import { Onboarding } from './ui/Onboarding'
 import { OfflineBadge } from './ui/OfflineBadge'
 import { Plan } from './ui/Plan'
+import { Privacy, useReadingPrivacy } from './ui/Privacy'
 import { Progress } from './ui/Progress'
 import { SavedProblem } from './ui/SavedProblem'
 import { Session } from './ui/Session'
@@ -39,21 +40,26 @@ export default function App() {
   // Any device that signs in picks up the programs unlocked on the account.
   useEffect(() => { if (user?.id) refreshUnlocks() }, [user?.id])
   const profile = state.profile
+  const reading = useReadingPrivacy()
   const gate = NO_GATE ? null
     : entry.screen === 'loading' ? <Loading failed={entry.pullFailed} userId={user?.id ?? null} />
     : entry.screen === 'auth' ? <Welcome offline={entry.offline} local={!profile ? 'none' : localOwner() === null ? 'unowned' : 'owned'} />
     : null
   return (
     <>
-      <SavedProblem />
-      {gate ?? (profile ? <Frame state={state} profile={profile} /> : <Onboarding />)}
+      {reading && <Privacy />}
+      {/* Hidden rather than removed while the privacy page is open, so what was typed is still there. */}
+      <div hidden={reading}>
+        <SavedProblem />
+        {gate ?? (profile ? <Frame state={state} profile={profile} /> : <Onboarding />)}
+      </div>
     </>
   )
 }
 
 /** The tabs, and over them the running session, which can be put away without stopping it. */
 function Frame({ state, profile }: { state: AppState; profile: Profile }) {
-  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV ? (location.hash.slice(1) as Tab | '') : '') || 'today')
+  const [tab, setTab] = useState<Tab>(() => (import.meta.env.DEV && location.hash !== '#privacy' ? (location.hash.slice(1) as Tab | '') : '') || 'today')
   // Where Settings' Back button returns to.
   const [from, setFrom] = useState<Tab>('today')
   const current = state.current

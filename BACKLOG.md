@@ -127,3 +127,12 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `e2e/check.mjs --only circuit,stretch` fails: "Cannot read properties of undefined (reading 'top')". By reading the code: `BodyFigure.tsx:26` indexes `bands[done - 1]`, and `Stretch.tsx` and `Circuit.tsx` pass `done` as a fraction. None of those files is changed here. · seen on T-0137
 - 2026-12-27 `shell: no errors in the browser` failed once on a 409 console message from sync, then passed on the next run. · seen on T-0137
 - 2026-12-27 `node e2e/check.mjs --only journey,settings,shell` failed once on "shell: no errors in the browser" (a 409 Conflict in the console) and passed 349 of 349 on the next run, with no change between them. · seen on T-0136
+- 2026-12-27 `src/assets/photos/setup.webp` and its row in `docs/photo-credits.md` are no longer used; deleting the photo is the owner's choice. · seen on T-0130
+- 2026-12-27 `kit.tsx`: `MainButton` can't submit a form, so the account form uses `btn primary` on its own submit button. · seen on T-0130
+- 2026-12-27 `settings` e2e "a stretch day shows on Plan" fails, also before this card's edits; it looks tied to today's date. · seen on T-0130
+- 2026-12-27 Signed-in people have no link to the privacy page; Settings could have one (`Settings.tsx` and the settings check are outside this card). · seen on T-0130
+- 2026-12-27 There is no way in the app to delete an account or the server's copy, or to export the account records. · seen on T-0130
+- 2026-12-27 Bug, needs its own card (CONSTRAINTS.md: nothing logged is ever lost): after Reset everything, finishing setup overwrites the server's copy with an empty history. The push in `startSync` (`src/lib/sync.ts`) doesn't pull first, and `api/state.ts` accepts the newer `updatedAt`. The reviewer reproduced it with an account. Settings' reset wording doesn't warn of it. · seen on T-0130
+- 2026-12-27 `src/ui/styles.css` still has `.ss-fin`, `.ss-wrap`, `.pair-tag` and `.ss-card p.set-rir-label` rules; `.ss-wrap` and `.ss-fin` are now unused. · seen on T-0132
+- 2026-12-27 `kit.tsx` `Row` can't be a heading or an open/close row, so the workout rows use its classes on their own markup. · seen on T-0132
+- 2026-12-27 The phone's Back does not leave the wrap up screen (`backclose.ts` holds one closer, which sheets use). · seen on T-0132

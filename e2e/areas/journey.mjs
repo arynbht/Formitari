@@ -78,20 +78,20 @@ ok('add set', (await page.locator('.ss-later').first().innerText()) !== laterBef
 const closeMore = () => page.locator('dialog.sheet[open]').getByRole('button', { name: 'Close' }).click()
 await closeMore()
 // swap
-// Only the exercise in hand is open; the next ones open with Show sets.
-await page.getByRole('button', { name: 'Show sets' }).first().click()
+// Only the exercise in hand is open; the next ones open from their row.
+await page.locator('.ss-open[aria-expanded="false"]').first().click()
 await page.getByRole('button', { name: /^Swap / }).nth(1).click()
-const sheetItems = page.locator('dialog.sheet[open] .ex-row')
+const sheetItems = page.locator('dialog.sheet[open] .ss-swaps .k-row')
 await sheetItems.first().waitFor()
 ok('swap sheet lists alternatives', (await sheetItems.count()) > 0)
 await axe(page, 'swap sheet')
-const swapName = await sheetItems.first().locator('.ex-name').innerText()
+const swapName = await sheetItems.first().locator('.k-row-name').innerText()
 await sheetItems.first().click()
 ok('swap replaces the exercise', (await page.getByRole('heading', { name: new RegExp(swapName) }).count()) > 0, swapName)
 // skip + restore
-await page.getByRole('button', { name: 'Show sets' }).first().click()
+await page.locator('.ss-open[aria-expanded="false"]').first().click()
 await page.getByRole('button', { name: /^Skip / }).nth(2).click()
-ok('skip marks exercise skipped', (await page.locator('.ex-skipped').count()) === 1)
+ok('skip marks exercise skipped', (await page.locator('.ss-item[data-skipped]').count()) === 1)
 await page.getByRole('button', { name: /^Restore / }).first().click()
 // reload keeps the workout
 await page.reload()
@@ -103,8 +103,9 @@ await closeMore()
 const checks = page.locator('.check[aria-pressed="false"]')
 for (let guard = 0; (await checks.count()) > 0 && guard < 200; guard++) { await checks.first().click(); await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {}) }
 await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {})
-for (const cb of await page.locator('.check-row input').all()) await cb.check()
+for (const cb of await page.locator('.ss-after input').all()) await cb.check()
 ok('all sets can be completed', (await page.locator('.check[aria-pressed="false"]').count()) === 0)
+await page.getByRole('button', { name: 'Finish', exact: true }).click()
 await page.getByRole('button', { name: 'Save workout' }).click()
 await page.getByRole('heading', { name: 'Progress' }).waitFor()
 ok('finishing saves history and opens Progress', (await page.getByText('History').count()) > 0)
