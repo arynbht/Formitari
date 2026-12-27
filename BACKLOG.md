@@ -97,3 +97,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `e2e/controls.mjs` should name frame controls itself instead of going by `.gear`. · seen on T-0122
 - 2026-12-27 `Stretch.tsx` and `Circuit.tsx` should share their step and clock, so the bar needn't read the page. · seen on T-0122
 - 2026-12-27 `Today.tsx` while a session is away is two lines of text, and says "Open the Workout tab" when the tab is named Stretch or Circuit. · seen on T-0122
+- 2026-12-27 `src/lib/today.ts` passes no tight spots to `generateMobility`, so the Stretch session ignores them (row 22 of `docs/engine-notes.md`). · seen on T-0119
+- 2026-12-27 The message at the 4 tight-spot limit (`src/ui/ProfileFields.tsx`) is not announced to screen readers. · seen on T-0119
