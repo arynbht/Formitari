@@ -56,6 +56,25 @@ export default async function shell({ base, open, ok, axe, errors }) {
   await tab(page, 'Today').click()
   ok('tapping the current tab goes back to the top', await page.waitForFunction(() => window.scrollY === 0).then(() => true, () => false))
   await axe(page, 'tab bar and gear')
+  const size = page.viewportSize(), cut = []
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const name of ['Plan', 'Progress', 'Body', 'Today']) {
+    await tab(page, name).click()
+    await screens[name].waitFor()
+    cut.push(...await nav(page).evaluate((bar, on) => {
+      const { left, right } = bar.getBoundingClientRect(), dock = document.querySelector('.dock')?.getBoundingClientRect().left ?? innerWidth
+      return [...bar.querySelectorAll('button')].flatMap(button => {
+        const word = button.lastElementChild, text = document.createRange(), box = button.getBoundingClientRect()
+        text.selectNodeContents(word)
+        const { paddingLeft, paddingRight } = getComputedStyle(word), room = word.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight)
+        // A hair too wide is enough for "Progre…"; browsers lay out in 64ths of a pixel.
+        const whole = text.getBoundingClientRect().width <= room + 1 / 64
+        return whole && box.width >= 44 && box.left >= left && box.right <= right && right <= dock ? [] : [`${word.textContent} on ${on}`]
+      })
+    }, name))
+  }
+  await page.setViewportSize(size)
+  ok('every tab’s word shows whole on a small phone, beside a main button too', cut.length === 0, cut.join(', '))
 
   // ---- The phone's Back closes an open sheet and nothing else
   const sheet = page.locator('dialog.sheet[open]')

@@ -79,7 +79,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 /* The dock: the four tabs in one floating round bar. A screen's one action sits beside it (kit.css). */
 .tabbar {
   position: fixed; left: var(--float-gap); right: var(--float-gap); bottom: calc(var(--float-bottom) + env(safe-area-inset-bottom)); z-index: 20;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--s1); background: var(--float); border-radius: var(--r-pill);
+  display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); padding: var(--s1); background: var(--float); border-radius: var(--r-pill);
 }
 .shell:has(.dock) > .tabbar { right: calc(var(--float-gap) + var(--dock-w) + var(--s2)); }
 /* What scrolls under the dock fades into the room, so nothing reads through the gaps */
