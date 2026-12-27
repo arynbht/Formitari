@@ -3,8 +3,8 @@
 import { dayOf } from '../screens/stretch.mjs'
 
 export const complete = true
-/** The kinds of gear are one row of choices, and so are the kinds of session. */
-export const same = [/^button "(My gear|Dumbbells only|Hotel|Bodyweight)"/, /^button "(Lift|Stretch|Circuit)"/]
+/** The kinds of gear are one row of choices, and so are the kinds of session. The put-away bar is one button under any station's name. */
+export const same = [/^button "(My gear|Dumbbells only|Hotel|Bodyweight)"/, /^button "(Lift|Stretch|Circuit)"/, /^button "Back to the circuit: /]
 
 export default async function circuit({ regular, ok, axe }) {
   const page = await regular('today', dayOf('circuit'))
@@ -89,6 +89,14 @@ export default async function circuit({ regular, ok, axe }) {
   await phase('Work')
   ok('resume carries on from where it paused', await seconds() < stopped && await seconds() >= stopped - 5, `${stopped} then ${await seconds()}`)
 
+  const leaving = await seconds()
+  await press('Put the circuit away')
+  await button(/^Back to the circuit:/).waitFor()
+  await page.clock.fastForward(5000)
+  await press(/^Back to the circuit:/)
+  const gone = leaving - await seconds()
+  ok('put away, the countdown is right on coming back', gone >= 5 && gone <= 8, `${leaving} then ${await seconds()}`)
+
   await press('Skip station')
   await phase('Rest')
   ok('skipping a station rests and shows the next one, without counting it', await current() === list[1] && await worked() === 0, await current())
@@ -126,6 +134,8 @@ export default async function circuit({ regular, ok, axe }) {
 
   // ---- Save
   await press('Discard circuit')
+  const asked = await sheet.innerText()
+  ok('discarding asks first and says what will be lost', new RegExp(`${all} stations worked, about \\d+ min\\. It won’t go into History`).test(asked), asked)
   await press('Keep it')
   ok('keeping it leaves the circuit unsaved and on screen', await button('Save circuit').isVisible() && await button('Discard circuit').isVisible())
   await press('Save circuit')

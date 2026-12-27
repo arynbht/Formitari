@@ -24,7 +24,8 @@
 .td-body-at { position: absolute; }
 .td-sides { display: flex; justify-content: space-around; color: var(--text-2); font-size: var(--t-xs); line-height: 20px; }
 .td-badge { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); background: var(--deep); box-shadow: 0 0 0 1.5px var(--line); color: var(--text); font-size: 0.75rem; font-weight: var(--w-strong); pointer-events: none; }
-.td-leader { position: absolute; height: 1px; background: var(--line); }
+/* A smaller number, where full-size ones don't all fit on their muscles; its digits don't grow with the text. */
+.td-tight { font-size: 11.5px; }
 .td-lifts { list-style: none; margin: 0; padding: 0; }
 .td-map .td-lifts { min-height: var(--chart); padding-top: var(--chart); }
 
@@ -52,7 +53,13 @@
 .td-right .td-row { text-align: right; }
 .td-right .td-row-meta { justify-content: flex-end; }
 
-/* Numbered under a smaller body */
+/* Numbered under the body, in two columns; one when text is large */
+.td-numbered .td-lifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: var(--s3); margin-top: var(--s2); }
+.td-one .td-lifts { grid-template-columns: minmax(0, 1fr); }
+.td-warm-item { grid-column: 1 / -1; }
+.td-item .ex-row.td-row { align-items: flex-start; gap: var(--s2); min-height: 48px; }
+.td-item .td-name { font-size: 0.9375rem; }
+.td-item .td-row-meta { column-gap: 4px; font-size: 0.8125rem; }
 .td-item .td-sets { font-size: var(--t-md); }
 .td-number { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 0.75rem; font-weight: var(--w-strong); }
 
