@@ -1,24 +1,70 @@
-/* Onboarding and the shared profile fields. */
+/* Setup: one question large at the top, the answers down by the thumb, one button.
+   The ob-page, ob-hero, ob-mark, ob-title and ob-dock rules at the end dress Welcome.tsx. */
+.onboard.ob-setup { min-height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: var(--s5); padding-top: calc(var(--s3) + env(safe-area-inset-top)); padding-bottom: 0; }
+
+/* How far along: Back on the left, a round mark per question, the count on the right */
+.ob-top { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 48px; }
+.ob-back { grid-column: 1; width: 48px; height: 48px; margin-left: calc(-1 * var(--s3)); background: transparent; }
+.ob-marks { grid-column: 2; display: flex; justify-content: center; gap: var(--s2); }
+.ob-marks i { width: 10px; height: 10px; border-radius: var(--r-pill); background: var(--float-press); transition: background-color var(--dur-ui) ease; }
+.ob-marks i[data-at='past'] { background: var(--text-2); }
+.ob-marks i[data-at='now'] { width: 28px; background: var(--text); }
+.ob-of { grid-column: 3; color: var(--text-2); font-size: var(--t-sm); }
+
+.ob-ask { display: grid; gap: var(--s3); }
+.ob-ask h1:focus { outline: none; }
+.ob-hello { margin-bottom: calc(-1 * var(--s1)); color: var(--text-2); font-size: var(--t-md); font-weight: var(--w-strong); letter-spacing: -0.015em; }
+.ob-ask p { color: var(--text-2); max-width: 34ch; }
+
+.ob-answer { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: var(--s4); }
+.ob-answer[data-from='top'] { align-content: start; }
+
+/* A setting said as a sentence, with the underlined part to tap */
+.ob-say { justify-self: start; min-height: 48px; padding: 0; border: 0; border-radius: var(--r-big); background: none; color: var(--text-2); text-align: left; cursor: pointer; }
+.ob-say u { color: var(--text); font-weight: var(--w-strong); text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ob-say:active { transform: scale(var(--press)); }
+.ob-more { display: grid; justify-items: center; gap: var(--s1); }
+.ob-more span { color: var(--text-2); font-size: var(--t-sm); text-align: center; }
+.ob-sheet { padding: 0 var(--s5); }
+
+/* The one button */
+.ob-foot { position: sticky; bottom: var(--kb, 0px); z-index: 2; display: grid; padding: var(--s3) 0 calc(var(--float-bottom) + env(safe-area-inset-bottom)); background: var(--deep); }
+.ob-foot .btn { min-height: 64px; }
+
+/* Tight spots on the body: a round 44px target over each place, none touching another */
+.ob-body { justify-self: center; width: 190px; max-width: 100%; }
+.ob-body-map { position: relative; }
+.ob-spot { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; cursor: pointer; }
+.ob-spot::before { content: ''; width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--text); box-shadow: 0 0 0 3px var(--deep); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease; }
+.ob-spot[aria-pressed='true']::before { background: var(--worked); transform: scale(1.9); }
+.ob-spot:active::before { transform: scale(1.5); }
+.ob-spot:disabled { cursor: not-allowed; }
+.ob-spot:disabled::before { width: 8px; height: 8px; background: var(--deep); box-shadow: 0 0 0 2px var(--line); }
+.ob-sides { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s2); color: var(--text-2); font-size: var(--t-xs); text-align: center; }
+
+/* The last press draws a check in 400ms */
+.ob-check { display: none; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ob-check[data-on='true'] { display: block; animation: ob-draw 400ms var(--ease-out) forwards; }
+@keyframes ob-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-check[data-on='true'] { animation-duration: 0s; stroke-dashoffset: 0; }
+  .ob-marks i, .ob-spot::before { transition: none; }
+  .ob-say:active { transform: none; }
+}
+
+/* ---------- Welcome.tsx ---------- */
 .onboard.ob-page { padding-bottom: 0; align-content: start; min-height: 100dvh; grid-template-rows: auto auto 1fr auto; }
 .onboard.ob-page.ob-first { grid-template-rows: auto 1fr auto; padding-top: 0; }
 .ob-mark { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 720; font-size: var(--t-md); letter-spacing: -0.02em; }
 .ob-mark::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
-.ob-count { font-variant-numeric: tabular-nums; color: var(--muted); }
 .ob-title > p { color: var(--muted); }
 
-/* First step: a full-bleed photograph behind the mark, progress and title */
 .ob-hero { position: relative; isolation: isolate; display: grid; gap: var(--s5); margin: 0 calc(-1 * var(--s-screen)); padding: calc(var(--s5) + env(safe-area-inset-top)) var(--s-screen) var(--s5); min-height: 340px; align-content: space-between; color: #FFFFFF; overflow: hidden; }
 .ob-hero-img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
 .ob-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(8 9 11 / 0.55) 0%, rgb(8 9 11 / 0.15) 35%, rgb(8 9 11 / 0.75) 75%, var(--bg) 100%); }
 .ob-hero h1 { color: #FFFFFF; font-size: 2.375rem; }
 .ob-hero .ob-title > p { color: rgb(255 255 255 / 0.85); }
-.ob-hero .ob-count { color: rgb(255 255 255 / 0.85); }
-.ob-hero .ob-steps i { background: rgb(255 255 255 / 0.25); }
-
-/* Segmented progress */
-.ob-steps { display: flex; gap: 6px; }
-.ob-steps i { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--raised); transition: background-color var(--dur-ui) ease; }
-.ob-steps i[data-on='true'] { background: var(--accent); }
 
 /* Sticky dock: above the keyboard and the safe area */
 .ob-dock {
@@ -27,38 +73,3 @@
   background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
 .ob-dock .btn { min-height: 56px; border-radius: var(--r-ctl); }
-
-/* Choice tiles */
-.choice.ob-tile { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 64px; width: 100%; padding: var(--s3) var(--s4); color: var(--ink); font: inherit; }
-.ob-tile-icon { color: var(--muted); }
-.ob-tile .ob-tile-text { display: grid; gap: 2px; text-align: left; font-size: inherit; color: var(--ink); }
-.ob-tile .ob-tile-text b { font-weight: 640; }
-.ob-tile .ob-tile-text > span { font-size: var(--t-sm); color: var(--muted); }
-.ob-tile-check { opacity: 0; color: var(--accent); }
-.choice.ob-tile:not(:has(.ob-tile-icon)) { grid-template-columns: minmax(0, 1fr) auto; }
-.choice.ob-tile[aria-pressed='true'] .ob-tile-icon { color: var(--accent); }
-.choice.ob-tile[aria-pressed='true'] .ob-tile-check { opacity: 1; }
-
-/* Shared fields (Onboarding and Settings) */
-.ob-seg .seg { max-width: 100%; flex-wrap: wrap; overflow: visible; border-radius: var(--r-card); }
-.ob-seg .seg button { min-height: 44px; min-width: 48px; }
-.ob-chips .chip, .ob-chips .btn.sm { min-height: 44px; }
-input.ob-input[type='text'] { font-size: max(1rem, 16px); }
-
-/* The one delight moment: the final check draws in 400ms */
-.ob-check { display: none; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ob-check[data-on='true'] { display: block; animation: ob-draw 400ms var(--ease-out) forwards; }
-@keyframes ob-draw { to { stroke-dashoffset: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .ob-check, .ob-check[data-on='true'] { animation-duration: 0s; }
-  .ob-check[data-on='true'] { stroke-dashoffset: 0; }
-  .ob-steps i, .ob-tile { transition: none; }
-}
-
-/* Weekday chips: the week on one row where seven 44px chips fit, else two even rows; a day that can't be picked stays visible, dimmed */
-.ob-days-field { container-type: inline-size; }
-.ob-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); }
-@container (min-width: 332px) { .ob-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
-.ob-days .chip { padding: 0; min-width: 0; }
-.ob-days .chip:disabled { opacity: 0.4; cursor: not-allowed; }
