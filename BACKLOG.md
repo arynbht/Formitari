@@ -75,3 +75,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 "Too much" feedback followed by a comeback or deload week takes two steps down, though the old comment said never more than one. Behaviour kept and recorded in a test; the comment is gone. · seen on T-0111
 - 2026-12-27 bestSetE1RM in src/lib/progression.ts takes an exercise it never uses (void ex). · seen on T-0111
 - 2026-12-27 The rest countdown can show one second more than the rest (2:01 for 120 s) until the screen's once-a-second clock ticks. It did before this card too. · seen on T-0114
+- 2026-12-27 `days/2026-12-26.md` also asks `docs/engine-changes.md` to say why a workout changed. This card does not ask for it, and the test writes the whole page, so a reason typed in by hand would be overwritten. The engine cards (T-0116 to T-0119) have the page in scope but not `src/lib/ten-people.ts`. · seen on T-0115
