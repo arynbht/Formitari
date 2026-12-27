@@ -19,11 +19,15 @@ export interface Prescription { planned: PlannedSet[]; basis: Basis; why: string
 const EXP_MULT = { Beginner: 0.6, Intermediate: 1, Advanced: 1.3 } as const
 const weightForReps = (e1rm: number, reps: number) => e1rm / (1 + reps / 30)
 
+/** The load a first session would aim for, before it is snapped to what the kit has. */
+export function targetLoad(ex: Exercise, p: Profile, reps: number): number {
+  const at8 = ex.bw * p.bodyweightKg * EXP_MULT[p.experience]
+  return at8 * ((1 + 8 / 30) / (1 + reps / 30)) * 0.85 // start light; progression catches up fast
+}
+
 export function startingEstimate(ex: Exercise, p: Profile, reps: number): number {
   if (ex.equipment === 'Bodyweight' || ex.bw === 0) return 0
-  const at8 = ex.bw * p.bodyweightKg * EXP_MULT[p.experience]
-  const scaled = at8 * ((1 + 8 / 30) / (1 + reps / 30)) * 0.85 // start light; progression catches up fast
-  return roundLoad(scaled, ex, p)
+  return roundLoad(targetLoad(ex, p, reps), ex, p)
 }
 
 const fmt = (kg: number, p: Profile) => (kg > 0 ? `${displayWeight(kg, p.unit)} ${p.unit}` : 'bodyweight')
@@ -60,11 +64,20 @@ export function prescribe(ex: Exercise, sets: number, rp: RoleParams, ctx: Presc
     next = tooMuch(lift, s, next) ?? next
     next = comeback(lift, s, next) ?? plannedDeload(lift, next) ?? next
   }
-  const { weight, reps, basis, why } = next
+  const { reps, basis } = next
+  const { weight, why } = ownedLoad(next, ex, ctx.profile)
   return {
     planned: Array.from({ length: sets }, () => ({ weight: atLeastMin(weight, ex, ctx.profile), reps: Math.max(1, Math.min(max, Math.max(min, reps))) })),
     basis, why,
   }
+}
+
+/** History can hold loads from other gear; a listed set of dumbbells is all there is to pick up. */
+function ownedLoad({ weight, why }: Next, ex: Exercise, p: Profile): { weight: number; why: string } {
+  if (ex.equipment !== 'Dumbbell' || weight <= 0 || !p.dumbbells.length) return { weight, why }
+  const owned = roundLoad(weight, ex, p)
+  if (Math.abs(owned - weight) < 0.01) return { weight: owned, why }
+  return { weight: owned, why: `${why} You don't have ${fmt(weight, p)} dumbbells, so use ${fmt(owned, p)}.` }
 }
 
 function summarise({ record, we }: Last): Summary {
