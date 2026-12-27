@@ -117,7 +117,7 @@ export function Week({ state, profile, week, today }: { state: AppState; profile
       <div className="plan-told">
         {lifts.length > 0 && <p className="plan-works">Works {worked.works.join(', ')}{worked.helps.length > 0 && `. Helps ${worked.helps.join(', ')}`}</p>}
         <p className="plan-selected">{DOW[cell.dow]}: {dayLabel(cell, cell.date === next)}</p>
-        {week.some(c => c.stretch) && <p className="plan-key"><PersonStanding size={14} aria-hidden="true" /> Stretch day. Pick them in Settings, under Schedule.</p>}
+        {cell.stretch && !cell.name && <p className="plan-key"><PersonStanding size={14} aria-hidden="true" /> Stretch day. Pick them in Settings, under Schedule.</p>}
       </div>
     </section>
   )
