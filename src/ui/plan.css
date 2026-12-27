@@ -1,8 +1,8 @@
 /* Plan, as design/look.html draws the week: two words for a title, seven bodies, the picked day beside the week's sets. */
 .plan, .plan-view, .plan-week-view, .plan-library { display: grid; grid-template-columns: minmax(0, 1fr); }
 .plan { gap: 6px; margin-top: calc(-1 * var(--s4)); }
-/* The gear sits level with the two words, as drawn */
-.gear:has(~ * .plan) { top: calc(env(safe-area-inset-top) + 10px); right: var(--s2); }
+/* The gear sits level with the two words and is as large as drawn. The selector has to beat shell.css. */
+.shell .main-page > .gear:has(~ .plan) { top: calc(env(safe-area-inset-top) + var(--s2) + var(--badge)); right: var(--s2); width: 48px; height: 48px; }
 .plan-view { gap: var(--s5); }
 .plan [hidden] { display: none; }
 .plan-gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

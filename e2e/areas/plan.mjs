@@ -78,7 +78,20 @@ export default async function plan({ regular, ok, axe, errors }) {
   ok('the split, the weekdays and the days a week come after the exercises', top.lead > top.lifts, JSON.stringify(top))
   ok('the muscles in words come after the exercises', top.told > top.lifts, JSON.stringify(top))
   ok('the days a week are worded as before', /^\d days a week · next up .+/.test(await early.locator('.plan-sub').innerText()))
-  is('under each body are two lines', (await day.allInnerTexts()).map(t => t.split('\n').filter(Boolean).length), Array(7).fill(2))
+  /** How far the gear's centre is from each heading's, and how far it reaches into the week. */
+  const gear = () => early.evaluate(() => {
+    const box = e => e.getBoundingClientRect()
+    const middle = e => box(e).top + box(e).height / 2
+    const cog = document.querySelector('.gear'), week = box(document.querySelector('.plan-week')).top
+    return { off: [...document.querySelectorAll('.plan-words .seg button')].map(b => Math.round(middle(cog) - middle(b))), into: Math.max(0, Math.round(box(cog).bottom - week)) }
+  })
+  is('the gear is level with the two headings, clear of the week', await gear(), { off: [0, 0], into: 0 })
+  await early.context().setOffline(true)
+  await early.locator('.offline-badge').waitFor()
+  is('and stays level under the offline pill', await gear(), { off: [0, 0], into: 0 })
+  await early.context().setOffline(false)
+  await early.locator('.offline-badge').waitFor({ state: 'detached' })
+  is('under each body are two lines',(await day.allInnerTexts()).map(t => t.split('\n').filter(Boolean).length), Array(7).fill(2))
   const inView = await early.evaluate(() => {
     const floor = document.querySelector('.tabbar').getBoundingClientRect().top
     const seen = e => e.getBoundingClientRect().bottom <= floor
