@@ -5,7 +5,7 @@ import { actions } from '../lib/store'
 import { ACTIVITY, checkIn, currentWeight, MAX_WEEKLY_PCT, MIN_WEEKLY_PCT, planNumbers } from '../lib/weightloss'
 import { displayWeight, fmtWeight, toKg, todayISO } from '../lib/units'
 import { NumField, Notice, Seg } from './kit'
-import { Chart } from './Progress'
+import { Chart } from './Chart'
 import './body.css'
 
 const RATES = [{ value: 0.25, label: '0.25%' }, { value: 0.5, label: '0.5%' }, { value: 0.75, label: '0.75%' }, { value: 1, label: '1%' }]
