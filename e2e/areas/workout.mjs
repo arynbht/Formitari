@@ -128,8 +128,9 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const button = (scope, name) => scope.getByRole('button', { name, exact: true })
   const card = (page, name) => page.locator(`section.ss-card[aria-label="${name}"]`)
   const sheet = page => page.locator('dialog.sheet[open]')
-  // A card that was opened before a swap stays open.
-  const openSets = async card => { if (await button(card, 'Show sets').count()) await button(card, 'Show sets').click() }
+  // A row is the button that shows its sets; one opened before a swap stays open.
+  const toggle = card => card.locator('.ss-open')
+  const openSets = async card => { if (await toggle(card).getAttribute('aria-expanded') === 'false') await toggle(card).click() }
   const timer = page => page.getByRole('timer')
   const dismiss = page => button(page, 'Dismiss rest timer').click()
   const count = page => page.getByRole('progressbar').getAttribute('aria-valuenow').then(Number)
@@ -163,6 +164,8 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     return box.top >= 0 && box.bottom <= innerHeight
   }).then(() => true, () => false)
   ok('Finish goes to the wrap up', wrapUp)
+  await button(page, 'Back to sets').click()
+  ok('the wrap up can be left again', await page.locator('[data-active-set="true"] .set-go').count() === 1 && await page.locator('#wrap-up').count() === 0)
 
   // Steppers, typing and a changed weight carrying on
   const bench = card(page, 'Barbell Bench Press')
@@ -255,7 +258,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
 
   // An exercise opened ahead of its turn
   const chest = card(page, 'Machine Chest Press')
-  await button(chest, 'Show sets').click()
+  await openSets(chest)
   await chest.getByLabel('Set 2 weight').fill('95')
   await chest.getByLabel('Set 2 weight').press('Enter')
   await chest.getByLabel('Set 2 reps', { exact: true }).fill('9')
@@ -270,28 +273,28 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await button(chest, 'Why this weight and warm-up sets').click()
   ok('a later exercise says why too', (await chest.locator('.ss-hint').innerText()).includes('Same as last time.'))
   await chest.locator('.ss-hint').click()
-  await button(chest, 'Hide sets').click()
+  await toggle(chest).click()
   ok('it folds away again', await chest.getByLabel('Set 2 weight').isHidden())
 
   // Swap
   await button(bench, 'Swap Barbell Bench Press').click()
-  await sheet(page).locator('.ex-row').first().waitFor()
+  await sheet(page).locator('.ss-swaps .k-row').first().waitFor()
   await axe(page, 'swap sheet')
   await button(sheet(page), 'Close').click()
   ok('the swap sheet closes without changing anything', await bench.count() === 1)
-  await button(card(page, 'Plank'), 'Show sets').click()
+  await openSets(card(page, 'Plank'))
   const held = card(page, 'Plank').getByLabel('Set 1 seconds')
   await held.fill('50')
   await held.press('Enter')
   ok('a hold is logged in seconds', (await current(page)).exercises[6].performed[0].reps === 50)
   await button(card(page, 'Plank'), 'Swap Plank').click()
-  const pick = sheet(page).locator('button.ex-row').first()
-  const picked = await pick.locator('.ex-name').innerText()
+  const pick = sheet(page).locator('.ss-swaps .k-row').first()
+  const picked = await pick.locator('.k-row-name').innerText()
   await pick.click()
   ok('a swap puts the picked exercise in', await card(page, picked).count() === 1 && await card(page, 'Plank').count() === 0, picked)
 
   // Machine taken
-  await button(chest, 'Show sets').click()
+  await openSets(chest)
   await button(chest, 'Machine taken: Machine Chest Press').click()
   ok('machine taken swaps in a free weight', await chest.count() === 0 && (await current(page)).exercises[1].swappedFrom === 'machine-chest-press')
   const instead = (await current(page)).exercises[1].name
@@ -299,10 +302,10 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await button(page, 'Not now').click()
   ok('the rest of the machines are left alone on "Not now"', await page.locator('.ss-busy').count() === 0)
   const pulldown = card(page, 'Lat Pulldown')
-  await button(pulldown, 'Show sets').click()
+  await openSets(pulldown)
   await button(pulldown, 'Swap Lat Pulldown').click()
-  const option = sheet(page).locator('.ss-taken-row').first()
-  const optionName = await option.locator('.ex-name').innerText()
+  const option = sheet(page).locator('.ss-taken .k-row').first()
+  const optionName = await option.locator('.k-row-name').innerText()
   await option.click()
   ok('the sheet offers a free weight for a taken machine', (await current(page)).exercises[2].name === optionName, optionName)
   await openSets(card(page, optionName))
@@ -317,7 +320,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
 
   // Skip and restore
   const curl = card(page, 'Dumbbell Curl')
-  await button(curl, 'Show sets').click()
+  await openSets(curl)
   await button(curl, 'Skip Dumbbell Curl').click()
   ok('an exercise can be skipped', (await current(page)).exercises[4].skipped === true && (await curl.innerText()).includes('Skipped'))
   await button(curl, 'Restore Dumbbell Curl').click()
@@ -327,10 +330,13 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const inHand = page.locator('[data-active-set="true"] .set-go')
   for (let guard = 0; await inHand.count() && guard < 40; guard++) await completeInHand(page)
   ok('every set can be completed', await count(page) === Number(await page.getByRole('progressbar').getAttribute('aria-valuemax')))
-  await button(page, 'Wrap up').click()
   const after = page.locator('section[aria-label="Finisher and cool-down"]')
   for (const box of await after.getByRole('checkbox').all()) await box.check()
   ok('the finisher and cool-down can be ticked off', (await current(page)).extras.every(x => x.done))
+  await button(page, 'Wrap up').click()
+  const did = await page.getByRole('list', { name: 'What you did' }).innerText()
+  ok('finishing shows what was done', did.includes('Barbell Bench Press') && did.includes('155 × 8'), did)
+  ok('finishing shows a record', /New record: \d/.test(did), did)
   const felt = page.getByRole('group', { name: 'How did it feel' })
   for (const feeling of ['Too much', 'About right', 'Too little']) {
     await button(felt, feeling).click()
@@ -351,6 +357,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     const lines = logged.exercises.map(e => [e.name, e.performed.filter(s => s.done)]).filter(([, sets]) => sets.length)
       .map(([name, sets]) => `${name} · ${sets.map(s => `${s.weight > 0 ? `${Math.round(s.weight / 0.45359237 * 10) / 10}×` : ''}${s.reps}`).join(', ')}`)
     const inHistory = async () => {
+      await reader.getByRole('button', { name: 'History', exact: true }).click()
       await reader.locator('section[aria-label="History"] .prog-row').filter({ hasText: 'Check day' }).click()
       const shown = await reader.locator('section[aria-label="History"] .ex-detail > span').allInnerTexts()
       return [shown.join(' | ') === lines.join(' | ') && shown[0].includes('155×8'), shown.join(' | ')]
@@ -494,15 +501,32 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const pair = await begin()
   for (const name of ['Barbell Bench Press', 'Machine Chest Press', 'Lat Pulldown']) {
     const skip = button(card(pair, name), `Skip ${name}`)
-    if (!await skip.isVisible()) await button(card(pair, name), 'Show sets').click()
+    if (!await skip.isVisible()) await openSets(card(pair, name))
     await skip.click()
   }
   const turn = () => pair.locator('section.ss-card:has([data-active-set="true"])').getAttribute('aria-label')
   const order = [await turn()]
+  const turns = () => pair.getByRole('list', { name: 'Superset' }).locator('li').evaluateAll(all => all.map(li => `${li.querySelector('.ss-turn-name').textContent}${li.getAttribute('aria-current') ? ' (now)' : ''}`).join(', '))
+  const first = await turns()
+  ok('a superset shows both exercises and whose turn it is', first === 'Leg Extension (now), Dumbbell Curl', first)
+  for (const [width, height] of [[390, 664], [360, 640], [430, 739]]) {
+    await pair.setViewportSize({ width, height })
+    await pair.waitForTimeout(300)
+    const under = await pair.locator('[data-active-set="true"]').evaluate(el => {
+      const top = document.querySelector('.ss-dock').getBoundingClientRect().top
+      return [...el.querySelectorAll('h3, input, button')].filter(e => !e.closest('.ss-dock') && e.getBoundingClientRect().bottom > top + 0.5).map(e => e.textContent || e.getAttribute('aria-label'))
+    })
+    ok(`a superset's turns cover nothing @${width}x${height}`, !under.length, under.join('; '))
+  }
+  await pair.setViewportSize({ width: 390, height: 664 })
   await pair.locator('[data-active-set="true"] .set-go').click()
   const short = await left(pair)
   await dismiss(pair)
   order.push(await turn())
+  const passed = await turns()
+  ok('the turn passes to the partner', passed === 'Leg Extension, Dumbbell Curl (now)', passed)
+  // The partner waits below as a row, which opens and closes.
+  for (let n = 0; n < 2; n++) await toggle(card(pair, 'Leg Extension')).click()
   await completeInHand(pair)
   order.push(await turn())
   await completeInHand(pair)
@@ -517,8 +541,11 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const unwanted = await begin()
   const history = (await saved(unwanted)).history.length
   await completeInHand(unwanted)
+  await button(unwanted, 'Finish').click()
   await button(unwanted, 'Cancel workout').click()
-  await button(unwanted, 'Keep going').click()
+  const lost = await sheet(unwanted).innerText()
+  ok('discarding says what will be lost', lost.includes('1 set') && lost.includes('Barbell Bench Press'), lost)
+  await button(sheet(unwanted), 'Keep going').click()
   ok('cancelling can be called off', await count(unwanted) === 1)
   await button(unwanted, 'Cancel workout').click()
   await hideWhatFollows(unwanted)
@@ -528,6 +555,9 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   // Nothing done: there is nothing to save
   const empty = await begin()
   await hideWhatFollows(empty)
+  await button(empty, 'Finish').click()
   await button(empty, 'Discard workout').click()
+  ok('discarding asks first', !!await current(empty) && (await sheet(empty).innerText()).includes('lost'))
+  await button(sheet(empty), 'Yes, throw it away').click()
   ok('a workout with no sets done is discarded', !await current(empty) && (await saved(empty)).history.length === history)
 }

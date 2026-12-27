@@ -21,7 +21,9 @@ const isRecord = (v: unknown) =>
 const isCustomExercise = (v: unknown) => isObject(v) && isText(v.exerciseId) && isNumber(v.sets) && isNumber(v.reps)
 const isCustomDay = (v: unknown) =>
   isObject(v) && (v.kind === 'rest' || v.kind === 'stretch' || (v.kind === 'workout' && isText(v.name) && listOf(v.exercises, isCustomExercise)))
-const isCustomWeek = (v: unknown) => isObject(v) && listOf(v.days, isCustomDay) && (v.days as unknown[]).length === 7 && isNumber(v.editedAt)
+const isSavedDay = (v: unknown) => isObject(v) && isText(v.id) && isText(v.name) && listOf(v.exercises, isCustomExercise)
+const isCustomWeek = (v: unknown) =>
+  isObject(v) && listOf(v.days, isCustomDay) && (v.days as unknown[]).length === 7 && isNumber(v.editedAt) && maybe(v.saved, x => listOf(x, isSavedDay))
 
 const isProfile = (v: unknown) =>
   isObject(v) && isNumber(v.daysPerWeek) && isNumber(v.sessionMinutes) && maybe(v.bodyweightKg, isNumber) &&

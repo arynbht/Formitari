@@ -1,0 +1,5 @@
+/* Saved days, in the day sheet: list rows, each with its pencil beside it */
+.cw-saved ul { margin: 0; padding: 0; list-style: none; }
+.cw-saved li { display: flex; align-items: center; gap: var(--s2); }
+.cw-saved .k-row { flex: 1; min-width: 0; }
+.cw-saved .icon-btn { flex: none; background: none; color: var(--text-2); }
