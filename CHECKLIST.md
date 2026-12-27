@@ -121,7 +121,7 @@ rather than deleting it, so a re-run doesn't add it back.
 - [x] a dead-code check runs · stage: building · check: knip in `npm run lint`, which ci.yml runs
 - [ ] `/done` runs the comment report · stage: building · check: `git ls-files .claude` (no `done` skill is tracked)
 - [ ] unchecked: `quality.required-checks.named` Merges require passing status checks · stage: building · check: a person should look at the repo's rulesets on GitHub
-- [x] `npm run e2e` passes · stage: building · check: `npm run e2e`: 2049 passed, 0 failed (an earlier full run the same day exited 1; the failing check was not captured) · new
+- [ ] `npm run e2e` passes · stage: building · check: `npm run e2e` (not reliable: `shell: Back from Settings returns to the same place` and `shell: no errors in the browser` fail in some full runs, and `shell` passed when run alone) · new
 
 ## security
 
