@@ -23,9 +23,12 @@ describe('names, needs and tags', () => {
   })
 })
 
-/** A1 and A3 aside: the incline and knee push-up order waits on the question in cards/T-0118.md. */
 describe('bodyweight ladders go from easier to harder', () => {
   const ladders = [...new Map(EXERCISES.map(e => ladderOf(e)).filter(l => l.length).map(l => [l[0].id, l])).values()]
+
+  it('puts the incline push-up before the knee push-up', () => {
+    expect(ladderOf(BY_ID['push-up']).map(e => e.id).slice(0, 3)).toEqual(['wall-push-up', 'incline-push-up', 'knee-push-up'])
+  })
 
   it('gives every rung its own step', () => {
     expect(ladders.length).toBeGreaterThan(10)
