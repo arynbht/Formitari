@@ -209,7 +209,7 @@ describe('bodyweight catalog rows (T-0043)', () => {
 
   /** Each ladder: name, family, pattern, and its steps from easiest to hardest. */
   const LADDERS: [string, string, Pattern, string[]][] = [
-    ['push-up', 'pushup', 'horizontal_push', ['wall-push-up', 'knee-push-up', 'incline-push-up', 'push-up', 'decline-push-up', 'archer-push-up', 'pseudo-planche-push-up']],
+    ['push-up', 'pushup', 'horizontal_push', ['wall-push-up', 'incline-push-up', 'knee-push-up', 'push-up', 'decline-push-up', 'archer-push-up', 'pseudo-planche-push-up']],
     ['pike/handstand', 'pike', 'vertical_push', ['pike-push-up', 'elevated-pike-push-up', 'wall-handstand-push-up-negative', 'wall-handstand-push-up']],
     ['pull-up', 'pullup', 'vertical_pull', ['scapular-pull-up', 'chin-up-negative', 'pull-up-negative', 'pull-up']],
     ['single-leg squat', 'sl-squat', 'lunge', ['skater-squat', 'box-pistol-squat', 'shrimp-squat', 'pistol-squat']],
