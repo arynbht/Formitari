@@ -14,6 +14,7 @@ import { closeOnBack } from '../backclose'
 import { BodyFigure } from '../BodyFigure'
 import { muscleLoad } from '../MuscleMap'
 import { PlateStack, platesText } from '../plate'
+import { litLoad } from './litLoad'
 
 // Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
 const BASIS_LABEL: Partial<Record<Basis, string>> = {
@@ -22,11 +23,18 @@ const BASIS_LABEL: Partial<Record<Basis, string>> = {
 /** More lifts than this never sit around the body. */
 const MOST_CALLS = 6
 /** Room kept under the chart for the dock. */
-const UNDER = 88
+const UNDER = 84
 /** Two rows of a numbered list, the body's side names, and the space between. */
 const TWO_ROWS = 136
-const BADGE = 13
-const GAP = 8
+/** The radius of a number on the body. */
+const BADGE = 10
+/** Where the drawing puts the numbers on the big legs, as points of their 200 by 442 box: out towards the edge of the
+    muscle, a second lift for the same one further down. */
+const DRAWN: Partial<Record<Muscle, [number, number][]>> = {
+  Quads: [[33, 118], [40, 206]], Glutes: [[176, 84]], Hamstrings: [[170, 168]], Calves: [[164, 284]],
+}
+/** Between two labels on a side: the next one's number stands this far above its own line. */
+const GAP = BADGE
 
 type Lift = { e: WorkoutExercise; muscle: Muscle; loadText: string; basis?: string }
 type Box = { width: number; height: number; large: boolean; screen: number; room: number }
@@ -45,19 +53,16 @@ function place(calls: { left: boolean; at: number; tall: number }[], height: num
   return out.some((y, i) => Math.abs(y - calls[i].at) > stray) ? null : out
 }
 
-/** The body over a numbered list, `tall` high with full-size numbers. Numbers that don't all fit get smaller, and only
-    then is the body higher, up to `most`. */
+/** The body over a numbered list, `tall` high. Only when the numbers don't all fit on their muscles is it higher, up
+    to `most`. */
 function underList(muscles: Muscle[], crop: Crop, room: number, tall: number, most: number) {
   const [, , across, down] = FRAMES[crop].box
-  const sized = (height: number, badge: number) => {
+  const sized = (height: number) => {
     const width = Math.min(height * across / down, room)
-    return { width, badge, at: pins(muscles, crop, width, badge + 2) }
+    return { width, at: pins(muscles, crop, width, 2 * BADGE + 2) }
   }
-  for (const [height, badge] of [[tall, 2 * BADGE], [tall, 22], [most, 22]]) {
-    const fitted = sized(height, badge)
-    if (fitted.at) return fitted
-  }
-  return sized(most, 20)
+  const fitted = sized(tall)
+  return fitted.at ? fitted : sized(most)
 }
 
 /** `underList` for the day's muscles, joined in the lifts' order, worked out again only when something it reads
@@ -157,13 +162,18 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const crop = cropFor(lifts.map(l => l.muscle))
   const [, , boxWidth, boxHeight] = FRAMES[crop].box
   const ratio = boxWidth / boxHeight
-  const spots = lifts.map(l => spot(l.muscle, crop))
+  const lit = litLoad(gen.exercises.map(e => BY_ID[e.exerciseId]))
+  const spots = lifts.map((l, i) => {
+    const own = spot(l.muscle, crop)
+    const drawn = crop === 'legs' ? DRAWN[l.muscle]?.[lifts.slice(0, i).filter(o => o.muscle === l.muscle).length] : undefined
+    return own && drawn ? { view: own.view, x: drawn[0] / boxWidth, y: drawn[1] / boxHeight } : own
+  })
 
   const width = box?.width ?? 350
   const height = box?.height ?? 420
-  const column = width < 340 ? 92 : 104
+  const column = width < 340 ? 92 : 106
   // How far the silhouette stands in from the figure's box, which the labels may use.
-  const inset = crop === 'legs' ? 0.08 : 0.04
+  const inset = crop === 'legs' ? 0.15 : 0.04
   const key = [width, height, crop, ...lifts.map(l => `${l.e.name}|${l.loadText}|${l.basis}|${l.e.pair}`)].join()
   const crowded = !!box?.large || lifts.length > MOST_CALLS || spots.some(s => !s)
   const map = !crowded && !(fit?.key === key && fit.at === null)
@@ -174,10 +184,10 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const screen = box?.screen ?? 664
   const tall = Math.max(screen * 0.4, Math.min(screen * 0.47, (box?.room ?? 420) - TWO_ROWS))
   const numbered = useUnderList(map ? '' : lifts.map(l => l.muscle).join(), crop, width, tall, screen * 0.55)
-  const figureWidth = numbered?.width ?? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
+  const figureWidth = numbered?.width ?? Math.min((height - 28) * ratio, (width - 2 * column) / (1 - 2 * inset))
   const figureHeight = figureWidth / ratio
   const figureLeft = (width - figureWidth) / 2
-  const figureTop = map ? Math.max(0, height - 20 - figureHeight) / 3 : 0
+  const figureTop = map ? Math.max(0, height - 28 - figureHeight) / 3 : 0
 
   useLayoutEffect(() => {
     if (!box || !map || fit?.key === key) return
@@ -202,10 +212,10 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
       <section ref={ref} className={`td-chart ${map ? 'td-map' : box?.large ? 'td-numbered td-one' : 'td-numbered'}`} aria-label="Today's exercises" style={{ '--chart': `${height}px`, '--column': `${column}px` } as CSSProperties}>
         <div className="td-figure" style={{ height: map ? height : figureHeight + 20 }}>
           <div className="td-body-at" style={{ left: figureLeft, top: figureTop, width: figureWidth }}>
-            <BodyFigure load={quiet ? {} : load} crop={crop} />
+            <BodyFigure load={quiet ? {} : lit} crop={crop} />
             {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
           </div>
-          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className={(numbered?.badge ?? 2 * BADGE) < 2 * BADGE ? 'td-badge td-tight' : 'td-badge'} data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y, width: numbered?.badge, height: numbered?.badge }} aria-hidden="true">{i + 1}</span>)}
+          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
         </div>
         <ul ref={list} className="td-lifts">
           {lifts.map((l, i): ReactNode => {
