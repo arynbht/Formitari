@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Check, Dumbbell, Flame, Heart, Trophy, type LucideIcon } from 'lucide-react'
 import type { Equipment, Experience, Goal, Profile, Region, Support } from '../types'
 import { DEFAULT_WEEKDAYS } from '../lib/plan'
 import { DOW, MAX_STRETCH_DAYS, movedStretchDays, STRETCH_DAY_MINUTES, stretchDays, suggestStretchDays, trainingDays } from '../lib/schedule'
 import { displayWeight, fromKg, toKg, todayISO } from '../lib/units'
 import { Chip, NumField, Seg } from './kit'
-import './onboarding.css'
+import './fields.css'
 
 export const GOALS: { v: Goal; d: string }[] = [
   { v: 'Build Muscle', d: 'Heavier leads, 6–15 reps, moderate rest.' },
@@ -45,22 +44,14 @@ export function defaultProfile(): Profile {
 
 type P = { p: Profile; set: (patch: Partial<Profile>) => void }
 
-const TILE_ICON: Record<string, LucideIcon> = { 'Build Muscle': Dumbbell, 'Get Stronger': Trophy, 'Lose Fat': Flame, 'General Fitness': Heart }
-
 export function Choices<T extends string>({ items, value, onPick, label }: { items: { v: T; d: string; label?: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   return (
-    <div className="stack-sm" role="group" aria-label={label}>
-      {items.map(i => {
-        const Icon = TILE_ICON[i.v]
-        const on = i.v === value
-        return (
-          <button key={i.v} type="button" className="choice ob-tile" aria-pressed={on} onClick={() => onPick(i.v)}>
-            {Icon && <Icon className="ob-tile-icon" size={22} aria-hidden="true" />}
-            <span className="ob-tile-text"><b>{i.label ?? i.v}</b><span>{i.d}</span></span>
-            <Check className="ob-tile-check" size={20} strokeWidth={3} aria-hidden="true" />
-          </button>
-        )
-      })}
+    <div className="pf pf-choices" role="group" aria-label={label}>
+      {items.map(i => (
+        <button key={i.v} type="button" className="pf-choice" aria-pressed={i.v === value} onClick={() => onPick(i.v)}>
+          <b>{i.label ?? i.v}</b><span>{i.d}</span>
+        </button>
+      ))}
     </div>
   )
 }
@@ -68,8 +59,8 @@ export function Choices<T extends string>({ items, value, onPick, label }: { ite
 export function UnitAndBody({ p, set }: P) {
   const bw = displayWeight(p.bodyweightKg, p.unit)
   return (
-    <div className="stack">
-      <div className="stack-sm ob-seg"><span className="small" style={{ fontWeight: 560 }}>Units</span>
+    <div className="pf pf-groups">
+      <div className="pf-group"><span className="pf-label">Units</span>
         <Seg label="Units" value={p.unit} options={[{ value: 'lb', label: 'Pounds' }, { value: 'kg', label: 'Kilograms' }]} onChange={unit => set({ unit })} /></div>
       <label className="field">Bodyweight ({p.unit})
         <NumField label={`Bodyweight in ${p.unit}`} value={bw} step={1} min={20} max={400} onCommit={n => set({ bodyweightKg: toKg(n, p.unit) })} className="input" />
@@ -79,14 +70,23 @@ export function UnitAndBody({ p, set }: P) {
   )
 }
 
-export function Schedule({ p, set }: P) {
+/** How many days a week, and how long each session is. */
+export function WeekShape({ p, set }: P) {
   return (
-    <div className="stack">
-      <div className="stack-sm ob-seg"><span className="small" style={{ fontWeight: 560 }}>Days per week</span>
+    <div className="pf pf-groups">
+      <div className="pf-group pf-per-week"><span className="pf-label">Days per week</span>
         <Seg label="Days per week" value={p.daysPerWeek} options={[2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))}
           onChange={n => set({ daysPerWeek: n as Profile['daysPerWeek'], weekdays: DEFAULT_WEEKDAYS[n], ...movedStretchDays(p, DEFAULT_WEEKDAYS[n]) })} /></div>
-      <div className="stack-sm ob-seg"><span className="small" style={{ fontWeight: 560 }}>Session length</span>
+      <div className="pf-group pf-length"><span className="pf-label">Session length</span>
         <Seg label="Session length" value={p.sessionMinutes} options={[20, 30, 45, 60, 75, 90].map(n => ({ value: n, label: `${n} min` }))} onChange={n => set({ sessionMinutes: n })} /></div>
+    </div>
+  )
+}
+
+export function Schedule({ p, set }: P) {
+  return (
+    <div className="pf pf-groups">
+      <WeekShape p={p} set={set} />
       <StretchDays p={p} set={set} />
     </div>
   )
@@ -99,15 +99,15 @@ export function StretchDays({ p, set }: P) {
   const full = picked.length >= MAX_STRETCH_DAYS
   const toggle = (d: number) => set({ stretchDays: picked.includes(d) ? picked.filter(x => x !== d) : [...picked, d].sort((a, b) => a - b) })
   return (
-    <div className="stack-sm ob-days-field">
-      <span className="small" style={{ fontWeight: 560 }}>Stretch days</span>
-      <div className="ob-chips ob-days" role="group" aria-label="Stretch days">
+    <div className="pf pf-group pf-days-field">
+      <span className="pf-label">Stretch days</span>
+      <div className="pf-days" role="group" aria-label="Stretch days">
         {DOW.map((d, i) => {
           const on = picked.includes(i), lift = lifting.has(i)
           return <button key={d} type="button" className="chip" aria-pressed={on} disabled={lift || (full && !on)} aria-label={lift ? `${d}, lifting day` : d} onClick={() => toggle(i)}>{d}</button>
         })}
       </div>
-      <span className="muted xs">{full ? 'That’s 3, the most. Clear one to pick another.' : 'Pick up to 3 days you don’t lift.'} Those days, Today starts with a {STRETCH_DAY_MINUTES}-minute stretch. Your lifting days don’t change.</span>
+      <p className="pf-note"><span role="status">{full ? 'That’s 3, the most. Clear one to pick another.' : 'Pick up to 3 days you don’t lift.'}</span> Those days, Today starts with a {STRETCH_DAY_MINUTES}-minute stretch. Your lifting days don’t change.</p>
     </div>
   )
 }
@@ -122,20 +122,20 @@ export function Gear({ p, set }: P) {
     set({ dumbbells: [...new Set(nums.map(n => toKg(n, p.unit)))].sort((a, b) => a - b) })
   }
   return (
-    <div className="stack">
-      <div className="row wrap ob-chips">
-        <button className="btn sm" onClick={() => set({ equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'Bodyweight'], support: [...SUPPORT], dumbbells: [] })}>Full gym</button>
-        <button className="btn sm" onClick={() => set({ equipment: ['Dumbbell', 'Bodyweight'], support: [] })}>Home dumbbells</button>
-        <button className="btn sm" onClick={() => set({ equipment: ['Bodyweight'], support: [], dumbbells: [] })}>Bodyweight only</button>
+    <div className="pf pf-groups">
+      <div className="pf-presets">
+        <button type="button" className="btn sm" onClick={() => set({ equipment: ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Kettlebell', 'Bodyweight'], support: [...SUPPORT], dumbbells: [] })}>Full gym</button>
+        <button type="button" className="btn sm" onClick={() => set({ equipment: ['Dumbbell', 'Bodyweight'], support: [] })}>Home dumbbells</button>
+        <button type="button" className="btn sm" onClick={() => set({ equipment: ['Bodyweight'], support: [], dumbbells: [] })}>Bodyweight only</button>
       </div>
-      <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Equipment</span>
-        <div className="row wrap ob-chips">{EQUIPMENT.map(e => <Chip key={e} on={has(e)} onClick={() => toggleEq(e)}>{e}</Chip>)}</div></div>
-      <div className="stack-sm"><span className="small" style={{ fontWeight: 560 }}>Support gear</span>
-        <div className="row wrap ob-chips">{SUPPORT.map(s => <Chip key={s} on={p.support.includes(s)} onClick={() => toggleSup(s)}>{s}</Chip>)}</div>
-        <span className="muted xs">A barbell doesn’t imply a rack, and dumbbells don’t imply a bench, so tick each one you really have.</span></div>
+      <div className="pf-group"><span className="pf-label">Equipment</span>
+        <div className="pf-chips">{EQUIPMENT.map(e => <Chip key={e} on={has(e)} onClick={() => toggleEq(e)}>{e}</Chip>)}</div></div>
+      <div className="pf-group"><span className="pf-label">Support gear</span>
+        <div className="pf-chips">{SUPPORT.map(s => <Chip key={s} on={p.support.includes(s)} onClick={() => toggleSup(s)}>{s}</Chip>)}</div>
+        <p className="pf-note">A barbell doesn’t imply a rack, and dumbbells don’t imply a bench, so tick each one you really have.</p></div>
       {has('Dumbbell') && (
         <label className="field">Dumbbells you own ({p.unit}, optional)
-          <input type="text" inputMode="decimal" className="input ob-input" placeholder="10, 15, 20, 25" value={dbText} onChange={e => setDbText(e.target.value)} onBlur={commitDb} />
+          <input type="text" inputMode="decimal" className="input" placeholder="10, 15, 20, 25" value={dbText} onChange={e => setDbText(e.target.value)} onBlur={commitDb} />
           <span className="muted xs">Leave empty for an adjustable or full rack. Loads will only step between these.</span>
         </label>
       )}
@@ -147,19 +147,26 @@ export function TrainingStyle({ p, set }: P) {
   return <Choices label="Training style" items={FAVOR} value={p.favor ?? 'any'} onPick={favor => set({ favor })} />
 }
 
-export function TightSpots({ p, set }: P) {
+/** The picked tight spots. At the limit, a spot that isn't picked is off. */
+export function tightChoice({ p, set }: P) {
   const spots = p.tightSpots ?? []
   const full = spots.length >= MAX_TIGHT
-  const toggle = (r: Region) => set({ tightSpots: spots.includes(r) ? spots.filter(x => x !== r) : [...spots, r] })
+  return {
+    full,
+    isOn: (r: Region) => spots.includes(r),
+    isOff: (r: Region) => full && !spots.includes(r),
+    toggle: (r: Region) => set({ tightSpots: spots.includes(r) ? spots.filter(x => x !== r) : [...spots, r] }),
+  }
+}
+
+export function TightSpots({ p, set }: P) {
+  const { full, isOn, isOff, toggle } = tightChoice({ p, set })
   return (
-    <div className="stack-sm">
-      <div className="row wrap ob-chips" role="group" aria-label="Tight spots">
-        {TIGHT_SPOTS.map(t => {
-          const on = spots.includes(t.v)
-          return <button key={t.v} type="button" className="chip" aria-pressed={on} disabled={full && !on} style={full && !on ? { opacity: 0.4 } : undefined} onClick={() => toggle(t.v)}>{t.label}</button>
-        })}
+    <div className="pf pf-group">
+      <p className="pf-note"><span role="status">{full ? 'That’s 4, the most. Clear one to pick another.' : 'Pick up to 4.'}</span> Cool-downs stretch these first, and warm-ups loosen the first one you pick.</p>
+      <div className="pf-chips" role="group" aria-label="Tight spots">
+        {TIGHT_SPOTS.map(t => <button key={t.v} type="button" className="chip" aria-pressed={isOn(t.v)} disabled={isOff(t.v)} onClick={() => toggle(t.v)}>{t.label}</button>)}
       </div>
-      <span className="muted xs">{full ? 'That’s 4, the most. Clear one to pick another.' : 'Pick up to 4.'} Cool-downs stretch these first, and warm-ups loosen the first one you pick.</span>
     </div>
   )
 }
