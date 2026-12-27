@@ -1,0 +1,19 @@
+/* The custom week. Its bodies, halves and sets are Plan's (plan.css); only what the Auto week has no use for is here. */
+.cw-head { display: flex; justify-content: space-between; align-items: center; }
+.cw-head h3 { min-width: 0; }
+.cw-copy.icon-btn { flex: none; }
+/* Beside the body the column is narrow, so the button borrows the gap and keeps its icon clear of the numbers. Alone, the column keeps the screen's margin. */
+.plan-picked:not(:last-child) .cw-copy { margin-right: -10px; padding: 0 0 0 6px; justify-items: start; }
+section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-screen); }
+.cw-name { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.cw-name svg { flex: none; }
+.cw-name:active { transform: scale(var(--press)); }
+@media (max-width: 380px) { .cw-name { font-size: 1.375rem; } }
+.cw-copy.icon-btn { background: none; color: var(--text-2); }
+/* The note says what is missing; it is not a warning */
+.cw-note { color: var(--text-2); }
+
+/* Under the week: the way to the exercise library */
+.plan-more { display: grid; justify-items: start; }
+
+@media (prefers-reduced-motion: reduce) { .cw-name { transition: none; } .cw-name:active { transform: none; } }
