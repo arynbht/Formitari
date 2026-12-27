@@ -133,3 +133,17 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 Signed-in people have no link to the privacy page; Settings could have one (`Settings.tsx` and the settings check are outside this card). · seen on T-0130
 - 2026-12-27 There is no way in the app to delete an account or the server's copy, or to export the account records. · seen on T-0130
 - 2026-12-27 Bug, needs its own card (CONSTRAINTS.md: nothing logged is ever lost): after Reset everything, finishing setup overwrites the server's copy with an empty history. The push in `startSync` (`src/lib/sync.ts`) doesn't pull first, and `api/state.ts` accepts the newer `updatedAt`. The reviewer reproduced it with an account. Settings' reset wording doesn't warn of it. · seen on T-0130
+- 2026-12-27 `src/ui/styles.css` still has `.ss-fin`, `.ss-wrap`, `.pair-tag` and `.ss-card p.set-rir-label` rules; `.ss-wrap` and `.ss-fin` are now unused. · seen on T-0132
+- 2026-12-27 `kit.tsx` `Row` can't be a heading or an open/close row, so the workout rows use its classes on their own markup. · seen on T-0132
+- 2026-12-27 The phone's Back does not leave the wrap up screen (`backclose.ts` holds one closer, which sheets use). · seen on T-0132
+- 2026-12-27 What Today shows while an empty custom week is followed was not checked here (T-0143). · seen on T-0141
+- 2026-12-27 The streak's weekly target in `src/ui/Progress.tsx` comes from `daysPerWeek`, also when Custom is followed. · seen on T-0143
+- 2026-12-27 The Reminders and Schedule text in `src/ui/Settings.tsx` counts Auto's stretch days and days per week, also when Custom is followed. · seen on T-0143
+- 2026-12-27 A calendar file imported before switching between Auto and Custom keeps its old events on weekdays the new file does not have. · seen on T-0143
+- 2026-12-27 `App.tsx` could give Progress an `onStart` prop, so the empty state need not press the tab through the DOM. · seen on T-0126
+- 2026-12-27 `circuit` and `stretch` fail on this branch with `Cannot read properties of undefined (reading 'top')` in `BodyFigure` when the clock starts. T-0139 (`6a430e8`) fixes it on `overhaul`; it is not in this branch. · seen on T-0126
+- 2026-12-27 `settings: every control is used` failed on the hidden file inputs in both runs of six or more areas, and passed alone and beside `progress`. It looks like the check missing a use under load (not confirmed). · seen on T-0126
+- 2026-12-27 `EmptyState` in `kit.tsx` has one user left, Progress; the two can go together. · seen on T-0126
+- 2026-12-27 The kit has no large-word view switch; Plan and Progress each style `Seg` the same way in their own CSS. · seen on T-0126
+- 2026-12-27 A build of this branch from before T-0145 rebuilds the week from `days` and `editedAt` when a day is edited, which drops saved days. No released branch (`origin/main`, `develop`, `staging`) has the custom week; it matters only if a phone runs an earlier preview. · seen on T-0145
+- 2026-12-27 Two phones: the week edited last wins whole (`src/lib/merge.ts`), so a day saved on one phone is lost if the other, not yet synced, edits its week later. Joining saved days by id would need deletions to be remembered. · seen on T-0145

@@ -319,6 +319,7 @@ export default async function shell({ base, open, ok, axe, errors }) {
   await one.getByRole('progressbar').waitFor()
   ok('the set is still there after reopening with no network', done((await stored(one)).current) === 1)
   await axe(one, 'offline, in a workout')
+  await press(one, 'Finish')
   await press(one, 'Save workout')
   await heading(one, 'Progress').waitFor()
   await one.context().setOffline(false)
@@ -357,6 +358,7 @@ export default async function shell({ base, open, ok, axe, errors }) {
   await startLifting(two)
   await completeSet(two, 1)
   await completeSet(two, 2)
+  await press(two, 'Finish')
   await press(two, 'Save workout')
   await heading(two, 'Progress').waitFor()
   const finishedOnTwo = (await stored(two)).history[0]
@@ -375,6 +377,7 @@ export default async function shell({ base, open, ok, axe, errors }) {
   ok('the first phone gets the second phone’s weigh-in', merged.bodyLog?.some(e => e.date === weighIn.date && e.kg === weighIn.kg))
 
   await completeSet(one, 2)
+  await press(one, 'Finish')
   await press(one, 'Save workout')
   await heading(one, 'Progress').waitFor()
   await syncNow(one)

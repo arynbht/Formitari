@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 export const complete = true
 /** The library rows are one kind of row, and the split pill is one control whatever it says. */
-export const same = [/^button "\*(Barbell|Dumbbell|Machine|Cable|Kettlebell|Bodyweight)/, /^button "Split and weekdays: /, /^button "(Mon|Tue|Wed|Thu|Fri|Sat|Sun): /]
+export const same = [/^button "\*(Barbell|Dumbbell|Machine|Cable|Kettlebell|Bodyweight)/, /^button "Split and weekdays: /, /^button "(Mon|Tue|Wed|Thu|Fri|Sat|Sun): /,
+  /^button "Start (empty|from my Auto week)"$/, /^button "(Rest|Stretch|New workout)"$/]
 
 const data = new URL('../../src/data/', import.meta.url)
 // Read from the source: Node can't import the app's TypeScript on every machine.
@@ -31,7 +32,7 @@ export default async function plan({ regular, ok, axe, errors }) {
   const split = async () => (await pill.getAttribute('aria-label')).replace('Split and weekdays: ', '')
   const sub = () => page.locator('.plan-sub').innerText()
   const rotation = () => page.locator('.plan-rot-name').allInnerTexts()
-  const cells = () => page.locator('.plan-day').evaluateAll(els => els.map(e => e.getAttribute('aria-label')))
+  const cells = () => page.locator('section[aria-label="This week"] .plan-day').evaluateAll(els => els.map(e => e.getAttribute('aria-label')))
   /** Which weekdays the strip treats as lifting days, today aside: it has a workout done. */
   const lifting = async () => (await cells()).filter(c => /(:|,) (missed|upcoming)/.test(c)).map(c => c.slice(0, 3))
   const without = days => days.filter(d => d !== DAYS[today])
@@ -301,6 +302,21 @@ export default async function plan({ regular, ok, axe, errors }) {
   await pill.click()
   await sheet.getByRole('button', { name: 'Special Circumstance' }).waitFor()
   is('the program stays with the account after a reload', await split(), 'Special Circumstance')
+
+  // ---- Auto or Custom: e2e/areas/custom.mjs has the custom week itself; here, that Auto loses nothing to it
+  await close()
+  const auto = async () => [await split(), await rotation(), await cells()]
+  const before = await auto()
+  await press('Custom')
+  await press('Start empty')
+  await press('Add exercise')
+  await close()
+  await press(/day: Rest\. Change$/)
+  await sheet.getByRole('button', { name: 'Rest', exact: true }).click()
+  await page.reload()
+  ok('Custom is still picked after a reload', await page.getByRole('button', { name: 'Custom', exact: true }).getAttribute('aria-pressed') === 'true')
+  await press('Auto')
+  is('back on Auto, the split and the week are as they were', await auto(), before)
 
   // The browser logs the refused code; anything beyond it still fails the run.
   const refused = errors.findIndex(e => e.includes('status of 400 '))

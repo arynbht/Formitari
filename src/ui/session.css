@@ -7,7 +7,7 @@
 /* The head holds Finish, across from the shell's arrow, and both sit on the muscle. */
 .sh-session[data-kind='lift'] .ss-head { position: sticky; top: 0; z-index: 15; display: flex; justify-content: flex-end; margin: 0 calc(-1 * var(--s-screen)); padding: calc(6px + env(safe-area-inset-top) + var(--badge)) 6px 0; background: transparent; transition: background-color 150ms ease; }
 .sh-session[data-kind='lift'] .ss-head[data-scrolled] { background: var(--deep); }
-.sh-session[data-kind='lift'] .ss-head .ss-finish { min-height: 48px; padding: 0 14px; color: var(--text); font-size: var(--t-sm); font-weight: 600; }
+.sh-session[data-kind='lift'] .ss-head .btn { min-height: 48px; padding: 0 14px; color: var(--text); font-size: var(--t-sm); font-weight: 600; }
 .sh-session[data-kind='lift'] .sh-away { left: 6px; top: calc(6px + env(safe-area-inset-top) + var(--badge)); }
 
 /* The stage: the muscle down the left edge, what to lift on the right */
@@ -55,10 +55,11 @@
 
 /* The dock: what is next, then the rest or the warm-up, over Complete set. Its foot never moves. */
 .ss-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(680px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: 0 var(--float-gap) max(calc(var(--kb, 0px) + var(--s2)), calc(var(--float-bottom) + env(safe-area-inset-bottom))); background: var(--deep); }
-.ss-dock .set-go, .ss-dock .ss-wrap-go { width: 100%; height: auto; min-height: 64px; font-weight: 600; }
+.ss-dock .btn.primary { width: 100%; height: auto; min-height: 64px; font-weight: 600; }
 .ss-slot { display: grid; align-items: center; min-height: 56px; }
 :root[data-kb] :is(.ss-slot, .ss-next) { display: none; }
 .ss-next { font-size: 0.875rem; line-height: 1.5; color: var(--text-2); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ss-next:empty { display: none; }
 
 .ss-rest { display: flex; flex-wrap: wrap; align-items: center; min-height: 56px; padding: 0 6px 0 22px; border-radius: var(--r-big); background: var(--float); animation: ss-rise 240ms var(--ease-drawer); }
 .ss-rest-time { flex: 1; display: flex; align-items: baseline; gap: 6px; }
@@ -68,6 +69,16 @@
 .ss-rest button:active { transform: scale(var(--press)); background: var(--float-press); }
 @keyframes ss-rise { from { transform: translateY(12px); } }
 
+/* A superset: both names over the button, the one whose turn it is on the floating ground */
+.ss-turns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.ss-turns li { display: grid; align-content: center; min-height: 48px; padding: var(--s1) var(--s4); border-radius: var(--r-big); line-height: 1.2; }
+.ss-turns li[aria-current] { background: var(--float); }
+.ss-turn-when { font-size: var(--t-xs); color: var(--text-2); }
+.ss-turns li[aria-current] .ss-turn-when { color: var(--text); font-weight: var(--w-strong); }
+.ss-turn-name { font-size: 0.875rem; font-weight: var(--w-name); overflow-wrap: anywhere; }
+.ss-root[data-pair] .ss-lift input[type='text'] { height: 80px; }
+.ss-root[data-pair] .ss-lift + .ss-lift { margin-top: var(--s2); }
+
 /* The warm-up: in the dock before the first set, then a quiet row under the stage */
 .ss-warm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
 .ss-dock .ss-warm { padding: 0 var(--s1) 0 var(--s4); min-height: 56px; border-radius: var(--r-big); background: var(--float); }
@@ -75,54 +86,84 @@
 .ss-warm-title h2 { font-size: var(--t-md); }
 .ss-warm-meta { font-size: var(--t-xs); color: var(--text-2); }
 .ss-warm .btn { min-height: 48px; padding: 0 var(--s3); }
-.ss-warm-row { display: flex; align-items: flex-start; gap: var(--s3); min-height: 56px; padding: var(--s3) var(--s5); cursor: pointer; }
-.ss-warm-row input { flex: none; width: 24px; height: 24px; margin: 0; }
-.ss-warm-cue { display: block; }
+
+/* Warm-up drills, the finisher and the cool-down: a round tick and its words */
+.ss-drill { display: flex; align-items: flex-start; gap: var(--s4); min-height: 56px; padding: var(--s3) 0; cursor: pointer; }
+dialog.sheet .ss-drill { padding-inline: var(--s5); }
+.ss-drill input[type='checkbox'] { appearance: none; flex: none; display: grid; place-content: center; width: 28px; height: 28px; margin: 0; border-radius: var(--r-pill); background: var(--float); cursor: pointer; }
+dialog.sheet .ss-drill input[type='checkbox'] { background: var(--deep); }
+.ss-drill input[type='checkbox']:checked, dialog.sheet .ss-drill input[type='checkbox']:checked { background: var(--ok); }
+.ss-drill input:checked::after { content: ''; width: 6px; height: 12px; margin-top: -3px; border: solid var(--ok-ink); border-width: 0 3px 3px 0; rotate: 45deg; }
+.ss-drill b { font-weight: var(--w-name); }
+.ss-drill-cue { display: block; font-size: var(--t-sm); color: var(--text-2); }
 .ss-x-time { color: var(--text); font-weight: 600; }
 
-/* Under the fold: the other exercises on the bare room, then the finisher and how it felt */
-.ss-rest-of { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
-.ss-ex-head { display: flex; align-items: center; gap: var(--s3); }
+/* Under the fold: plain rows on the bare room, what is still to come and then what is done */
+.ss-rest-of { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
+.ss-root[data-over] .ss-rest-of { padding-top: var(--s4); }
+.ss-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.ss-group > h2 { font-size: var(--t-xl); font-weight: 500; }
+.ss-item-head { display: flex; align-items: center; gap: var(--s2); }
+.ss-item-head h3 { flex: 1; min-width: 0; }
+.ss-item-head .k-row { min-height: 64px; text-wrap: wrap; }
+.ss-item-head .k-row > svg { flex: none; color: var(--text-2); transition: transform var(--dur-ui) var(--ease-out); }
+.ss-item-head .ss-open[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.ss-item-head .btn { flex: none; min-height: 48px; padding: 0 var(--s4); }
+.ss-item .k-row-meta { font-weight: 450; letter-spacing: 0; }
+.ss-item[data-skipped] .k-row-name { color: var(--text-2); }
 .ss-thumb { width: 48px; }
-.ss-ex-title { flex: 1; display: grid; min-width: 0; }
-.ss-ex-title h3 { overflow-wrap: break-word; }
-.ss-sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: var(--t-sm); color: var(--text-2); }
-.ss-actions { display: flex; flex: none; gap: var(--s1); }
-.ss-actions .icon-btn { width: 48px; height: 48px; }
-.ss-open { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--t-sm); font-weight: var(--w-strong); cursor: pointer; }
-.ss-card .ss-open[aria-expanded='true'] svg { transform: rotate(180deg); }
+.k-row-meta .ss-done-ic { margin-right: var(--s1); vertical-align: -3px; color: var(--ok); }
 .ss-done-ic { flex: none; }
-.ss-sub .ss-done-ic { color: var(--ok); }
+.ss-pr { color: var(--ok); font-weight: var(--w-strong); white-space: nowrap; }
 
-.ss-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
-.ss-card .ss-body .set { grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1fr) 64px 48px; padding: 0; min-height: 56px; }
+.ss-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ss-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding-bottom: var(--s4); }
+.ss-body .btn { min-height: 48px; padding: 0 var(--s4); font-size: var(--t-sm); }
+.ss-card .ss-body .set { grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1fr) 64px 48px; padding: 0; min-height: 56px; text-align: center; }
 .ss-card .ss-body .set.head { min-height: 0; }
-.ss-card .ss-body .set input, .ss-card .ss-body .set select { min-height: 48px; }
+.ss-card .ss-body .set input[type='text'] { min-height: 48px; font-size: var(--t-xl); font-weight: var(--w-light); }
+.ss-card .ss-body .set select { min-height: 48px; }
 .ss-card .ss-body .check { width: 48px; height: 48px; }
 .ss-card .ss-body .check[aria-pressed='true'] { background: var(--ok-bg); color: var(--ok); }
-.ss-card .ss-body .btn.sm { min-height: 48px; }
-.ss-body .ss-hint { justify-self: start; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--t-sm); text-align: left; cursor: pointer; }
+.ss-body .ss-hint { justify-self: start; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--t-sm); text-align: left; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 6px; cursor: pointer; }
+.ss-body .ss-hint[aria-expanded='true'] { text-decoration: none; }
 .ss-body .ss-hint span { display: block; }
 
-.ss-busy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.ss-fine { font-size: var(--t-xs); color: var(--text-2); }
+.ss-busy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .ss-busy > p { flex: 1 1 12rem; min-width: 0; font-size: var(--t-xs); color: var(--text-2); }
-.ss-busy-btn[aria-pressed='true'] { background: var(--float-press); }
-.ss-busy-ask, .ss-busy-ask-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.ss-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: var(--t-sm); }
+.ss-offer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding-bottom: var(--s2); font-size: var(--t-sm); }
 .ss-offer-text { min-width: 0; overflow-wrap: break-word; }
-.ss-offer-sub { display: block; }
+.ss-offer-sub { display: block; font-size: var(--t-xs); color: var(--text-2); }
 .ss-offer .btn { flex: none; min-height: 48px; }
 
-.ss-wrap .seg { display: flex; }
-.ss-wrap .seg button { flex: 1 1 0; min-height: 48px; }
+/* Finishing: the count of sets leads, then how it felt, what was done and what it worked */
+.ss-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding-top: var(--s3); }
+.ss-end > h2 { font-size: var(--t-title); font-weight: 500; letter-spacing: -0.03em; }
+.ss-tally { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
+.ss-tally b { font-size: var(--t-huge); font-weight: var(--w-light); line-height: 1; letter-spacing: -0.06em; }
+.ss-tally span { font-size: 1.125rem; color: var(--text-2); }
+.ss-ask { font-weight: var(--w-name); margin-top: var(--s2); }
+.ss-end .seg { justify-self: stretch; }
+.ss-end .seg button { flex: 1 1 auto; padding: 0 var(--s3); }
+.ss-did { display: grid; gap: var(--s4); margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.ss-did li { display: grid; }
+.ss-did b { font-weight: var(--w-name); }
+.ss-did span { font-size: var(--t-sm); color: var(--text-2); overflow-wrap: break-word; }
+.ss-did .ss-record { display: flex; align-items: center; gap: 6px; color: var(--ok); font-weight: var(--w-strong); }
+.ss-worked { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--s4); }
+.ss-worked p { font-size: var(--t-sm); color: var(--text-2); }
+.ss-confirm { padding: var(--s2) var(--s5) 0; }
 
+/* Swapping: plain rows in the sheet */
 .ss-sheet-note { margin: 0 var(--s4) var(--s2); }
-.ss-taken-h { margin: var(--s1) var(--s4) 0; font-size: var(--t-sm); font-weight: var(--w-strong); color: var(--text-2); }
-dialog.sheet .ss-taken-list { margin-bottom: var(--s2); }
-dialog.sheet .ss-taken-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); width: 100%; min-height: 72px; padding: var(--s2) var(--s4); text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
-dialog.sheet .ss-taken-row .ex-name { overflow-wrap: break-word; }
-dialog.sheet .ss-taken-row:focus-visible { outline-offset: -2px; }
-dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: nowrap; }
+.ss-choice-h { margin: var(--s1) var(--s5) 0; color: var(--text-2); }
+.ss-choices { margin: 0; padding: 0; list-style: none; }
+dialog.sheet .ss-choices .k-row { min-height: 72px; padding: var(--s2) var(--s5); border-radius: 0; }
+dialog.sheet .ss-choices .k-row:focus-visible { outline-offset: -2px; }
+dialog.sheet .ss-choices .k-row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ss-choice-tag { display: inline-block; flex: none; font-size: var(--t-xs); color: var(--text-2); }
+.ss-choice-tag::first-letter { text-transform: uppercase; }
 
 /* More has a field: the sheet stands on the keyboard. */
 dialog.sheet:has(.ss-panel) { margin-bottom: max(calc(var(--kb, 0px) + var(--sheet-gap)), env(safe-area-inset-bottom)); max-height: calc(88dvh - var(--kb, 0px)); }
@@ -134,4 +175,4 @@ dialog.sheet:has(.ss-panel) { margin-bottom: max(calc(var(--kb, 0px) + var(--she
 /* A landscape phone: the head scrolls away */
 @media (max-height: 500px) { .sh-session[data-kind='lift'] .ss-head { position: static; } }
 
-@media (prefers-reduced-motion: reduce) { .ss-rest { animation: none; } .ss-set-done:active > span { transform: none; }.ss-rest button, .sh-session[data-kind='lift'] .ss-head { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-rest { animation: none; } .ss-set-done:active > span { transform: none; }.ss-rest button, .sh-session[data-kind='lift'] .ss-head, .ss-item-head .k-row > svg { transition: none; } }
