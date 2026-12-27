@@ -329,7 +329,9 @@ export function pins(muscles: Muscle[], crop: Crop, width: number, apart: number
     outer edges of their own parts; the traps join their two halves across the spine, where one half is too thin. */
 const WHOLE: Partial<Record<Muscle, string>> = {
   Traps: 'M147,66 C144,61.500 141.500,59.500 139.500,61 C138,75 127,84.500 108,90.500 C118,96 127,103 133,113 C139,126 143,146 147,170 L153,170 C157,146 161,126 167,113 C173,103 182,96 192,90.500 C173,84.500 162,75 160.500,61 C158.500,59.500 156,61.500 153,66 Z',
-  Chest: 'M147,99 C134,94 118,92.500 104,95 C98,104 92,118 93,130 C94,138 97,142 102,146 C115,154 136,152 147,143 Z',
+  // The whole cap of the shoulder: its front alone is a sliver that reads as nothing.
+  Shoulders: 'M93,91 C79,89 67,98 63.500,114 C62,126 64,136 69,144 C76,141 82,137 88,138 C91,128 94,117 97,107 C99,102 101,97.500 100,95 C98,92 96,91 93,91 Z',
+  Chest: 'M147,99C134,94 118,92.500 104,95 C98,104 92,118 93,130 C94,138 97,142 102,146 C115,154 136,152 147,143 Z',
   Back: 'M114,106 C121,110 128,118 134,129 C138.500,145 142,160 145.500,175 C139,192 134,215 133,238 C121,231 111,221 105,207 C98,188 92,160 90,134 C97,126 106,117 114,106 Z',
   Biceps: 'M85,140 C80,142 76,147 72,149 C66,156 62,168 60,181 C59.500,190 61.500,195.500 66,196.500 C73,200 80.500,196 82.500,189 C87,175 90,158 89,145 C88.500,140 87,138.500 85,140 Z',
   Triceps: 'M85.500,135 C88,136 90,141 91,148 C90.500,162 86,178 79,191 C75,193.500 71,192 67,189.500 C62.500,193 59,189 59,180 C60.500,167 64,155 71,148 C74,146 76.500,147.500 77,151 Z',
@@ -383,6 +385,79 @@ export function fillLayout(muscle: Muscle, sets: number, least = 0) {
   const level = (i: number) => (i === 0 ? y1 : i === sets ? y0 : low - i * step)
   const bands = Array.from({ length: sets }, (_, i) => ({ top: (level(i + 1) - top) / tall, height: (level(i) - level(i + 1)) / tall }))
   return { view, crop, box, shapes, x0, x1, y0, y1, bands, rows }
+}
+
+/** The column the workout draws its muscle in, in screen pixels: where the muscle's middle sits, the least a
+    set's band is tall (a finger's target), the width a label needs, the width a muscle shows whole at, how far a
+    band may reach past a muscle's end with its label still on it, and how wide a short muscle may grow for its sets. */
+const COLUMN = { width: 170, height: 700, middle: 232, band: 48, label: 76, fits: 170, over: 17, widest: 196 }
+
+/** The muscle in hand as the workout shows it, with the body around it. `box` is the part of the drawing to show,
+    `x` where the muscle's middle sits across the column. `rows` are the bands a label fits on, from the bottom, at
+    most one a set: `top` and `height` down the screen, and `x` how far the label sits from the middle. `levels` are
+    how high the colour stands, in the drawing's units, with none, one and so on of those bands done. `fade` is where
+    the right side fades, in those units, and whether the muscle is left `whole` over it. */
+export function closeUp(muscle: Muscle, sets: number) {
+  const { crop, shapes, x0, x1, y0, y1 } = fillLayout(muscle, 1)
+  const w = x1 - x0, h = y1 - y0
+  const polys = shapes.map(outline)
+  const widest = (y: number) => polys.flatMap(p => across(p, y)).reduce((best, run) => (run[1] - run[0] > best[1] - best[0] ? run : best), [0, 0])
+  const lines = Array.from({ length: 200 }, (_, i) => y0 + ((i + 0.5) * h) / 200).map(y => ({ y, wide: widest(y)[1] - widest(y)[0] }))
+  const most = Math.max(...lines.map(l => l.wide))
+  /** The stretch of the muscle whose bands have their middles where a label fits. */
+  const stretch = (scale: number) => {
+    const roomy = lines.filter(l => l.wide >= Math.min(COLUMN.label / scale, 0.9 * most))
+    return [Math.max(y0, roomy[0].y - 12 / scale), Math.min(y1, roomy[roomy.length - 1].y + 12 / scale)]
+  }
+  // As large as fits the drawing's 150 by 265, and a narrow or slanted muscle larger. Larger again when the sets need
+  // it, though only as wide as the column shows whole.
+  let scale = Math.max(Math.min(265 / h, 150 / w, 4.5), Math.min(96 / most, 8))
+  const need = Math.min(sets, 5) * COLUMN.band
+  // The back is at its widest beside the units, so it stops short of the numbers.
+  const widen = muscle === 'Back' ? 156 : COLUMN.fits
+  for (let i = 0; i < 4; i++) {
+    const [from, to] = stretch(scale)
+    scale = Math.max(scale, Math.min(need / (to - from), widen / w, 6.5))
+  }
+  let [from, to] = stretch(scale)
+  // A chest or a seat is too short for five bands at that width. Broad and round, its labels stay on it with the end
+  // bands reaching a little past it, and it grows past the column's side.
+  if ((muscle === 'Chest' || muscle === 'Glutes') && (to - from) * scale < need - 0.5) {
+    scale = Math.max(scale, Math.min((need - 2 * COLUMN.over) / h, COLUMN.widest / w))
+    from = (y0 + y1 - need / scale) / 2
+    to = from + need / scale
+  }
+  // Two bands at the least, one done and one to do: a muscle wide for only a moment lends them a little more.
+  const least = (Math.min(sets, 2) * COLUMN.band) / scale
+  if (to - from < least) {
+    from = Math.max(y0, Math.min((from + to - least) / 2, y1 - least))
+    to = from + least
+  }
+  // A wide muscle moves in from the edge, so its outer side shows.
+  const half = (w * scale) / 2
+  let x = Math.min(95, Math.max(64, half + Math.min(10, Math.max(0, w * scale - 130) / 4)))
+  // One that fits the column stays inside it. Only the body fades then, from the muscle's side; a wider one fades too,
+  // and so does a chest, whose inner side is a straight line.
+  const whole = muscle !== 'Chest' && half * 2 <= COLUMN.fits + 0.5
+  if (whole) x = Math.min(x, Math.max(half, COLUMN.fits - half))
+  const middle = (x0 + x1) / 2
+  const top = COLUMN.middle - (h * scale) / 2
+  const count = Math.min(sets, Math.max(1, Math.floor(((to - from) * scale) / COLUMN.band + 0.01)))
+  const step = (to - from) / count
+  const rows = Array.from({ length: count }, (_, i) => {
+    const y = to - (i + 1) * step
+    const [a, b] = widest(y + step / 2)
+    // Toward the column, but never so far that half a label leaves its muscle.
+    const from = (a - middle) * scale + COLUMN.label / 2, till = (b - middle) * scale - COLUMN.label / 2
+    const centre = ((a + b) / 2 - middle) * scale
+    // A muscle that fits keeps the drawing's one column of labels, 64 across; a wider one has them at its own middle.
+    const wanted = whole ? 64 - x : Math.max(36 - x, Math.min(84 - x, centre))
+    return { top: top + (y - y0) * scale, height: step * scale, x: from > till ? centre : Math.max(from, Math.min(till, wanted)) }
+  })
+  const levels = Array.from({ length: count + 1 }, (_, i) => (i === 0 ? y1 : i === count ? y0 : to - i * step))
+  const box: Box = [middle + FRAMES[crop].drawing.shift - x / scale, (y0 + y1) / 2 - COLUMN.middle / scale, COLUMN.width / scale, COLUMN.height / scale]
+  const fade = { from: box[0] + (whole ? Math.min(x + half, 125) : 112) / scale, to: box[0] + box[2], whole }
+  return { scale, x, top, height: h * scale, rows, levels, box, fade }
 }
 
 /** The colour of a muscle worked this much (0 to 1): half is a muscle that helps, 1 is the one the
