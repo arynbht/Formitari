@@ -1,6 +1,7 @@
-/** Opens the More drawer of the exercise in hand, then every folded exercise. */
+const more = page => page.locator('.ss-more').first().click()
+
+/** Opens every folded exercise. */
 async function openAll(page) {
-  await page.locator('.ss-more').first().click()
   const folded = page.locator('.ss-open[aria-expanded="false"]')
   while (await folded.count()) await folded.first().click()
 }
@@ -11,7 +12,9 @@ export default {
   ready: page => page.getByRole('progressbar').first().waitFor(),
   main: page => page.locator('.set-go'),
   parts: [
-    ['more', page => page.locator('.ss-more').first().click()],
+    ['more', more],
+    ['plates and why', async page => { await more(page); await page.locator('dialog.sheet[open] .ss-why').scrollIntoViewIfNeeded() }],
+    ['reps in reserve', async page => { await more(page); await page.getByRole('group', { name: /reps in reserve$/ }).scrollIntoViewIfNeeded() }],
     ['next exercises open', openAll],
   ],
   beforeNames: openAll,

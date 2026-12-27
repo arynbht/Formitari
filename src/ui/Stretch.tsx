@@ -1,128 +1,101 @@
 import { useEffect, useState } from 'react'
-import { Check, Pause, Play, SkipForward } from 'lucide-react'
-import type { AppState } from '../types'
+import type { AppState, Muscle, Region } from '../types'
 import { STRETCH_BY_ID } from '../data/stretches'
 import { extraTime, PREP_SEC, stretchTotal } from '../lib/mobility'
 import { actions } from '../lib/store'
-import { fmtDuration, SetMarks } from './kit'
-import './stretch.css'
+import { SetMarks } from './kit'
+import { TimedDone, TimedRun, useCountdown } from './Timed'
 
 const POSITION = { standing: 'Standing', wall: 'At a wall', seated: 'Seated', floor: 'On the floor' } as const
 const SWITCH_MS = 3000
-const R = 108, C = 2 * Math.PI * R
-
-type Clock = { endsAt: number } | { left: number }
+/** Joints and areas with no muscle on the body to light. */
+const NO_MUSCLE: ReadonlySet<Region> = new Set<Region>(['Hip flexors', 'Thoracic spine', 'Lower back', 'Neck', 'Wrists', 'Ankles'])
+const isMuscle = (r: Region): r is Muscle => !NO_MUSCLE.has(r)
+const stretchOf = (id: string) => STRETCH_BY_ID[id.replace(/^(warm|cool)-/, '')]
 
 /** The stretch runner: one stretch at a time with a countdown, a few seconds to get into position before each. */
 export function Stretch({ state, onDone }: { state: AppState; onDone: (saved: boolean) => void }) {
   const items = state.current?.extras ?? []
   const [i, setI] = useState(() => { const n = items.findIndex(x => !x.done); return n < 0 ? items.length : n })
   const [phase, setPhase] = useState<'prep' | 'hold'>('prep')
-  const [clock, setClock] = useState<Clock>(() => ({ endsAt: Date.now() + PREP_SEC * 1000 }))
-  const [now, setNow] = useState(() => Date.now())
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const paused = 'left' in clock
   const finished = i >= items.length
   const item = items[i]
+  const clock = useCountdown(PREP_SEC, finished)
+  const { paused } = clock
   const span = (phase === 'prep' ? PREP_SEC : item?.seconds ?? 0) * 1000
-  const left = Math.min(span, paused ? clock.left : Math.max(0, clock.endsAt - now))
+  const left = clock.leftOf(span)
 
-  useEffect(() => {
-    if (paused || finished) return
-    const t = setInterval(() => setNow(Date.now()), 200)
-    return () => clearInterval(t)
-  }, [paused, finished])
-
-  const go = (n: number) => {
-    setI(n); setPhase('prep')
-    setClock(paused ? { left: PREP_SEC * 1000 } : { endsAt: Date.now() + PREP_SEC * 1000 })
-    setNow(Date.now())
-  }
+  const go = (n: number) => { setI(n); setPhase('prep'); clock.restart(PREP_SEC) }
   useEffect(() => {
     if (finished || paused || left > 0) return
-    if (phase === 'prep') { setPhase('hold'); setClock({ endsAt: Date.now() + item.seconds * 1000 }); setNow(Date.now()); return }
+    if (phase === 'prep') { setPhase('hold'); clock.restart(item.seconds); return }
     if (!item.done) actions.toggleExtra(i)
     go(i + 1)
   })
 
-  const doneCount = items.filter(x => x.done).length
+  const held = items.filter(x => x.done)
+  const doneCount = held.length
   if (finished) {
-    const mins = Math.round(items.filter(x => x.done).reduce((t, x) => t + x.seconds, 0) / 60)
+    const mins = Math.max(1, Math.round(held.reduce((t, x) => t + x.seconds, 0) / 60))
     return (
       <div className="str">
-        <div className="str-done">
-          <span className="str-done-ic" aria-hidden="true"><Check size={28} strokeWidth={2.5} /></span>
-          <h1>{doneCount === items.length ? 'That’s the session' : 'Stretch finished'}</h1>
-          <p className="muted">{doneCount
+        <TimedDone
+          title={doneCount === items.length ? 'That’s the session' : 'Stretch finished'}
+          summary={doneCount
             // Only the Special Circumstance program shows a weekly movement total on Today.
-            ? `${doneCount} of ${items.length} done, about ${Math.max(1, mins)} min of stretching.${state.profile?.split === 'special' ? ' It counts toward your movement this week.' : ''}`
-            : 'Nothing was held to the end, so there’s nothing to save.'}</p>
-          <button className="btn primary block" onClick={() => onDone(actions.finishStretch())}>{doneCount ? 'Save stretch' : 'Close'}</button>
-          {doneCount < items.length && <button className="btn block" onClick={() => go(items.findIndex(x => !x.done))}>Back to the stretches</button>}
-          {doneCount > 0 && (!confirmDiscard
-            ? <button className="btn quiet block" onClick={() => setConfirmDiscard(true)}>Discard stretch</button>
-            : <div className="row str-discard-row">
-                <button className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button>
-                <button className="btn grow" onClick={() => setConfirmDiscard(false)}>Keep it</button>
-              </div>)}
-        </div>
+            ? `${doneCount} of ${items.length} done, about ${mins} min of stretching.${state.profile?.split === 'special' ? ' It counts toward your movement this week.' : ''}`
+            : 'Nothing was held to the end, so there’s nothing to save.'}
+          worked={held.flatMap(x => stretchOf(x.id)?.regions.filter(isMuscle) ?? [])}
+          saveLabel={doneCount ? 'Save stretch' : 'Close'}
+          onSave={() => onDone(actions.finishStretch())}
+          back={doneCount < items.length ? { label: 'Back to the stretches', onClick: () => go(items.findIndex(x => !x.done)) } : undefined}
+          discard={doneCount ? {
+            label: 'Discard stretch',
+            lost: `You lose ${doneCount} ${doneCount === 1 ? 'stretch' : 'stretches'} held, about ${mins} min. It won’t go into History.`,
+            onDiscard: () => { actions.cancel(); onDone(false) },
+          } : undefined}
+        />
       </div>
     )
   }
 
-  const s = STRETCH_BY_ID[item.id.replace(/^(warm|cool)-/, '')]
+  const s = stretchOf(item.id)
   const elapsed = span - left
-  const twoSides = phase === 'hold' && !!s?.perSide
-  const second = twoSides && elapsed >= span / 2
+  const twoSides = !!s?.perSide
+  const second = phase === 'hold' && twoSides && elapsed >= span / 2
   const switching = second && elapsed - span / 2 < SWITCH_MS
   const label = phase === 'prep' ? 'Get into position' : paused ? 'Paused' : switching ? 'Switch sides' : twoSides ? (second ? 'Second side' : 'First side') : item.kind === 'warmup' ? 'Keep moving' : 'Hold'
   const announce = phase === 'prep' ? `Next: ${item.name}. Get into position.` : switching ? 'Switch sides' : second ? 'Second side' : `Go: ${extraTime(item)}`
-  const secsLeft = Math.ceil(left / 1000)
   const minsLeft = Math.ceil((left + stretchTotal(items.slice(i + 1)) * 1000 + (phase === 'prep' ? item.seconds * 1000 : 0)) / 60000)
   const next = items[i + 1]
+  const muscle = s?.regions.find(isMuscle)
+  // One band a side: the line between them is where to switch.
+  const bands = twoSides ? 2 : 1
 
   return (
     <div className="str" data-phase={phase} data-paused={paused || undefined}>
-      <header className="str-head">
-        <div className="str-head-row">
-          <div className="str-head-text">
-            <h1>Stretch</h1>
-            <span className="str-meta num">{i + 1} of {items.length} · {minsLeft} min left</span>
-          </div>
-          <button className="btn sm str-finish" onClick={() => setI(items.length)}>Finish</button>
-        </div>
+      <TimedRun
+        title="Stretch"
+        meta={`${i + 1} of ${items.length} · ${minsLeft} min left`}
+        onFinish={() => setI(items.length)}
+        stageLabel="Current stretch"
+        moveKey={i}
+        where={s ? POSITION[s.position] : 'Sit or lie down'}
+        name={item.name}
+        fill={muscle && { muscle, sets: bands, done: phase === 'hold' ? (bands * elapsed) / span : 0 }}
+        works={s?.regions ?? []}
+        cue={item.cue}
+        secsLeft={Math.ceil(left / 1000)}
+        label={label}
+        switching={switching}
+        announce={announce}
+        next={next ? <>Next, <b>{next.name}</b>, {extraTime(next)}</> : 'Last stretch'}
+        onSkip={() => go(i + 1)}
+        paused={paused}
+        onToggle={() => clock.toggle(left)}
+      >
         <SetMarks groups={[items.map((x, n) => (x.done ? 'done' : n === i ? 'active' : 'todo'))]} />
-      </header>
-
-      <section className="str-stage" aria-label="Current stretch">
-        <div className="str-title" key={i}>
-          <p className="str-where">{s ? POSITION[s.position] : 'Sit or lie down'}</p>
-          <h2>{item.name}</h2>
-        </div>
-
-        <div className="str-clock" role="timer" aria-label={`${label}, ${secsLeft} seconds left`}>
-          <svg viewBox="0 0 240 240" aria-hidden="true">
-            <circle className="str-track" cx="120" cy="120" r={R} />
-            <circle className="str-ring" cx="120" cy="120" r={R} strokeDasharray={C} strokeDashoffset={C * (elapsed / span)} />
-            {twoSides && <line className="str-notch" x1={120 - R - 10} y1="120" x2={120 - R + 10} y2="120" />}
-          </svg>
-          <span className="str-clock-in">
-            <span className="str-secs num">{secsLeft >= 60 ? fmtDuration(secsLeft) : secsLeft}</span>
-            <span className="str-label" key={label} data-switch={switching || undefined}>{label}</span>
-          </span>
-        </div>
-        <p className="str-sr" role="status">{announce}</p>
-
-        <p className="str-cue" key={`cue-${i}`}>{item.cue}</p>
-        {next && <p className="str-next small"><span className="muted">Next</span> <b>{next.name}</b> <span className="muted num">{extraTime(next)}</span></p>}
-      </section>
-
-      <div className="str-dock">
-        <button className="btn str-skip" onClick={() => go(i + 1)}><SkipForward size={18} aria-hidden="true" /> Skip</button>
-        <button className="btn primary str-pause" onClick={() => { setNow(Date.now()); setClock(paused ? { endsAt: Date.now() + clock.left } : { left }) }}>
-          {paused ? <><Play size={18} fill="currentColor" aria-hidden="true" /> Resume</> : <><Pause size={18} fill="currentColor" aria-hidden="true" /> Pause</>}
-        </button>
-      </div>
+      </TimedRun>
     </div>
   )
 }

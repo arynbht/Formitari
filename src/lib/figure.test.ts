@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Muscle } from '../types'
-import { FRAMES, cropFor, fillLayout, outline, spot, tone, type Crop } from './figure'
+import { FRAMES, closeUp, cropFor,fillLayout, outline, pins, spot, tone, viewOf, type Crop } from './figure'
 
 // Record, so a muscle added to the app fails the type check here until the figure draws it.
 const ALL = Object.keys({
@@ -62,8 +62,59 @@ describe('cropFor', () => {
   it('crops to the part a day works', () => {
     expect(cropFor(['Quads', 'Glutes'])).toBe('legs')
     expect(cropFor(['Chest', 'Triceps', 'Core'])).toBe('upper')
-    expect(cropFor(['Chest', 'Quads'])).toBe('whole')
+    expect(cropFor(['Chest', 'Quads'])).toBe('full')
+    expect(cropFor(['Quads', 'Core'])).toBe('legs')
     expect(cropFor([])).toBe('whole')
+  })
+})
+
+describe('the detailed drawings', () => {
+  // The inside-the-shape test above covers where these points are.
+  it('has a spot for every upper muscle on the upper body, and every muscle on the whole one', () => {
+    for (const m of ALL) {
+      expect(spot(m, 'full'), m).toBeDefined()
+      if (!LOWER.includes(m)) expect(spot(m, 'upper'), m).toBeDefined()
+    }
+  })
+
+  it('draws a different shape for the parts of a muscle group', () => {
+    const shapes = (m: Muscle) => FRAMES.upper.drawing.parts[viewOf(m)].filter(p => p.m.includes(m)).map(p => p.d)
+    expect(shapes('Chest')).toHaveLength(2)
+    expect(new Set([...shapes('Shoulders'), ...shapes('Side Delts'), ...shapes('Rear Delts')]).size).toBe(3)
+    expect(shapes('Biceps')).toHaveLength(2)
+    expect(shapes('Triceps')).toHaveLength(2)
+  })
+})
+
+describe('pins', () => {
+  const DAYS: [Crop, number, Muscle[]][] = [
+    ['upper', 260, ['Chest', 'Back', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Chest', 'Back']],
+    ['legs', 145, ['Quads', 'Hamstrings', 'Quads', 'Glutes', 'Hamstrings', 'Calves', 'Core']],
+    ['full', 170, ['Quads', 'Chest', 'Back', 'Hamstrings', 'Shoulders', 'Biceps', 'Triceps', 'Core']],
+  ]
+
+  it('puts each number on its own muscle, apart from the others', () => {
+    for (const [crop, width, muscles] of DAYS) {
+      const { drawing, box: [bx, by, bw, bh] } = FRAMES[crop]
+      const at = pins(muscles, crop, width, 28)!
+      expect(at, crop).toHaveLength(muscles.length)
+      at.forEach((p, i) => {
+        const view = viewOf(muscles[i]), x = bx + p.x * bw
+        const point: [number, number] = [view === 'back' ? drawing.mirror - x : x - drawing.shift, by + p.y * bh]
+        expect(drawing.parts[view].some(s => s.m.includes(muscles[i]) && inside(point, outline(s.d))), `${muscles[i]} on ${crop}`).toBe(true)
+        for (const q of at.slice(0, i)) expect(Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y) * (bh / bw)) * width).toBeGreaterThanOrEqual(27.99)
+      })
+    }
+  })
+
+  it('sits two lifts on one wide muscle side by side', () => {
+    const [a, b] = pins(['Back', 'Back'], 'upper', 260, 28)!
+    expect(Math.abs(a.y - b.y)).toBeLessThan(0.03)
+    expect(a.x).toBeLessThan(b.x)
+  })
+
+  it('says so when a figure is too small for them', () => {
+    expect(pins(['Biceps', 'Biceps', 'Biceps'], 'upper', 60, 28)).toBeUndefined()
   })
 })
 
@@ -78,6 +129,32 @@ describe('fillLayout', () => {
     }
   })
 
+  it('fills each upper muscle as one shape of the detailed upper body, and a leg muscle on the big legs', () => {
+    for (const m of ALL) {
+      const { crop, shapes } = fillLayout(m, 4)
+      expect(crop, m).toBe(LOWER.includes(m) ? 'legs' : 'upper')
+      if (!LOWER.includes(m)) expect(shapes, m).toHaveLength(1)
+    }
+  })
+
+  it('gives every set a label row on a wide enough part of its muscle', () => {
+    // The upper body only: the big legs' shapes are as they were.
+    for (const m of ALL.filter(m => !LOWER.includes(m))) for (let sets = 1; sets <= 5; sets++) {
+      // The workout's row is 52 px of a muscle drawn 300 px tall.
+      const { rows, shapes, box: [, by, , bh], y0, y1 } = fillLayout(m, sets, 52 / 300)
+      const px = 300 / (y1 - y0), polys = shapes.map(outline)
+      expect(rows).toHaveLength(sets)
+      rows.forEach((row, i) => {
+        const y = by + (row.top + row.height / 2) * bh
+        let wide = 0
+        for (let x = 0; x < 320; x += 0.5) if (polys.some(poly => inside([x, y], poly))) wide += 0.5
+        expect(row.height * bh * px, `${m} ${sets}`).toBeGreaterThanOrEqual(51.9)
+        // "Set 1" is about 36 px; a done set's longer label carries its own ground.
+        expect(wide * px, `${m}, set ${i + 1} of ${sets}`).toBeGreaterThanOrEqual(36)
+      })
+    }
+  })
+
   it('keeps the muscle inside its box', () => {
     for (const m of ALL) {
       const { box: [bx, by, bw, bh], shapes, crop } = fillLayout(m, 3)
@@ -87,6 +164,50 @@ describe('fillLayout', () => {
         expect(px >= bx && px <= bx + bw && y >= by && y <= by + bh, m).toBe(true)
       }
     }
+  })
+})
+
+describe('closeUp', () => {
+  it('draws the legs of a squat where design/look.html has them, with all five sets on them', () => {
+    const { scale, x, top, height, rows } = closeUp('Quads', 5)
+    expect(scale).toBeCloseTo(1.98, 1)
+    expect(x).toBeCloseTo(64, 0)
+    expect(top + height / 2).toBeCloseTo(232)
+    expect(height).toBeCloseTo(265)
+    expect(rows).toHaveLength(5)
+  })
+
+  it('gives every band room for a finger and a label on its own muscle', () => {
+    const off: string[] = []
+    for (const m of ALL) for (let sets = 1; sets <= 5; sets++) {
+      const { rows, levels, x, scale, box: [bx] } = closeUp(m, sets)
+      const { shapes, crop, y0, y1 } = fillLayout(m, 1), polys = shapes.map(outline)
+      expect(rows.length, `${m} ${sets}`).toBeGreaterThanOrEqual(Math.min(sets, 2))
+      expect(rows.length).toBeLessThanOrEqual(sets)
+      expect(levels).toHaveLength(rows.length + 1)
+      expect([levels[0], levels[rows.length]]).toEqual([y1, y0])
+      rows.forEach((row, i) => {
+        expect(row.height, `${m} ${sets}`).toBeGreaterThanOrEqual(47.9)
+        const middle = y0 + (row.top + row.height / 2 - (232 - ((y1 - y0) * scale) / 2)) / scale
+        // A done set's label, "✓ 135 × 8", is about 66 px wide.
+        for (const side of [-32, 32]) {
+          const at = bx + (x + row.x + side) / scale - FRAMES[crop].drawing.shift
+          if (!polys.some(poly => inside([at, middle], poly))) off.push(`${m}, band ${i + 1} of ${rows.length}, ${side}`)
+        }
+      })
+    }
+    expect([...new Set(off)]).toEqual([])
+  })
+
+  it('gives a chest all five of its sets, and grows it no wider than that takes', () => {
+    const { x0, x1 } = fillLayout('Chest', 1), { rows, scale, fade } = closeUp('Chest', 5)
+    expect(rows).toHaveLength(5)
+    expect((x1 - x0) * scale).toBeLessThanOrEqual(196.01)
+    expect(fade.whole).toBe(false)
+  })
+
+  it('leaves a back and hamstrings whole, clear of the fade', () => {
+    for (const m of ['Back', 'Hamstrings'] as const) expect(closeUp(m, 5).fade.whole, m).toBe(true)
   })
 })
 
