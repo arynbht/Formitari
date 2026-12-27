@@ -75,18 +75,21 @@ export interface CustomInput {
 }
 
 /**
- * progression reads unfinished and mixed-load sessions before it asks whether the reps changed, and would keep the load
- * of the old reps. When the last best set is far from the chosen reps, it is given that set alone, as a finished session.
+ * The history as progression should read it for the chosen reps.
+ * Same target as last time: reps over it count as the target reached, or progression would take them for a new range.
+ * New target far from the last best set: that set alone, as a finished session, because progression reads unfinished and
+ * mixed-load sessions before it asks whether the reps changed, and would keep the load of the old reps.
  */
 function historyForReps(history: WorkoutRecord[], id: string, setup: Setup, reps: number): WorkoutRecord[] {
   const last = lastSessionOf(history, id, setup)
   if (!last) return history
+  const reading = (we: WorkoutExercise) => history.map(r => (r === last.record ? { ...r, exercises: r.exercises.map(e => (e === last.we ? we : e)) } : r))
+  if (last.we.planned[0]?.reps === reps) return reading({ ...last.we, performed: last.we.performed.map(s => ({ ...s, reps: Math.min(s.reps, reps) })) })
   const e1rm = (s: PerformedSet) => s.weight * (1 + s.reps / 30)
   const [best] = doneSets(last.we).filter(s => s.weight > 0 && s.reps > 0).sort((a, b) => e1rm(b) - e1rm(a))
   // The same distance at which progression calls a rep range changed.
   if (!best || (best.reps <= reps && best.reps >= reps - 2)) return history
-  const we = { ...last.we, planned: [{ weight: best.weight, reps: best.reps }], performed: [best] }
-  return history.map(r => (r === last.record ? { ...r, exercises: r.exercises.map(e => (e === last.we ? we : e)) } : r))
+  return reading({ ...last.we, planned: [{ weight: best.weight, reps: best.reps }], performed: [best] })
 }
 
 function exerciseFor(chosen: CustomExercise, ex: Exercise, { profile, history, setup = 'home', today = todayISO() }: CustomInput): WorkoutExercise {
