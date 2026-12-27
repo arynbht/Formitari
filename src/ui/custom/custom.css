@@ -30,6 +30,8 @@ section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-
 .cw-undo { position: fixed; left: var(--float-gap); right: var(--float-gap); bottom: calc(max(var(--tabbar-h), var(--float-bottom) + var(--dock-h, 0px)) + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); max-width: 560px; margin-inline: auto; padding: var(--s1) var(--s1) var(--s1) var(--s5); border-radius: var(--r-big); background: var(--float); box-shadow: var(--elev-3); }
 .cw-undo span { min-width: 0; overflow-wrap: anywhere; }
 .cw-undo .btn { flex: none; color: var(--text); }
+/* While it shows, the page can scroll its last row out from under it */
+.plan > div:not([hidden]):has(.cw-undo) ~ .plan-more { padding-bottom: 4rem; }
 
 /* Sheets. The library keeps one height, so it does not jump as a search narrows it. */
 .cw-add { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 70dvh; padding: 0 var(--s-screen); }
