@@ -7,6 +7,7 @@ const workout = async page => {
   await filled(page)
   await page.getByRole('region', { name: 'Your week' }).getByRole('button', { name: /min,/ }).first().click()
 }
+const lift = async page => { await workout(page); await page.locator('.cw-lift').first().click() }
 const daySheet = async page => { await workout(page); await press(page, /day: .+\. Change$/) }
 
 export default {
@@ -16,6 +17,9 @@ export default {
   parts: [
     ['week', workout],
     ['empty week', page => press(page, 'Start empty')],
+    ['add', async page => { await workout(page); await press(page, 'Add exercise', true) }],
+    ['exercise', lift],
+    ['removed', async page => { await lift(page); await press(page, /^Remove from /) }],
     ['day', daySheet],
     ['clear', async page => { await daySheet(page); await press(page, 'Clear day', true) }],
     ['copy', async page => { await workout(page); await press(page, /^Copy .+ to other days$/) }],
