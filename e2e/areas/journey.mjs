@@ -130,6 +130,7 @@ ok('library expands', (await page.locator('section[aria-label="Exercise library"
 await page.getByRole('button', { name: 'Body' }).last().click()
 await page.getByRole('button', { name: 'Log weigh-in' }).click()
 ok('weigh-in logs', (await page.getByRole('button', { name: /Delete weigh-in/ }).count()) === 1)
+await page.getByRole('group', { name: 'Body view' }).getByRole('button', { name: 'Plan', exact: true }).click()
 await page.getByRole('button', { name: 'Start this plan' }).click()
 await page.getByText('kcal / day').waitFor()
 ok('weight-loss plan shows calories, protein and steps', (await page.locator('.facts dd').count()) === 4)
