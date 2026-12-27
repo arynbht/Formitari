@@ -42,7 +42,8 @@ function Gauge({ we, ex, at, unit, onUndo }: { we: WorkoutExercise; ex?: Exercis
                 ? <button type="button" className="ss-set-done" aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => onUndo(si)}>
                     <span><Check size={14} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{load}{s.rir !== undefined && <small>{s.rir === 4 ? '4+' : s.rir} left</small>}</span>
                   </button>
-                : <span>Set {si + 1}{si !== at && <small>{load}</small>}</span>}
+                // The fill is a count from the bottom, and past BANDS the labels scroll over it.
+                : <span className={si < done || sets > BANDS ? 'ss-on-lit' : undefined}>Set {si + 1}{si !== at && <small>{load}</small>}</span>}
             </li>
           )
         })}
