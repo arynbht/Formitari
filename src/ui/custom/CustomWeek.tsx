@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronDown, Copy } from 'lucide-react'
 import { BY_ID } from '../../data/exercises'
 import { copyDay, dayInfo, setDay, weekSets } from '../../lib/custom'
@@ -145,17 +145,19 @@ function DaySheet({ week, at, onDone }: { week: Week; at: number; onDone: () => 
   )
 }
 
-/** Saved as it is typed. A field left empty keeps the last name. */
+/** Saved as it is typed. An emptied field puts back the name from before the edit, not the last letter deleted. */
 function NameField({ day, onName }: { day: Workout; onName: (name: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const before = useRef(day.name)
   return (
     <label className="field">
       Name
       <input type="text" maxLength={24} enterKeyHint="done" value={draft ?? day.name}
         onChange={e => {
+          if (draft === null) before.current = day.name
           setDraft(e.target.value)
-          const name = e.target.value.trim()
-          if (name && name !== day.name) onName(name)
+          const name = e.target.value.trim() || before.current
+          if (name !== day.name) onName(name)
         }}
         onBlur={() => setDraft(null)}
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
