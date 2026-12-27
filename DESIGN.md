@@ -91,9 +91,25 @@ Still to build, by the first screen that needs them:
 
 - **Sentence.** Settings for today read as a sentence with underlined words you can tap:
   "Lift for 60 min, full gym, any focus". Used only where there are two to four of them.
-- **Body.** The figure, front and back, from the shapes already in `MuscleMap.tsx`. It takes
-  how much each muscle is worked, and can be cropped to the part that matters.
 - **Empty, loading, error, done.** One way for each: a short sentence and one action.
+
+### Body (`src/ui/BodyFigure.tsx`, facts in `src/lib/figure.ts`)
+
+The one drawing of a body. Don't draw another.
+
+| To | Use |
+| --- | --- |
+| show what is worked | `<BodyFigure load={{ Quads: 1, Glutes: 0.5 }} />`: 1 is worked, 0.5 helps, between them is in between |
+| pick a side | `view`: `both` (default: one body, front on the left, back on the right), `front`, `back` |
+| show only the part a day works | `crop={cropFor(muscles)}`: `whole`, `upper` or `legs`. `thighs` and `shins` are the legs cut for a square |
+| fill one muscle, a band per set | `<BodyFigure fill={{ muscle, sets, done }} />`. `fillLayout(muscle, sets).bands` says where each band is, from the bottom, as fractions of the figure's box: lay the labels over it |
+| draw a line to a muscle | `spot(muscle, crop)`: the view that shows it and a point inside it, as fractions of the box; nothing when the crop leaves it out |
+
+It is as wide as its container, from 40 px to the whole phone; the screen sets that width.
+`MuscleMap` (a day or a week) and `MuscleThumb` (one exercise) draw with it.
+
+The figure is hidden from screen readers. **The screen names the muscles in words**, and
+anything tapped on a body is also a button.
 
 ## Screens
 
