@@ -70,3 +70,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 A check running across midnight can fail: the day picked for Today stops being today (seen once while building, at 00:00 UTC). · seen on T-0102
 - 2026-12-27 A check that runs across local midnight fails: the app closes a workout left open from the day before. It happened once while building, at 00:00 UTC. · seen on T-0101
 - 2026-12-27 `e2e/areas/workout.mjs` checks the +30s button, so T-0123 changes that line when it replaces the button. · seen on T-0101
+- 2026-12-27 App bug, for T-0125: the weekday chips in "Split and weekdays" can't change the training days. Each toggle starts from `trainingDays()`, which returns the default days unless exactly the right number is saved, so one tap snaps back. · seen on T-0103
