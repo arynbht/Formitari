@@ -99,3 +99,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `Today.tsx` while a session is away is two lines of text, and says "Open the Workout tab" when the tab is named Stretch or Circuit. · seen on T-0122
 - 2026-12-27 `src/lib/today.ts` passes no tight spots to `generateMobility`, so the Stretch session ignores them (row 22 of `docs/engine-notes.md`). · seen on T-0119
 - 2026-12-27 The message at the 4 tight-spot limit (`src/ui/ProfileFields.tsx`) is not announced to screen readers. · seen on T-0119
+- 2026-12-27 `Row` in `src/ui/kit.tsx` can't set `aria-haspopup`, so library rows no longer say they open a dialog. · seen on T-0125
+- 2026-12-27 DESIGN.md's "Sentence" part isn't in the kit; Plan builds its own in `plan.css`. · seen on T-0125
+- 2026-12-27 `src/ui/motion.css` still has `.plan-btn` and `.plan-rot li` rules that nothing on Plan needs. · seen on T-0125
