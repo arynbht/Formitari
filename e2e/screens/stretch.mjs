@@ -32,6 +32,31 @@ export async function start(page) {
   await page.getByRole('timer').waitFor()
 }
 
+/**
+ * The move, the time left, pause and next are on the first screen with nothing over them, and the move and the time are
+ * large enough for two metres. Throws what is wrong.
+ */
+export async function atAGlance(page) {
+  const wrong = []
+  for (const [what, el, px] of [
+    ['the move', page.locator('.str-title h2'), 32],
+    ['the time left', page.locator('.str-secs'), 64],
+    ['pause', page.getByRole('button', { name: 'Pause' })],
+    ['next', page.locator('.str-up p')],
+    ['skip', page.locator('.str-up button')],
+  ]) {
+    const why = await el.evaluate((el, px) => {
+      const b = el.getBoundingClientRect()
+      if (b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth) return 'is off the screen'
+      if (!el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))) return 'is covered'
+      const size = parseFloat(getComputedStyle(el).fontSize)
+      return px && size < px ? `is ${size}px, under ${px}px` : ''
+    }, px)
+    if (why) wrong.push(`${what} ${why}`)
+  }
+  if (wrong.length) throw new Error(wrong.join(', '))
+}
+
 export default {
   // A picture has no controls, and is on the app's origin, so the saved data can be put there.
   route: '/icon-192.png',
@@ -40,7 +65,23 @@ export default {
   parts: [
     ['time', page => press(page, /^Time:/)],
     ['focus', page => press(page, /^Focus:/)],
-    ['runner', start],
+    ['runner', async page => {
+      await start(page)
+      await atAGlance(page)
+    }],
+    ['large-text', async page => {
+      await start(page)
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+      await atAGlance(page)
+    }],
+    ['summary', async page => {
+      await start(page)
+      await page.clock.fastForward(6000)
+      await page.getByRole('timer', { name: /^(Hold|Keep moving|First side),/ }).waitFor()
+      await page.clock.fastForward(200_000)
+      await page.getByText(/^2 of /).waitFor()
+      await press(page, 'Finish')
+    }],
     ['finished', async page => {
       await start(page)
       await page.clock.fastForward(6000)
