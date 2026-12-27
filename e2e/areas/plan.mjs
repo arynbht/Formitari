@@ -108,8 +108,8 @@ export default async function plan({ regular, ok, axe, errors }) {
   is('the large body is the detailed one', await early.locator('.plan-map .bf').getAttribute('data-crop'), 'full')
 
   /** Numbers that sit on the body, on each other or on the exercises, or more than `reach` px from their muscle. */
-  const misplaced = (page, reach) => page.evaluate(reach => {
-    const svg = document.querySelector('.plan-map .bf')
+  const misplaced = (page, reach, week = 'This week') => page.evaluate(([reach, week]) => {
+    const section = document.querySelector(`section[aria-label="${week}"]`), svg = section.querySelector('.plan-map .bf')
     svg.scrollIntoView({ block: 'center' })
     const nav = document.querySelector('.tabbar')
     nav.style.visibility = 'hidden'
@@ -120,7 +120,7 @@ export default async function plan({ regular, ok, axe, errors }) {
       r.selectNodeContents(e)
       const { left, right } = r.getBoundingClientRect(), box = e.getBoundingClientRect()
       const line = parseFloat(getComputedStyle(e).lineHeight), top = e.matches('dt, dd') ? box.top : r.getBoundingClientRect().top
-      return { left, right, top, bottom: e.matches('dt, dd') ? top + line : r.getBoundingClientRect().bottom }
+      return { left, right, top, bottom: e.matches('dt, dd') ? Math.max(top + line, box.bottom) : r.getBoundingClientRect().bottom }
     }
     const cross = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
     const onBody = p => {
@@ -128,8 +128,8 @@ export default async function plan({ regular, ok, axe, errors }) {
         if (document.elementsFromPoint(x, y).some(el => el.matches('.plan-map .bf path'))) return true
       return false
     }
-    const rows = [...document.querySelectorAll('.plan-map dl > div')].map(e => ({ muscle: e.dataset.muscle, parts: [...e.children].map(text) }))
-    const lifts = [...document.querySelectorAll('.plan-lifts li span')].map(text)
+    const rows = [...section.querySelectorAll('.plan-map dl > div')].map(e => ({ muscle: e.dataset.muscle, parts: [...e.children].map(text) }))
+    const lifts = [...section.querySelectorAll('.plan-lifts li span')].map(text)
     const bad = []
     rows.forEach((row, i) => {
       for (const p of row.parts) {
@@ -146,14 +146,14 @@ export default async function plan({ regular, ok, axe, errors }) {
     nav.style.visibility = ''
     scrollTo(0, 0)
     return [...new Set(bad)]
-  }, reach)
+  }, [reach, week])
   ok('the week’s muscles have their sets written', await early.locator('.plan-map dl > div').count() > 4)
   is('each muscle’s sets sit beside that muscle, and nothing overlaps', await misplaced(early, 12), [])
   /** The least room between two numbers down one side of the body. */
-  const apart = page => page.evaluate(() => Math.min(...['front', 'back'].map(side => {
-    const boxes = [...document.querySelectorAll(`section[aria-label="This week"] .plan-map dl > [data-side="${side}"]`)].map(e => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+  const apart = (page, week = 'This week') => page.evaluate(week => Math.min(...['front', 'back'].map(side => {
+    const boxes = [...document.querySelectorAll(`section[aria-label="${week}"] .plan-map dl > [data-side="${side}"]`)].map(e => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)
     return Math.floor(Math.min(99, ...boxes.slice(1).map((b, i) => b.top - boxes[i].bottom)))
-  })))
+  })), week)
   const room = await apart(early)
   ok('the numbers stand apart as drawn', room >= 4, `${room}px between the closest two`)
   // Every muscle at once is the fullest the two columns get
@@ -162,11 +162,63 @@ export default async function plan({ regular, ok, axe, errors }) {
   for (const x of exercises) Object.assign(x, { exerciseId: ids.find(m => m[2] === x.name)[1], performed: [{ done: true, reps: 8, weight: 10 }] })
   const all = await regular('plan', { history: [{ ...finished, exercises }] })
   await all.locator('.plan-map').waitFor()
-  is('all sixteen muscles can be written at once', await all.locator('.plan-map dl > div').count(), MUSCLES.length)
-  // Nine numbers down one side can't all be level with their muscles, so they may sit further off
+  is('all sixteen muscles can be written at once, the three delts as one', await all.locator('.plan-map dl > div').count(), MUSCLES.length - 2)
+  is('one number is called Delts', (await all.locator('.plan-map dt').allInnerTexts()).filter(t => /delt|shoulder/i.test(t)), ['Delts'])
+  ok('and the three are apart in words after the exercises', /^Delt sets a week: front [\d.]+, side [\d.]+, rear [\d.]+$/.test(await all.locator('.plan-delts').innerText())
+    && await all.evaluate(() => document.querySelector('.plan-delts').getBoundingClientRect().top >= document.querySelector('.plan-lifts, .plan-picked').getBoundingClientRect().bottom))
+  // Seven numbers down one side can't all be level with their muscles, so they may sit further off
   is('with every muscle written, nothing overlaps', await misplaced(all, 90), [])
   await early.setViewportSize({ width: 360, height: 640 })
   is('nothing overlaps on the narrowest phone', await misplaced(early, 60), [])
+  /** The room between the longest exercise name and the nearest number beside the body. */
+  const beside = (page, week) => page.evaluate(week => {
+    const section = document.querySelector(`section[aria-label="${week}"]`)
+    const right = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right }
+    const names = [...section.querySelectorAll('.plan-lifts li span:first-child')]
+    const numbers = [...section.querySelectorAll('.plan-map dl > [data-side="front"]')]
+    return names.length && numbers.length ? Math.floor(Math.min(...numbers.map(e => e.getBoundingClientRect().left)) - Math.max(...names.map(right))) : -1
+  }, week)
+  const roomBeside = async (page, week, who) => {
+    for (const width of [360, 390, 430]) {
+      await page.setViewportSize({ width, height: 664 })
+      const free = await beside(page, week)
+      ok(`${who}, ${width} wide: at least 12px between a name and the numbers`, free >= 12, `${free}px`)
+    }
+    await page.setViewportSize({ width: 390, height: 664 })
+  }
+  await roomBeside(early, 'This week', 'Auto')
+
+  // ---- The stretch line goes with the picked day
+  await early.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('workstep-v1'))
+    state.profile.stretchDays = [2]
+    localStorage.setItem('workstep-v1', JSON.stringify(state))
+  })
+  await early.reload()
+  await day.first().waitFor()
+  const line = []
+  for (const i of [0, 2, 6]) {
+    await day.nth(i).click()
+    line.push(await early.locator('.plan-key').count())
+  }
+  is('the stretch line shows on the picked stretch day only', line, [0, 1, 0])
+
+  // ---- The same numbers in Custom’s week. In a window of its own, unwatched: its controls are the custom area's.
+  const context = await early.context().browser().newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, storageState: await early.context().storageState() })
+  const mine = await context.newPage()
+  await mine.clock.setFixedTime(new Date('2030-01-07T09:00:00'))
+  await mine.goto(early.url())
+  await mine.getByRole('button', { name: 'Custom', exact: true }).click()
+  await mine.getByRole('button', { name: 'Start from my Auto week', exact: true }).click()
+  const own = mine.locator('section[aria-label="Your week"]')
+  await own.locator('.plan-day').first().click()
+  await roomBeside(mine, 'Your week', 'Custom')
+  is('Custom writes the delts as one number', (await own.locator('.plan-map dt').allInnerTexts()).filter(t => /delt|shoulder/i.test(t)), ['Delts'])
+  ok('and the three apart in words', (await own.locator('.plan-delts').innerText()).startsWith('Delt sets a week: '))
+  is('Custom’s numbers sit beside their muscles', await misplaced(mine, 12, 'Your week'), [])
+  const ownRoom = await apart(mine, 'Your week')
+  ok('and stand apart', ownRoom >= 4, `${ownRoom}px between the closest two`)
+  await context.close()
 
   // ---- A week part gone: Thursday, with Tuesday done
   const late = await regular('plan', { history: [{ ...finished, date: '2030-01-08' }] })
