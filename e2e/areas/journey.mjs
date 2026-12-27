@@ -71,10 +71,12 @@ await page.locator('.ss-more').first().click()
 const note = page.getByLabel(/^Note for/).first()
 await note.fill('seat 4'); 
 ok('note field accepts text', (await note.inputValue()) === 'seat 4')
-// add set
+// add set (in the same More sheet)
 const laterBefore = await page.locator('.ss-later').first().innerText()
 await page.getByRole('button', { name: 'Add set' }).first().click()
 ok('add set', (await page.locator('.ss-later').first().innerText()) !== laterBefore, laterBefore)
+const closeMore = () => page.locator('dialog.sheet[open]').getByRole('button', { name: 'Close' }).click()
+await closeMore()
 // swap
 // Only the exercise in hand is open; the next ones open with Show sets.
 await page.getByRole('button', { name: 'Show sets' }).first().click()
@@ -96,6 +98,7 @@ await page.reload()
 await page.getByRole('progressbar').waitFor()
 await page.locator('.ss-more').first().click()
 ok('reload keeps the active workout and the note', (await page.getByLabel(/^Note for/).first().inputValue()) === 'seat 4')
+await closeMore()
 // complete everything
 const checks = page.locator('.check[aria-pressed="false"]')
 for (let guard = 0; (await checks.count()) > 0 && guard < 200; guard++) { await checks.first().click(); await page.getByRole('button', { name: 'Dismiss rest timer' }).click().catch(() => {}) }

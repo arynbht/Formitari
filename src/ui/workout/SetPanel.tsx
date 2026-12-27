@@ -1,70 +1,58 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeftRight, Check, Dumbbell, Minus, Plus, SkipForward } from 'lucide-react'
+import { ArrowLeftRight, Check, Minus, Plus, SkipForward } from 'lucide-react'
 import type { Exercise, Unit, WorkoutExercise } from '../../types'
 import { actions } from '../../lib/store'
-import { fillLayout } from '../../lib/figure'
+import { closeUp } from '../../lib/figure'
 import { displayWeight, toKg } from '../../lib/units'
 import { BodyFigure } from '../BodyFigure'
-import { NumField, Seg } from '../kit'
-import { PlateStack, platesText } from '../plate'
-
-/** The height of one set on the muscle, and how many show before the list scrolls. */
-const BAND = 52
-const BANDS = 5
-/** A tall narrow muscle is drawn taller, up to TALL, until it is about ACROSS wide. */
-const TALL = 300
-const ACROSS = 140
-/** The most a label moves off centre to stay on its muscle. */
-const SHIFT = 24
+import { NumField } from '../kit'
 
 /** Padding that moves a label off centre, only as far as the row has room beside it: none with large text. */
 const nudge = (px: number) => `min(${Math.max(0, px)}px, max(0px, 100% - 6.5em))`
-
-/** Brings a panel that was just opened above the dock. Outside the component, so it runs on opening only. */
-const reveal = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'nearest' })
 
 /** The muscle in hand, filling a band per set done. The sets are written on it, and undone there. */
 function Gauge({ we, ex, at, unit, onUndo }: { we: WorkoutExercise; ex?: Exercise; at: number; unit: Unit; onUndo: (si: number) => void }) {
   const list = useRef<HTMLOListElement>(null)
   const sets = we.performed.length
-  const shown = Math.min(sets, BANDS)
   const done = we.performed.filter(s => s.done).length
+  const near = ex && closeUp(ex.muscle, sets)
+  // An exercise the library no longer has keeps its sets, in a plain column.
+  const rows = near?.rows ?? Array.from({ length: Math.min(sets, 5) }, (_, i) => ({ top: 340 - i * 48, height: 48, x: 0 }))
+  const shown = rows.length
+  const scrolls = sets > shown
+  const band = rows[0].height
+  const span = { top: rows[shown - 1].top, height: band * shown }
+  // With more sets than the muscle has room for, the list scrolls and the filling is that of the sets in view.
+  const [first, setFirst] = useState(0)
   // The list runs from the bottom up, so scrolling towards later sets is negative.
-  useEffect(() => { if (list.current) list.current.scrollTop = -Math.max(0, at - 2) * BAND }, [at])
-  const plain = ex && fillLayout(ex.muscle, sets)
-  const muscle = plain ? Math.min(TALL, Math.max(shown * BAND, (ACROSS * (plain.y1 - plain.y0)) / (plain.x1 - plain.x0))) : shown * BAND
-  // The drawing leaves a tenth of the muscle's height above and below it.
-  const height = muscle * 1.2
-  const least = sets > BANDS ? 0 : BAND / muscle
-  const layout = ex && fillLayout(ex.muscle, sets, least)
-  const width = layout ? (height * layout.box[2]) / layout.box[3] : 0
-  // With every set on show each label has its own part of the muscle; more than that scroll.
-  const rows = sets > BANDS ? undefined : layout?.rows
-  const span = rows ? { top: rows[sets - 1].top * height, height: rows[0].height * sets * height } : { top: muscle * 0.1, height: shown * BAND }
+  useEffect(() => { if (list.current) list.current.scrollTop = -Math.max(0, Math.min(sets - shown, at - 1)) * band }, [at, sets, shown, band])
+  const risen = Math.max(0, Math.min(shown, done - (scrolls ? first : 0)))
   return (
-    <div className="ss-gauge" style={{ height }}>
-      {ex && (
-        <div className="ss-limb" style={{ width }}>
-          <BodyFigure fill={{ muscle: ex.muscle, sets, done, least }} />
+    <div className="ss-gauge" style={{ '--x': `${near?.x ?? 64}px` } as CSSProperties}>
+      {ex && near && (
+        <div className="ss-limb">
+          <BodyFigure fill={{ muscle: ex.muscle, sets: shown, done: risen, box: near.box, level: near.levels[risen] }} />
         </div>
       )}
-      <ol ref={list} className="ss-bands ss-later" style={span} aria-label="Sets, from the bottom up">
+      <ol ref={list} className="ss-bands ss-later" style={span} aria-label="Sets, from the bottom up" tabIndex={scrolls ? 0 : undefined} onScroll={e => setFirst(Math.round(-e.currentTarget.scrollTop / band))}>
         {we.performed.map((s, si) => {
           const load = `${s.weight > 0 ? `${displayWeight(s.weight, unit)} × ` : ''}${s.reps}${ex?.hold ? ' s' : ''}`
-          const x = rows ? Math.max(-SHIFT, Math.min(SHIFT, (rows[si].x - 0.5) * width)) : 0
+          const lit = si < done ? 'ss-on-lit' : undefined
+          const x = rows[Math.max(0, Math.min(shown - 1, si - (scrolls ? first : 0)))].x
+          const reserve = s.done && s.rir !== undefined ? `ss-rir-${si}` : undefined
           return (
-            <li key={si} aria-current={si === at ? 'step' : undefined} style={{ minHeight: rows ? rows[si].height * height : BAND, paddingLeft: nudge(2 * x), paddingRight: nudge(-2 * x) }}>
+            <li key={si} aria-current={si === at ? 'step' : undefined} style={{ height: band, paddingLeft: nudge(2 * x), paddingRight: nudge(-2 * x) }}>
               {s.done
-                ? <button type="button" className="ss-set-done" aria-pressed="true" aria-label={`Undo set ${si + 1}`} onClick={() => onUndo(si)}>
-                    <span><Check size={14} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{load}{s.rir !== undefined && <small>{s.rir === 4 ? '4+' : s.rir} left</small>}</span>
+                ? <button type="button" className="ss-set-done" aria-pressed="true" aria-label={`Undo set ${si + 1}`} aria-describedby={reserve} onClick={() => onUndo(si)}>
+                    <span className={lit}><Check size={13} strokeWidth={3} aria-hidden="true" className="ss-done-ic" />{load}</span>
                   </button>
-                // The fill is a count from the bottom, and past BANDS the labels scroll over it.
-                : <span className={si < done || sets > BANDS ? 'ss-on-lit' : undefined}>Set {si + 1}{si !== at && <small>{load}</small>}</span>}
+                : <span className={lit}>Set {si + 1}<span className="ss-sr">, {load}</span></span>}
+              {reserve && <span id={reserve} className="ss-sr">{s.rir === 4 ? '4 or more' : s.rir} reps in reserve</span>}
             </li>
           )
         })}
       </ol>
-      {sets > BANDS && <p className="ss-count-sets">{sets} sets</p>}
+      {scrolls && <p className="ss-count-sets" style={{ top: near ? near.top + near.height : span.top + span.height }}>{sets} sets</p>}
     </div>
   )
 }
@@ -79,87 +67,42 @@ function Lift({ label, value, unit, step, max, less, more, onChange }: {
       <NumField label={label} value={value} step={step} max={max} onCommit={onChange} />
       <span className="ss-unit" aria-hidden="true">{unit}</span>
       <span className="ss-pm">
-        <button type="button" className="icon-btn" aria-label={less} onClick={() => by(-step)}><Minus size={24} aria-hidden="true" /></button>
-        <button type="button" className="icon-btn" aria-label={more} onClick={() => by(step)}><Plus size={24} aria-hidden="true" /></button>
+        <button type="button" className="icon-btn" aria-label={less} onClick={() => by(-step)}><Minus size={22} aria-hidden="true" /></button>
+        <button type="button" className="icon-btn" aria-label={more} onClick={() => by(step)}><Plus size={22} aria-hidden="true" /></button>
       </span>
     </div>
   )
 }
 
-export function SetPanel({ we, ex, ei, si, unit, why, ramp, best, prTarget, prevNote, notices, onTick, onSwap, onTaken, dock }: {
+export function SetPanel({ we, ex, ei, si, unit, onTick, onSwap, onMore, dock }: {
   we: WorkoutExercise; ex?: Exercise; ei: number; si: number; unit: Unit
-  why: string; ramp: string | null; best: string | null; prTarget: boolean; prevNote?: string | null
-  notices: ReactNode
-  onTick: (si: number) => void; onSwap: () => void
-  /** Only for a machine or cable exercise. */
-  onTaken?: () => void
+  onTick: (si: number) => void; onSwap: () => void; onMore: () => void
   dock: (complete: ReactNode) => ReactNode
 }) {
-  const [panel, setPanel] = useState<'why' | 'rir' | 'more' | null>(null)
   const set = we.performed[si]
   const hold = !!ex?.hold
   const step = unit === 'lb' ? 5 : 2.5
   const unitLabel = ex?.equipment === 'Bodyweight' ? `+${unit}` : unit
-  const plates = ex?.equipment === 'Barbell' && set.weight > 0 ? platesText(set.weight, unit) : null
-  const toggle = (name: NonNullable<typeof panel>) => ({ type: 'button' as const, 'aria-expanded': panel === name, onClick: () => setPanel(p => (p === name ? null : name)) })
 
   return (
     <section className="ss-card ss-card-active" aria-label={we.name}>
       <div className="ss-stage" data-active-set="true">
-      <div className="ss-hand">
         <Gauge we={we} ex={ex} at={si} unit={unit} onUndo={onTick} />
         <div className="ss-numbers">
-          <h3>{we.name}</h3>
-          <p className="ss-muscles">
-            {ex && <span className="ss-muscle-names">{[ex.muscle, ...ex.secondary].join(', ')}</span>}
-            {we.pair !== undefined && <span className="tag pair-tag">Superset</span>}
-            {prTarget && <span className="tag ok">PR target</span>}
-          </p>
+          <h3 data-long={we.name.length > 28 || undefined}>{we.name}</h3>
           <div className="ss-acts">
             <button type="button" className="btn quiet" aria-label={`Swap ${we.name}`} onClick={onSwap}><ArrowLeftRight size={19} aria-hidden="true" />Swap</button>
             <button type="button" className="btn quiet" aria-label={`Skip ${we.name}`} onClick={() => actions.skipExercise(ei, true)}><SkipForward size={19} aria-hidden="true" />Skip</button>
+            <button type="button" className="btn quiet ss-more" aria-haspopup="dialog" onClick={onMore}>More</button>
           </div>
           <Lift label={`Set ${si + 1} weight`} value={displayWeight(set.weight, unit)} unit={unitLabel} step={step}
             less={`Minus ${step} ${unit}, set ${si + 1}`} more={`Plus ${step} ${unit}, set ${si + 1}`} onChange={n => actions.logSet(ei, si, { weight: toKg(n, unit) })} />
           <Lift label={`Set ${si + 1} ${hold ? 'seconds' : 'reps'}`} value={set.reps} unit={hold ? 'sec' : 'reps'} step={1} max={1000}
             less={`Minus 1 ${hold ? 'second' : 'rep'}, set ${si + 1}`} more={`Plus 1 ${hold ? 'second' : 'rep'}, set ${si + 1}`} onChange={n => actions.logSet(ei, si, { reps: Math.round(n) })} />
         </div>
-      </div>
-      {notices}
-      <div className="ss-tools">
-        <button className="btn quiet ss-hint" {...toggle('why')}>{ex?.equipment === 'Barbell' ? 'Plates' : 'Why'}</button>
-        <button className="btn quiet" {...toggle('rir')}>{set.rir === undefined ? 'Reserve' : `Reserve ${set.rir === 4 ? '4+' : set.rir}`}</button>
-        <button className="btn quiet ss-more" {...toggle('more')}>More</button>
-        <button type="button" className="btn quiet" onClick={() => actions.addSet(ei)}>Add set</button>
-      </div>
-      {panel === 'why' && (
-        <div className="ss-panel ss-why" ref={reveal}>
-          {plates && <div className="set-plates"><PlateStack totalKg={set.weight} unit={unit} size="lg" /><span>{plates}</span></div>}
-          {why && <p>{why}</p>}
-          {ramp && <p>Warm up: {ramp}</p>}
-          {best && <p>Best so far {best}</p>}
-        </div>
-      )}
-      {panel === 'rir' && (
-        <div className="ss-panel" ref={reveal}>
-          <p aria-hidden="true">Reps left in the tank (optional)</p>
-          <Seg label={`Set ${si + 1} reps in reserve`} value={set.rir ?? -1}
-            onChange={v => actions.logSet(ei, si, { rir: v === set.rir ? undefined : v })}
-            options={[0, 1, 2, 3, 4].map(n => ({ value: n, label: n === 4 ? '4+' : String(n) }))} />
-        </div>
-      )}
-      {panel === 'more' && (
-        <div className="ss-panel" ref={reveal}>
-          <input type="text" className="note" maxLength={120} aria-label={`Note for ${we.name}`} placeholder={prevNote ? `Last time: ${prevNote}` : 'Note for next time (seat height, grip…)'} value={we.note ?? ''} onChange={e => actions.setNote(ei, e.target.value)} />
-          <div className="ss-panel-row">
-            {onTaken && <button type="button" className="btn" aria-label={`Machine taken: ${we.name}`} onClick={onTaken}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>}
-            {we.performed.length > 1 && <button type="button" className="btn quiet" onClick={() => actions.removeSet(ei, we.performed.length - 1)}>Remove last</button>}
-          </div>
-        </div>
-      )}
-      {dock(
-        <button type="button" className="btn primary check set-go" aria-pressed="false" aria-label={`Complete set ${si + 1}`} onClick={() => onTick(si)}>Complete set {si + 1}</button>,
-      )}
+        {dock(
+          <button type="button" className="btn primary check set-go" aria-pressed="false" aria-label={`Complete set ${si + 1}`} onClick={() => onTick(si)}>Complete set {si + 1}</button>,
+        )}
       </div>
     </section>
   )
