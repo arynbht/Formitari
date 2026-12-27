@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { FRAMES, fillLayout, tone, type Box, type Crop, type View } from '../lib/figure'
+import { FRAMES, fillLayout, fillLevel, tone, type Box, type Crop, type View } from '../lib/figure'
 import type { Muscle } from '../types'
 import './figure.css'
 
@@ -27,7 +27,7 @@ export function BodyFigure({ load = {}, view = 'both', crop = 'whole', fill, cla
   const { drawing } = frame
   const shown = close?.view ?? view
   // How far up the colour has risen, in the drawing's units.
-  const level = fill?.level !== undefined ? fill.level : fill && close && fill.done > 0 ?close.box[1] + close.bands[Math.min(fill.done, fill.sets) - 1].top * close.box[3] : close?.y1
+  const level = fill?.level ?? (fill && close && fillLevel(close, fill.done))
   const halves = [
     { side: 'left', transform: drawing.left, from: shown === 'back' ? 'back' as const : 'front' as const },
     { side: 'right', transform: drawing.right, from: shown === 'front' ? 'front' as const : 'back' as const },

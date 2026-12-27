@@ -387,6 +387,13 @@ export function fillLayout(muscle: Muscle, sets: number, least = 0) {
   return { view, crop, box, shapes, x0, x1, y0, y1, bands, rows }
 }
 
+/** How high the colour stands, in the drawing's units, with `done` sets filled. A timer fills part of a set. */
+export function fillLevel({ y1, bands, box: [, by, , bh] }: Pick<ReturnType<typeof fillLayout>, 'y1' | 'bands' | 'box'>, done: number): number {
+  if (done <= 0) return y1
+  const band = bands[Math.min(Math.ceil(done), bands.length) - 1]
+  return by + (band.top + Math.max(0, Math.ceil(done) - done) * band.height) * bh
+}
+
 /** The column the workout draws its muscle in, in screen pixels: where the muscle's middle sits, the least a
     set's band is tall (a finger's target), the width a label needs, the width a muscle shows whole at, how far a
     band may reach past a muscle's end with its label still on it, and how wide a short muscle may grow for its sets. */
