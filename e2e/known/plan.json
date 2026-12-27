@@ -1,0 +1,5 @@
+[
+  { "check": "too few weekdays is said", "card": "T-0125" },
+  { "check": "the week follows the new weekdays", "card": "T-0125" },
+  { "check": "the weekdays are still set after a reload", "card": "T-0125" }
+]
