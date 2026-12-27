@@ -82,6 +82,7 @@ export default async function welcome({ open, ok, axe, errors }) {
   await press(one, /Start workout/)
   await one.getByRole('button', { name: 'Complete set 1' }).first().click()
   await press(one, 'Dismiss rest timer')
+  await press(one, 'Finish')
   await press(one, 'Save workout')
   await one.getByRole('heading', { name: 'Progress' }).waitFor()
   await one.getByRole('button', { name: 'Body' }).last().click()
