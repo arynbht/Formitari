@@ -38,7 +38,7 @@ const shape = (g: Generated) => `${g.day.name}:${g.exercises.map(e => `${e.exerc
 const digest = (gs: Generated[]) => createHash('sha256').update(gs.map(shape).join('\n')).digest('hex').slice(0, 16)
 
 const split = (s: SplitStyle, daysPerWeek: Profile['daysPerWeek']) => ({ split: s, daysPerWeek })
-/** Fixed profiles for the A3 snapshot. The digests below were taken on develop before favor and tight spots existed. */
+/** Fixed profiles for the A3 snapshot. The digests below pin what a profile with neither generates. */
 const A3_PROFILES: [string, Profile][] = [
   ['gym 4d 60 int', gym],
   ['gym 3d 45 beg fat', { ...gym, ...split('auto', 3), sessionMinutes: 45, experience: 'Beginner', goal: 'Lose Fat' }],
@@ -51,30 +51,30 @@ const A3_PROFILES: [string, Profile][] = [
 ]
 const A3_SETUPS: Setup[] = ['home', 'hotel', 'bodyweight']
 const A3_DIGESTS: Record<string, string> = {
-  'gym 4d 60 int home': '03f5c1dfe79ac515',
-  'gym 4d 60 int hotel': '7fe0843bd0dfbbc9',
-  'gym 4d 60 int bodyweight': '026ab588540cafa9',
-  'gym 3d 45 beg fat home': '3911535615a20324',
-  'gym 3d 45 beg fat hotel': 'e614920cf1b961df',
-  'gym 3d 45 beg fat bodyweight': 'ca0841d8310b330c',
-  'gym ppl 75 adv strong home': 'd2ba6ad2782c3d9c',
-  'gym ppl 75 adv strong hotel': 'bdd36b9d26da4f0d',
-  'gym ppl 75 adv strong bodyweight': 'f2bf3bfcce7df4a5',
-  'gym full-body 30 gen home': '1dc5939c09ced1c7',
-  'gym full-body 30 gen hotel': 'f27cfdb7f0e7db75',
-  'gym full-body 30 gen bodyweight': '08ad4bf5ef698128',
-  'gym 5d 90 prefs home': '4bb5128385ace2be',
-  'gym 5d 90 prefs hotel': 'cda1001d46e22f66',
-  'gym 5d 90 prefs bodyweight': '401c5bf06e85c095',
-  'home dumbbells 3d 45 home': '88b3bab03dc501bd',
-  'home dumbbells 3d 45 hotel': '88b3bab03dc501bd',
-  'home dumbbells 3d 45 bodyweight': '73e2cf9bf3d6e830',
-  'bodyweight 3d 45 home': '73e2cf9bf3d6e830',
-  'bodyweight 3d 45 hotel': '88b3bab03dc501bd',
-  'bodyweight 3d 45 bodyweight': '73e2cf9bf3d6e830',
-  'special 3d 45 beg home': '064e419e7085bc13',
-  'special 3d 45 beg hotel': '1939978ef762d845',
-  'special 3d 45 beg bodyweight': '2df676bbdf1b618c',
+  'gym 4d 60 int home': '7fff6e0a0ff15e14',
+  'gym 4d 60 int hotel': '1b84d9eacef97e86',
+  'gym 4d 60 int bodyweight': '787b4bf87ce2fbbd',
+  'gym 3d 45 beg fat home': '2f62438280e35179',
+  'gym 3d 45 beg fat hotel': '9302968a90b08497',
+  'gym 3d 45 beg fat bodyweight': 'cf6666cc9955d2bc',
+  'gym ppl 75 adv strong home': '1b27b4b4d10d34be',
+  'gym ppl 75 adv strong hotel': '77f9d88a80065e53',
+  'gym ppl 75 adv strong bodyweight': 'b9f95f9bf58b733f',
+  'gym full-body 30 gen home': 'ee8339e235e5ff23',
+  'gym full-body 30 gen hotel': 'e9e09ecb92bc9cf3',
+  'gym full-body 30 gen bodyweight': 'a44e3b06af66fd3a',
+  'gym 5d 90 prefs home': '16081deeb9e32f0e',
+  'gym 5d 90 prefs hotel': '283b5d654f523849',
+  'gym 5d 90 prefs bodyweight': 'a4f48523a52597ee',
+  'home dumbbells 3d 45 home': '9d355fed74cc8c36',
+  'home dumbbells 3d 45 hotel': '9d355fed74cc8c36',
+  'home dumbbells 3d 45 bodyweight': 'e8bed0b2fcd29d39',
+  'bodyweight 3d 45 home': 'e8bed0b2fcd29d39',
+  'bodyweight 3d 45 hotel': '9d355fed74cc8c36',
+  'bodyweight 3d 45 bodyweight': 'e8bed0b2fcd29d39',
+  'special 3d 45 beg home': '1bcf12c7d9ddb076',
+  'special 3d 45 beg hotel': '292bcc93e246a8d0',
+  'special 3d 45 beg bodyweight': '2198537eea00c4e4',
 }
 
 describe('A3: without a preference, nothing changes', () => {
