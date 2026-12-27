@@ -116,3 +116,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 The timers still advance one phase at a time after the phone has been locked, as before. · seen on T-0131
 - 2026-12-27 `actions.swap` in `src/lib/store.ts` plans a swapped-in exercise with the automatic rep range, so a swap inside a custom workout loses the user's reps. T-0143 needs swap to work and does not list `store.ts`. · seen on T-0140
 - 2026-12-27 `actions.swap` picks "gentle" by day name, and `weekStreak` takes its weekly target from `daysPerWeek`, for custom workouts too. · seen on T-0140
+- 2026-12-27 `DESIGN.md`, "Screens", says the workout shows a count past six sets; `SetPanel.tsx` already scrolls and counts past five. · seen on T-0134
+- 2026-12-27 The adductors' lower tip on the big legs is too narrow for a label when the muscle fills with many sets. · seen on T-0134
+- 2026-12-27 At 200% text the tab bar cuts "Progress" short ("Progre…"). · seen on T-0134
