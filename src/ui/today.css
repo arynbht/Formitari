@@ -24,6 +24,8 @@
 .td-body-at { position: absolute; }
 .td-sides { display: flex; justify-content: space-around; color: var(--text-2); font-size: var(--t-xs); line-height: 20px; }
 .td-badge { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); background: var(--deep); box-shadow: 0 0 0 1.5px var(--line); color: var(--text); font-size: 0.75rem; font-weight: var(--w-strong); pointer-events: none; }
+/* A smaller number, where full-size ones don't all fit on their muscles; its digits don't grow with the text. */
+.td-tight { font-size: 11.5px; }
 .td-lifts { list-style: none; margin: 0; padding: 0; }
 .td-map .td-lifts { min-height: var(--chart); padding-top: var(--chart); }
 
