@@ -158,3 +158,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 The kit's `Stepper` doesn't round decimal steps; Body rounds to a tenth itself. · seen on T-0127
 - 2026-12-27 `e2e/areas/shell.mjs` failed once each on "Back from Settings returns to the same place" and on a 409 in the browser console when run beside other areas; both passed on rerun. · seen on T-0138
 - 2026-12-27 With Forearms or other rarer muscles in the week, some numbers can sit further than 12px from their muscle: seven names in one column don't all fit level. · seen on T-0138
+- 2026-12-27 The tab bar (Today, Plan, Progress, Body) shrinks to make room for Start on Today and Log weigh-in on Body. Owner: "I do not like how it has to change to accomodate the start button on Today and the Log Weigh In button on Body. I would rather have those shifted into a more applicable spot." Add on Custom and Go to Today on Progress sit there too. · from the owner
+- 2026-12-27 On Plan, the exercises and "Sets a week" stand too close. Owner: "the plan column and the Sets A Week column are too squished together. There might be some reformmatting there to look into." · from the owner
