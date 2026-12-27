@@ -20,6 +20,7 @@ import { MuscleThumb } from './MuscleMap'
 import { useWakeLock } from '../lib/wakelock'
 import { WorkoutDock } from './workout/RestTimer'
 import { SetPanel } from './workout/SetPanel'
+import { MorePanel } from './workout/MorePanel'
 
 /** The second line under a one-tap option: its load and any snap note. */
 function optionLine(o: FreeWeightOption, unit: Profile['unit']): string {
@@ -48,6 +49,8 @@ function useFieldInView() {
     const reveal = () => requestAnimationFrame(() => {
       const field = document.activeElement
       if (!document.documentElement.hasAttribute('data-kb') || !(field instanceof HTMLInputElement) || !el.contains(field)) return
+      // In a sheet, the sheet stands on the keyboard and scrolls itself.
+      if (field.closest('dialog')) { field.scrollIntoView({ block: 'nearest' }); return }
       const head = el.querySelector('.ss-head')?.getBoundingClientRect().bottom ?? 0
       const dock = el.querySelector('.ss-dock')?.getBoundingClientRect().top ?? window.innerHeight
       const box = field.getBoundingClientRect()
@@ -67,12 +70,20 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const [feedback, setFeedback] = useState<WorkoutRecord['feedback']>('about-right')
   const [hintsOpen, setHintsOpen] = useState<Record<number, boolean>>({})
   const [reopened, setReopened] = useState<Record<number, boolean>>({})
+  const [moreOpen, setMoreOpen] = useState(false)
+  // The head is bare over the muscle, and takes the room's colour once the page moves under it.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 8)
+    window.addEventListener('scroll', read, { passive: true })
+    return () => window.removeEventListener('scroll', read)
+  }, [])
   const pendingScroll = useRef(false)
   const root = useFieldInView()
   const now = useNow(true)
   useWakeLock(true)
 
-  const { done, total: totalSets, percent } = progressOf(cur.exercises)
+  const { done, total: totalSets } =progressOf(cur.exercises)
   const elapsed = Math.floor((now - cur.startedAt) / 1000)
   const rest = restView(useRest(), now)
   // A short buzz when rest ends (phones that support it), so the timer works with the screen face-down.
@@ -104,6 +115,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       if (ni >= 0) r.exercises[ni] = withLoad(r.exercises[ni], load)
     })
     setAskBusyId(o.exercise.id)
+    // For the exercise in hand, the question that follows is in More.
+    if (ei === activeEx && !busy) setMoreOpen(true)
     setNoMatch(null)
     setSwapIdx(null)
   }
@@ -111,7 +124,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const machineTaken = (ei: number) => {
     const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
     if (r.kind === 'options') applyOption(ei, r.options[0])
-    else { setNoMatch(ei); setSwapIdx(ei) }
+    else { setMoreOpen(false); setNoMatch(ei); setSwapIdx(ei) }
   }
 
   const hand = setInHand(cur.exercises)
@@ -155,7 +168,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const nextLine = activeEx < 0 ? 'Every set is done'
     : next && nextLoad ? `Next, ${next.name}, ${next.performed.length} × ${nextLoad.reps}${nextLoad.weight > 0 ? ` at ${fmtWeight(nextLoad.weight, unit)}` : ''}`
     : 'Last exercise'
-  const dock = (main: ReactNode) => <WorkoutDock rest={rest} idle={warmPending ? warmRow : <p className="ss-next">{nextLine}</p>}>{main}</WorkoutDock>
+  const dock = (main: ReactNode) => <WorkoutDock rest={rest} next={nextLine} idle={warmPending ? warmRow : null}>{main}</WorkoutDock>
 
   const tick = (ei: number, si: number) => {
     const wasDone = cur.exercises[ei].performed[si].done
@@ -213,12 +226,22 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
 
   const stage = () => {
     if (activeEx < 0) return dock(<button type="button" className="btn primary ss-wrap-go" onClick={toWrapUp}>Wrap up</button>)
-    const f = facts(activeEx)
+    const { we, ex } = facts(activeEx)
     return (
-      <SetPanel key={f.we.exerciseId + activeEx} we={f.we} ex={f.ex} ei={activeEx} si={activeSet} unit={unit}
-        why={f.we.why} ramp={f.ramp} best={f.best} prTarget={f.prTarget} prevNote={lastNote(state.history, f.we.exerciseId)}
-        notices={notices(activeEx, true, false)} onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)}
-        onTaken={isMachineLike(f.ex) ? () => machineTaken(activeEx) : undefined} dock={dock} />
+      <SetPanel key={we.exerciseId + activeEx} we={we} ex={ex} ei={activeEx} si={activeSet} unit={unit}
+        onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)} onMore={() => setMoreOpen(true)} dock={dock} />
+    )
+  }
+
+  const more = () => {
+    if (activeEx < 0) return null
+    const { we, ex, first, ramp, best, prTarget } = facts(activeEx)
+    return (
+      <MorePanel we={we} ex={ex} ei={activeEx} si={activeSet} unit={unit}
+        meta={`${cur.name} · ${fmtDuration(elapsed)} so far · ${done} of ${totalSets} sets done · ${where}`}
+        ramp={ramp} best={best} aim={prTarget ? `${fmtWeight(first.weight, unit)} × ${first.reps}` : null}
+        prevNote={lastNote(state.history, we.exerciseId)} resting={!!rest} notices={notices(activeEx, true, false)}
+        onTaken={isMachineLike(ex) ? () => machineTaken(activeEx) : undefined} />
     )
   }
 
@@ -291,17 +314,11 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
 
   return (
     <div className="ss-root" ref={root}>
-      <div className="ss-head">
-        <div className="ss-head-row">
-          <div className="ss-head-text">
-            <h2>{cur.name}</h2>
-            <p className="ss-meta">{fmtDuration(elapsed)} · {done}/{totalSets} sets · {where}</p>
-          </div>
-          <button type="button" className="btn quiet ss-finish" onClick={toWrapUp}>Finish</button>
-        </div>
-        <div className="ss-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed">
-          <i style={{ width: `${percent}%` }} />
-        </div>
+      <div className="ss-head" data-scrolled={scrolled || undefined}>
+        <h2 className="ss-sr">{cur.name}</h2>
+        <p className="ss-sr">{fmtDuration(elapsed)} · {done}/{totalSets} sets · {where}</p>
+        <div className="ss-sr" role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed" />
+        <button type="button" className="btn quiet ss-finish" onClick={toWrapUp}>Finish</button>
       </div>
 
       {stage()}
@@ -342,6 +359,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             : <div className="row ss-cancel-row"><button type="button" className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button><button type="button" className="btn grow" onClick={() => setConfirmCancel(false)}>Keep going</button></div>}
         </section>
       </div>
+
+      <Sheet open={moreOpen && activeEx >= 0} onClose={() => setMoreOpen(false)} title="More">{more()}</Sheet>
 
       <Sheet open={warmOpen} onClose={() => setWarmOpen(false)} title="Warm-up">
         <p className="muted small">{warmStatus}</p>

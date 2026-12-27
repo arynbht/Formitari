@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Link2, X } from 'lucide-react'
 import type { AppState, Basis, Muscle, Profile, WorkoutExercise } from '../../types'
 import { BY_ID } from '../../data/exercises'
-import { cropFor, FRAMES, spot } from '../../lib/figure'
+import { cropFor, FRAMES, pins, spot, type Crop } from '../../lib/figure'
 import { extraTime } from '../../lib/mobility'
 import { beats } from '../../lib/pr'
 import type { generateWorkout } from '../../lib/generator'
@@ -14,6 +14,7 @@ import { closeOnBack } from '../backclose'
 import { BodyFigure } from '../BodyFigure'
 import { muscleLoad } from '../MuscleMap'
 import { PlateStack, platesText } from '../plate'
+import { litLoad } from './litLoad'
 
 // Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
 const BASIS_LABEL: Partial<Record<Basis, string>> = {
@@ -22,12 +23,21 @@ const BASIS_LABEL: Partial<Record<Basis, string>> = {
 /** More lifts than this never sit around the body. */
 const MOST_CALLS = 6
 /** Room kept under the chart for the dock. */
-const UNDER = 88
-const BADGE = 13
-const GAP = 8
+const UNDER = 84
+/** Two rows of a numbered list, the body's side names, and the space between. */
+const TWO_ROWS = 136
+/** The radius of a number on the body. */
+const BADGE = 10
+/** Where the drawing puts the numbers on the big legs, as points of their 200 by 442 box: out towards the edge of the
+    muscle, a second lift for the same one further down. */
+const DRAWN: Partial<Record<Muscle, [number, number][]>> = {
+  Quads: [[33, 118], [40, 206]], Glutes: [[176, 84]], Hamstrings: [[170, 168]], Calves: [[164, 284]],
+}
+/** Between two labels on a side: the next one's number stands this far above its own line. */
+const GAP = BADGE
 
 type Lift = { e: WorkoutExercise; muscle: Muscle; loadText: string; basis?: string }
-type Box = { width: number; height: number; large: boolean; screen: number }
+type Box = { width: number; height: number; large: boolean; screen: number; room: number }
 
 /** Where each line sits, top to bottom on its side, as near its muscle as the labels allow. Nothing when they can't all fit. */
 function place(calls: { left: boolean; at: number; tall: number }[], height: number, stray: number): number[] | null {
@@ -41,6 +51,24 @@ function place(calls: { left: boolean; at: number; tall: number }[], height: num
     if (order.length && out[order[0].i] < BADGE) return null
   }
   return out.some((y, i) => Math.abs(y - calls[i].at) > stray) ? null : out
+}
+
+/** The body over a numbered list, `tall` high. Only when the numbers don't all fit on their muscles is it higher, up
+    to `most`. */
+function underList(muscles: Muscle[], crop: Crop, room: number, tall: number, most: number) {
+  const [, , across, down] = FRAMES[crop].box
+  const sized = (height: number) => {
+    const width = Math.min(height * across / down, room)
+    return { width, at: pins(muscles, crop, width, 2 * BADGE + 2) }
+  }
+  const fitted = sized(tall)
+  return fitted.at ? fitted : sized(most)
+}
+
+/** `underList` for the day's muscles, joined in the lifts' order, worked out again only when something it reads
+    changes. Nothing when there are none. */
+function useUnderList(muscles: string, crop: Crop, room: number, tall: number, most: number) {
+  return useMemo(() => muscles ? underList(muscles.split(',') as Muscle[], crop, room, tall, most) : null, [muscles, crop, room, tall, most])
 }
 
 /** The space the chart has: its width, what is left of the screen above the dock, and whether text is enlarged. */
@@ -63,8 +91,9 @@ function useBox() {
       height: Math.round(Math.max(300, Math.min(500, window.innerHeight - top - UNDER))),
       large: parseFloat(getComputedStyle(document.documentElement).fontSize) > 19,
       screen: window.innerHeight,
+      room: Math.round(window.innerHeight - top - UNDER),
     }
-    setBox(b => (b && b.width === next.width && b.height === next.height && b.large === next.large && b.screen === next.screen ? b : next))
+    setBox(b => (b && b.width === next.width && b.height === next.height && b.large === next.large && b.screen === next.screen && b.room === next.room ? b : next))
   })
   return [ref, box] as const
 }
@@ -133,28 +162,32 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const crop = cropFor(lifts.map(l => l.muscle))
   const [, , boxWidth, boxHeight] = FRAMES[crop].box
   const ratio = boxWidth / boxHeight
-  const spots = lifts.map(l => spot(l.muscle, crop))
+  const lit = litLoad(gen.exercises.map(e => BY_ID[e.exerciseId]))
+  const spots = lifts.map((l, i) => {
+    const own = spot(l.muscle, crop)
+    const drawn = crop === 'legs' ? DRAWN[l.muscle]?.[lifts.slice(0, i).filter(o => o.muscle === l.muscle).length] : undefined
+    return own && drawn ? { view: own.view, x: drawn[0] / boxWidth, y: drawn[1] / boxHeight } : own
+  })
 
   const width = box?.width ?? 350
   const height = box?.height ?? 420
-  const column = width < 340 ? 92 : 104
+  const column = width < 340 ? 92 : 106
   // How far the silhouette stands in from the figure's box, which the labels may use.
-  const inset = crop === 'legs' ? 0.08 : 0.05
+  const inset = crop === 'legs' ? 0.15 : 0.04
   const key = [width, height, crop, ...lifts.map(l => `${l.e.name}|${l.loadText}|${l.basis}|${l.e.pair}`)].join()
   const crowded = !!box?.large || lifts.length > MOST_CALLS || spots.some(s => !s)
   const map = !crowded && !(fit?.key === key && fit.at === null)
   const at = map && fit?.key === key ? fit.at : null
 
-  // Under a numbered list the body is small, and tall enough for the numbers on its busier side to stack.
-  const front = spots.filter(s => s?.view === 'front').length
-  const busiest = Math.max(front, spots.length - front)
-  const figureWidth = map
-    ? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
-    : Math.max(Math.min(200, (box?.screen ?? 664) * 0.27), busiest * (2 * BADGE + GAP) + BADGE) * ratio
+  // Over a numbered list the body is about half the screen: down to two fifths to leave two rows of lifts in view,
+  // and larger only if the numbers don't fit on their muscles.
+  const screen = box?.screen ?? 664
+  const tall = Math.max(screen * 0.4, Math.min(screen * 0.47, (box?.room ?? 420) - TWO_ROWS))
+  const numbered = useUnderList(map ? '' : lifts.map(l => l.muscle).join(), crop, width, tall, screen * 0.55)
+  const figureWidth = numbered?.width ?? Math.min((height - 28) * ratio, (width - 2 * column) / (1 - 2 * inset))
   const figureHeight = figureWidth / ratio
   const figureLeft = (width - figureWidth) / 2
-  const figureTop = map ? Math.max(0, height - 20 - figureHeight) / 3 : 0
-  const small = map ? null : place(spots.map(s => ({ left: s?.view === 'front', at: (s?.y ?? 0) * figureHeight, tall: 2 * BADGE })), figureHeight, figureHeight)
+  const figureTop = map ? Math.max(0, height - 28 - figureHeight) / 3 : 0
 
   useLayoutEffect(() => {
     if (!box || !map || fit?.key === key) return
@@ -163,12 +196,11 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
     setFit({ key, at: place(calls, height, Math.max(72, figureHeight * 0.25)) })
   })
 
-  // Around a large body each number sits on its muscle; beside the small one, in a column with a line to the muscle.
+  // Each number sits on its muscle. Around a large body it is level with its lift's label.
   const badges = spots.map((s, i) => {
-    if (!s) return null
-    const on = figureLeft + s.x * figureWidth
-    if (map) return { x: on, on, y: at ? at[i] : figureTop + s.y * figureHeight }
-    return small && { x: s.view === 'front' ? figureLeft - 2 * BADGE : figureLeft + figureWidth + 2 * BADGE, on, y: small[i] }
+    if (map) return s && { x: figureLeft + s.x * figureWidth, y: at ? at[i] : figureTop + s.y * figureHeight }
+    const pin = numbered?.at?.[i]
+    return pin && { x: figureLeft + pin.x * figureWidth, y: pin.y * figureHeight }
   })
 
   const warm = gen.extras.filter(x => x.kind === 'warmup')
@@ -177,14 +209,13 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
 
   return (
     <>
-      <section ref={ref} className={`td-chart ${map ? 'td-map' : 'td-numbered'}`} aria-label="Today's exercises" style={{ '--chart': `${height}px`, '--column': `${column}px` } as CSSProperties}>
+      <section ref={ref} className={`td-chart ${map ? 'td-map' : box?.large ? 'td-numbered td-one' : 'td-numbered'}`} aria-label="Today's exercises" style={{ '--chart': `${height}px`, '--column': `${column}px` } as CSSProperties}>
         <div className="td-figure" style={{ height: map ? height : figureHeight + 20 }}>
           <div className="td-body-at" style={{ left: figureLeft, top: figureTop, width: figureWidth }}>
-            <BodyFigure load={quiet ? {} : load} crop={crop} />
+            <BodyFigure load={quiet ? {} : lit} crop={crop} />
             {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
           </div>
-          {!map && badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-leader" style={{ left: Math.min(b.x, b.on), top: b.y, width: Math.abs(b.on - b.x) }} aria-hidden="true" />)}
-          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
+          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
         </div>
         <ul ref={list} className="td-lifts">
           {lifts.map((l, i): ReactNode => {
