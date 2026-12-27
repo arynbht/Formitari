@@ -68,3 +68,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `e2e/controls.mjs` has no way for an area to name the screens it answers for; welcome and setup each filter `window.__control` themselves. · seen on T-0100
 - 2026-12-27 `e2e/measure.mjs`: the parts of a screen share a browser context, so earlier pages stay open and share saved data and `page.clock`; `openOn` in `e2e/screens/stretch.mjs` closes them for these two screens. · seen on T-0102
 - 2026-12-27 A check running across midnight can fail: the day picked for Today stops being today (seen once while building, at 00:00 UTC). · seen on T-0102
+- 2026-12-27 A check that runs across local midnight fails: the app closes a workout left open from the day before. It happened once while building, at 00:00 UTC. · seen on T-0101
+- 2026-12-27 `e2e/areas/workout.mjs` checks the +30s button, so T-0123 changes that line when it replaces the button. · seen on T-0101
