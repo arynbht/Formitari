@@ -183,6 +183,8 @@ export default async function plan({ regular, ok, axe, errors }) {
       await page.setViewportSize({ width, height: 664 })
       const free = await beside(page, week)
       ok(`${who}, ${width} wide: at least 12px between a name and the numbers`, free >= 12, `${free}px`)
+      const edge = await page.locator('.plan-map dl > [data-side="back"]:visible').evaluateAll(all => Math.floor(innerWidth - Math.max(...all.map(e => e.getBoundingClientRect().right))))
+      ok(`${who}, ${width} wide: the numbers keep off the screen’s edge`, edge >= (width < 390 ? 6 : 10), `${edge}px`)
     }
     await page.setViewportSize({ width: 390, height: 664 })
   }
