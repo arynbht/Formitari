@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, TriangleAlert, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Plus, Trash2, TriangleAlert, Undo2 } from 'lucide-react'
 import { BY_ID } from '../../data/exercises'
 import { addExercise, copyDay, dayInfo, MAX_EXERCISES, MAX_SETS, setDay, weekSets } from '../../lib/custom'
 import { DOW } from '../../lib/schedule'
@@ -10,6 +10,7 @@ import { BodyFigure } from '../BodyFigure'
 import { Chip, Dock, MainButton, Notice, QuietButton, Sheet, Stepper } from '../kit'
 import { Library } from '../plan/Library'
 import { SetsMap } from '../plan/SetsMap'
+import { useDrag } from './useDrag'
 import './custom.css'
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -21,6 +22,15 @@ type Workout = Extract<CustomDay, { kind: 'workout' }>
 
 const dayName = (d: CustomDay) => (d.kind === 'workout' ? d.name : d.kind === 'stretch' ? 'Stretch' : 'Rest')
 const count = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
+/** The exercises this copy of the app can name, by place. One added by a newer copy is kept where it is, unseen. */
+const named = (list: CustomExercise[]) => list.flatMap((x, i) => (BY_ID[x.exerciseId] ? [i] : []))
+/** Moves a named exercise to another's place, counting named ones only. */
+const reorder = (list: CustomExercise[], from: number, to: number) => {
+  const places = named(list), order = [...places], next = [...list]
+  order.splice(to, 0, ...order.splice(from, 1))
+  order.forEach((was, i) => { next[places[i]] = list[was] })
+  return next
+}
 const save = (week: Week) => actions.patchProfile({ custom: week })
 
 /** The user's own week: seven bodies, then the picked day beside the sets the week adds up to. */
@@ -51,6 +61,15 @@ export function CustomWeek({ week, profile }: { week: Week; profile: Profile }) 
   const workout: Workout = day.kind === 'workout' ? day : { kind: 'workout', name: 'Workout', exercises: [] }
   const undo = removed && removed.at === at && removed.stamp === week.editedAt ? removed : null
   const setExercises = (exercises: CustomExercise[], now?: number) => save(setDay(week, at, { ...workout, exercises }, now))
+  const shown = named(workout.exercises)
+  const openLift = (i: number) => { setLift({ i, id: workout.exercises[i].exerciseId }); setSheet('lift') }
+  // Said to a screen reader, which can't see a row land.
+  const [landed, setLanded] = useState('')
+  const drag = useDrag((from, to) => {
+    if (!workout.exercises[shown[from]] || shown[to] === undefined) return
+    setExercises(reorder(workout.exercises, from, to))
+    setLanded(`${BY_ID[workout.exercises[shown[from]].exerciseId].name}, ${to + 1} of ${shown.length}`)
+  })
   const remove = (i: number) => {
     const stamp = Date.now()
     setRemoved({ at, i, item: workout.exercises[i], stamp })
@@ -93,14 +112,17 @@ export function CustomWeek({ week, profile }: { week: Week; profile: Profile }) 
           </div>
           {day.kind === 'workout' && <p className="plan-mins">{info!.muscles.length ? `${info!.minutes} min` : 'No exercises yet'}</p>}
           {day.kind === 'workout' && day.exercises.length >= MAX_EXERCISES && <p className="cw-limit">{MAX_EXERCISES} exercises, the most a day holds.</p>}
-          {day.kind === 'workout' && day.exercises.length > 0 && (
-            <ul className="plan-lifts">
-              {day.exercises.map((x, i) => {
-                const ex = BY_ID[x.exerciseId]
-                // One added by a newer copy of the app is kept, though it can't be named here.
-                return ex && (
-                  <li key={x.exerciseId + i}>
-                    <button type="button" className="cw-lift" aria-haspopup="dialog" onClick={() => { setLift({ i, id: ex.id }); setSheet('lift') }}>
+          {shown.length > 0 && (
+            <ul className="plan-lifts" ref={drag.list}>
+              {shown.map((i, n) => {
+                const x = workout.exercises[i], ex = BY_ID[x.exerciseId]
+                const twin = shown.slice(0, n).filter(j => workout.exercises[j].exerciseId === ex.id).length
+                return (
+                  <li key={`${ex.id} ${twin}`} className="cw-row">
+                    <button type="button" className="cw-grip" aria-haspopup="dialog" aria-label={`Move ${ex.name}`} {...drag.handle(n, () => openLift(i))}>
+                      <GripVertical size={20} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="cw-lift" aria-haspopup="dialog" onClick={() => openLift(i)}>
                       <span>{ex.name}</span>
                       <span className="plan-dose">{x.sets} × {x.reps}{ex.hold && ' s'}</span>
                       {info!.missing.some(m => m.exerciseId === ex.id) && <span className="cw-gear"><TriangleAlert size={14} aria-hidden="true" />Needs gear you don’t have</span>}
@@ -110,6 +132,7 @@ export function CustomWeek({ week, profile }: { week: Week; profile: Profile }) 
               })}
             </ul>
           )}
+          <p className="plan-gone" role="status">{landed}</p>
         </div>
         {rows.length > 0 && <SetsMap sets={rows} />}
       </div>
@@ -187,16 +210,9 @@ function LiftSheet({ profile, day, at, swap, onChange, onPlace, onRemove, onDone
   const item = day.exercises[at]
   const hold = !!BY_ID[item.exerciseId].hold
   const set = (next: CustomExercise) => onChange(day.exercises.map((x, i) => (i === at ? next : x)))
-  // The ones this copy of the app can name: a move goes past any other.
-  const shown = day.exercises.flatMap((x, i) => (BY_ID[x.exerciseId] ? [i] : []))
+  const shown = named(day.exercises)
   const place = shown.indexOf(at)
-  const move = (to: number) => {
-    const next = [...day.exercises]
-    next[at] = day.exercises[to]
-    next[to] = item
-    onChange(next)
-    onPlace(to, item.exerciseId)
-  }
+  const move = (to: number) => { onChange(reorder(day.exercises, place, to)); onPlace(shown[to], item.exerciseId) }
   const unit = hold ? 'seconds' : 'reps'
   const step = hold ? 5 : 1
   const max = hold ? MAX_SECONDS : MAX_REPS
@@ -231,10 +247,10 @@ function LiftSheet({ profile, day, at, swap, onChange, onPlace, onRemove, onDone
         {item.reps >= max && <p className="cw-limit">{max} {unit} is the most.</p>}
         {item.reps <= step && <p className="cw-limit">{hold ? '5 seconds' : '1 rep'} is the fewest.</p>}
       </div>
-      <p className="cw-limit">Exercise {place + 1} of {shown.length}</p>
+      <p className="cw-limit" role="status">Exercise {place + 1} of {shown.length}</p>
       <div className="cw-pair">
-        <QuietButton float disabled={place === 0} onClick={() => move(shown[place - 1])}><ArrowUp size={18} aria-hidden="true" />Move up</QuietButton>
-        <QuietButton float disabled={place === shown.length - 1} onClick={() => move(shown[place + 1])}><ArrowDown size={18} aria-hidden="true" />Move down</QuietButton>
+        <QuietButton float disabled={place === 0} onClick={() => move(place - 1)}><ArrowUp size={18} aria-hidden="true" />Move up</QuietButton>
+        <QuietButton float disabled={place === shown.length - 1} onClick={() => move(place + 1)}><ArrowDown size={18} aria-hidden="true" />Move down</QuietButton>
       </div>
       <QuietButton onClick={onRemove}><Trash2 size={18} aria-hidden="true" />Remove from {day.name}</QuietButton>
     </div>
