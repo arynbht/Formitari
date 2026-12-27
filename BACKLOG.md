@@ -89,3 +89,7 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `today.css` still names the removed `m-dock` animation, and `today.css`, `pwa.css` hold hex colours outside the tokens. · seen on T-0121
 - 2026-12-27 Today's long start label wraps to two lines beside the tabs; T-0122 or whichever card rebuilds Today can shorten it if the criteria allow. · seen on T-0121
 - 2026-12-27 `overhaul` has moved on since this branch started (T-0116, T-0120); not merged here. · seen on T-0121
+- 2026-12-27 `incline-push-up`, `incline-push-up-wide` and `incline-push-up-close` say "raised surface" and need no gear. · seen on T-0118
+- 2026-12-27 `src/ui/Plan.tsx` search matches names only, so other common names need to be written into the name. · seen on T-0118
+- 2026-12-27 `src/ui/motion.css:60` (`.mm-fig .mm-on`) matches nothing now; the figure's own fill transition is in `figure.css`. Remove it. · seen on T-0133
+- 2026-12-27 `src/ui/plan.css:59,68` and `src/ui/session.css:19` set a radius on thumbnails that no longer have a tile. · seen on T-0133
