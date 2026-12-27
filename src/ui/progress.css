@@ -42,6 +42,8 @@
 
 /* Strength: the latest number huge and light, one line under it */
 .prog-strength { gap: var(--s3); }
+/* The first view is the lift, its number and its line; the rest starts under the tabs. */
+.prog-lead { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s3); min-height: calc(100dvh - 10rem); }
 .prog-select { width: 100%; min-height: 48px; }
 .prog-latest { display: grid; }
 .prog-huge { font-size: var(--t-huge); line-height: 1; font-weight: var(--w-light); letter-spacing: -0.06em; overflow-wrap: anywhere; }

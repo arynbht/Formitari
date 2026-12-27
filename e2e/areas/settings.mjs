@@ -302,6 +302,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   await shows('a CSV import reports what it took and what it skipped', page.getByText('Imported 5 sets across 2 workout days. 3 rows skipped. Not recognised: Underwater Basket Press.'))
   await reload()
   await tab('Progress')
+  await page.getByRole('button', { name: 'History', exact: true }).click()
   const imported = page.locator('section[aria-label="History"] li').filter({ hasText: 'Imported' })
   await shows('the imported workouts are in the history on Progress', imported)
   ok('both imported days are there', await imported.count() === 2, String(await imported.count()))

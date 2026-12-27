@@ -98,18 +98,20 @@ function Strength({ state, profile, today }: { state: AppState; profile: Profile
       {selected ? (
         <section className="prog-strength" aria-label="Strength over time">
           <h2 className="prog-gone">Strength over time</h2>
-          <select className="prog-select" aria-label="Exercise" value={selected} onChange={e => setPick(e.target.value)}>
-            {trained.map(id => <option key={id} value={id}>{BY_ID[id].name}</option>)}
-          </select>
-          {latest && (
-            <p className="prog-latest">
-              <span className="prog-huge">{displayWeight(latest.e1rm, profile.unit)}</span>
-              <span className="prog-label">{profile.unit} estimated 1RM · {shortDate(latest.date, today)}</span>
-            </p>
-          )}
-          {series.length >= 2
-            ? <Chart points={series.map(s => ({ date: s.date, v: s.e1rm }))} unit={profile.unit} />
-            : <p className="prog-note">One more session of this lift and the line appears. Estimated 1RM so far: {latest ? fmtWeight(latest.e1rm, profile.unit) : 'n/a'}.</p>}
+          <div className="prog-lead">
+            <select className="prog-select" aria-label="Exercise" value={selected} onChange={e => setPick(e.target.value)}>
+              {trained.map(id => <option key={id} value={id}>{BY_ID[id].name}</option>)}
+            </select>
+            {latest && (
+              <p className="prog-latest">
+                <span className="prog-huge">{displayWeight(latest.e1rm, profile.unit)}</span>
+                <span className="prog-label">{profile.unit} estimated 1RM · {shortDate(latest.date, today)}</span>
+              </p>
+            )}
+            {series.length >= 2
+              ? <Chart points={series.map(s => ({ date: s.date, v: s.e1rm }))} unit={profile.unit} />
+              : <p className="prog-note">One more session of this lift and the line appears. Estimated 1RM so far: {latest ? fmtWeight(latest.e1rm, profile.unit) : 'n/a'}.</p>}
+          </div>
           {series.length > 0 && <p className="prog-note prog-best">Best top set <b>{fmtWeight(Math.max(...series.map(s => s.top)), profile.unit)}</b> · estimated 1RM <b>{fmtWeight(Math.max(...series.map(s => s.e1rm)), profile.unit)}</b></p>}
         </section>
       ) : <State kind="empty" title="No strength line yet">Save a workout with a weighted lift and its line shows up here.</State>}
