@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Muscle } from '../types'
-import { FRAMES, cropFor, fillLayout, outline, pins, spot, tone, viewOf, type Crop } from './figure'
+import { FRAMES, closeUp, cropFor,fillLayout, outline, pins, spot, tone, viewOf, type Crop } from './figure'
 
 // Record, so a muscle added to the app fails the type check here until the figure draws it.
 const ALL = Object.keys({
@@ -164,6 +164,50 @@ describe('fillLayout', () => {
         expect(px >= bx && px <= bx + bw && y >= by && y <= by + bh, m).toBe(true)
       }
     }
+  })
+})
+
+describe('closeUp', () => {
+  it('draws the legs of a squat where design/look.html has them, with all five sets on them', () => {
+    const { scale, x, top, height, rows } = closeUp('Quads', 5)
+    expect(scale).toBeCloseTo(1.98, 1)
+    expect(x).toBeCloseTo(64, 0)
+    expect(top + height / 2).toBeCloseTo(232)
+    expect(height).toBeCloseTo(265)
+    expect(rows).toHaveLength(5)
+  })
+
+  it('gives every band room for a finger and a label on its own muscle', () => {
+    const off: string[] = []
+    for (const m of ALL) for (let sets = 1; sets <= 5; sets++) {
+      const { rows, levels, x, scale, box: [bx] } = closeUp(m, sets)
+      const { shapes, crop, y0, y1 } = fillLayout(m, 1), polys = shapes.map(outline)
+      expect(rows.length, `${m} ${sets}`).toBeGreaterThanOrEqual(Math.min(sets, 2))
+      expect(rows.length).toBeLessThanOrEqual(sets)
+      expect(levels).toHaveLength(rows.length + 1)
+      expect([levels[0], levels[rows.length]]).toEqual([y1, y0])
+      rows.forEach((row, i) => {
+        expect(row.height, `${m} ${sets}`).toBeGreaterThanOrEqual(47.9)
+        const middle = y0 + (row.top + row.height / 2 - (232 - ((y1 - y0) * scale) / 2)) / scale
+        // A done set's label, "✓ 135 × 8", is about 66 px wide.
+        for (const side of [-32, 32]) {
+          const at = bx + (x + row.x + side) / scale - FRAMES[crop].drawing.shift
+          if (!polys.some(poly => inside([at, middle], poly))) off.push(`${m}, band ${i + 1} of ${rows.length}, ${side}`)
+        }
+      })
+    }
+    expect([...new Set(off)]).toEqual([])
+  })
+
+  it('gives a chest all five of its sets, and grows it no wider than that takes', () => {
+    const { x0, x1 } = fillLayout('Chest', 1), { rows, scale, fade } = closeUp('Chest', 5)
+    expect(rows).toHaveLength(5)
+    expect((x1 - x0) * scale).toBeLessThanOrEqual(196.01)
+    expect(fade.whole).toBe(false)
+  })
+
+  it('leaves a back and hamstrings whole, clear of the fade', () => {
+    for (const m of ['Back', 'Hamstrings'] as const) expect(closeUp(m, 5).fade.whole, m).toBe(true)
   })
 })
 
