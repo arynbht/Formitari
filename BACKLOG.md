@@ -173,3 +173,4 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 ci.yml gives the full check 5 minutes; a passing local run took 245 s here and 341 s in T-0161, so CI may time out. · seen on T-0162
 - 2026-12-27 `.gitignore` and `.oxlintrc.json` have no entry for `.claude/worktrees/`, which the old checklist line assumed; whether oxlint would read it is UNTESTED. · seen on T-0162
 - 2026-12-27 [tool] `gh` and `npm audit` are refused by the builder allowlist, so GitHub settings and open PRs were not read. · seen on T-0162
+- 2026-12-27 [bug] In a workout, More > "Remove last" on the last set not done moves the sheet to the next exercise, so a second tap removes a set there. Seen in the demo: Romanian Deadlift 4/5, two taps, and Goblet Squat went from 3 sets to 2. Close the sheet, or keep it on its exercise · seen on the closing check · `src/ui/workout/MorePanel.tsx`
