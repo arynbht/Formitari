@@ -1,19 +1,19 @@
-Status: draft, written by /setup
+Status: written by /setup, brought up to date by T-0161
 
 # Constraints: what the repo already does
 
 ## Dependencies
-- Runtime dependencies are listed in `package.json` (react, react-dom, @libsql/client, @libsql/kysely-libsql, better-auth, lucide-react, @fontsource-variable/geist); adding one needs the owner's yes. No UI library, router or state library. `package-lock.json` is committed and installs with `npm ci`.
-- Third-party design skills are pinned in `skills-lock.json` and kept out of git (`.claude/skills/`).
+- Runtime dependencies are listed in `package.json` (react, react-dom, @libsql/client, @libsql/kysely-libsql, better-auth, lucide-react, @fontsource-variable/geist); adding or removing one needs the owner's yes. No UI library, router or state library. `package-lock.json` is committed and installs with `npm ci`.
+- Third-party design skills are pinned in `skills-lock.json` and kept out of git. The skills cards name are in `skills/`.
 
 ## Errors
-- The sync client (`src/lib/sync.ts`) turns a failed `/api/sync` call into a status of `error` with a message; it does not throw to the UI.
-- `api/sync.ts` answers with a JSON `error` field and an HTTP status.
+- The sync client (`src/lib/sync.ts`) turns a failed `/api/state` or `/api/sync` call into a status of `error` with a message; it does not throw to the UI.
+- `api/state.ts`, `api/sync.ts` and `api/unlock.ts` answer with a JSON `error` field and an HTTP status.
 
 ## Tests
-- Vitest, `environment: node`, files `src/**/*.test.ts`: `generator`, `features`, `store`. They cover the pure logic in `src/lib/`; there are no component tests.
+- Vitest, `environment: node`, files `src/**/*.test.ts`. Most cover the logic in `src/lib/`; `src/lib/api.test.ts` covers the server routes, and `src/ui/kit.test.ts` the shared parts' markup and the colour contrast. Screens are tested by the full check, not by component tests.
 - The full check in a real browser is `node e2e/check.mjs` (`npm run e2e`); `--only <area>` runs part of it. It starts the app itself on a temporary `file:` database and never reads `.env.local`. One file per area in `e2e/areas/`. `e2e/known/<area>.json` names checks that fail today and the card that fixes each.
-- Gate: `npm run check` = lint, unused code (knip), types, tests, build. CI also runs the full check.
+- Gate: `npm run check` = lint, unused code (knip), types, tests, build. CI (`.github/workflows/ci.yml`) also runs a secret scan, a code scan, the full check and a dependency audit.
 
 ## Types
 - `tsconfig.json` has `strict`, `noUnusedLocals` and `noUnusedParameters` on; it covers `src` and `api`.
