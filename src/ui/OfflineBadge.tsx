@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { WifiOff } from 'lucide-react'
 
 const subscribe = (cb: () => void) => { window.addEventListener('online', cb); window.addEventListener('offline', cb); return () => { window.removeEventListener('online', cb); window.removeEventListener('offline', cb) } }
 
@@ -6,5 +7,5 @@ const subscribe = (cb: () => void) => { window.addEventListener('online', cb); w
 export function OfflineBadge() {
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
   if (online) return null
-  return <div className="offline-badge" role="status">Offline · saved on this phone</div>
+  return <div className="offline-badge" role="status"><WifiOff size={14} aria-hidden="true" />Offline · saved on this phone</div>
 }
