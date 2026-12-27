@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { AppState, BodyEntry, CircuitPlan, Emphasis, Exercise, Extra, WeightPlan, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { circuitItems } from './circuit'
+import { customWorkout } from './custom'
 import type { Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
 import { GENTLE_DAYS } from './plan'
@@ -143,14 +144,24 @@ export const actions = {
     const owed = old.performed.filter(s => !s.done).length || old.planned.length
     const role = roleOf(newEx, old.role === 'lead')
     const rp = paramsFor(p.goal, p.experience, newEx, role, cur.minutes)
-    const rx = prescribe(newEx, owed, rp, { profile: effectiveProfile(p, cur.setup), history: state.history, setup: cur.setup, today: todayISO(), deload: cur.deload, gentle: GENTLE_DAYS.has(cur.name) })
+    const auto = (): WorkoutExercise => {
+      const rx = prescribe(newEx, owed, rp, { profile: effectiveProfile(p, cur.setup), history: state.history, setup: cur.setup, today: todayISO(), deload: cur.deload, gentle: GENTLE_DAYS.has(cur.name) })
+      return {
+        exerciseId: newEx.id, name: newEx.name, role, planned: rx.planned, performed: rx.planned.map(s => ({ ...s, done: false })),
+        restSec: rp.rest, basis: rx.basis, why: rx.why,
+      }
+    }
+    // On the user's own day the reps stay theirs. A hold counts seconds, so its number can't pass to or from a lift.
+    const own = (): WorkoutExercise => {
+      const same = !!BY_ID[old.exerciseId]?.hold === !!newEx.hold
+      const reps = same ? old.planned[0].reps : rp.range[0]
+      const day = { kind: 'workout' as const, name: cur.name, exercises: [{ exerciseId: newEx.id, sets: owed, reps }] }
+      return customWorkout({ profile: p, history: state.history, day, setup: cur.setup }).exercises[0]
+    }
+    const swapped: WorkoutExercise = { ...(cur.custom ? own() : auto()), swappedFrom: old.exerciseId }
     actions.patchCurrent(r => {
       const doneKept = old.performed.filter(s => s.done)
       r.exercises[ei] = { ...old, performed: doneKept, planned: old.planned.slice(0, doneKept.length) }
-      const swapped: WorkoutExercise = {
-        exerciseId: newEx.id, name: newEx.name, role, planned: rx.planned, performed: rx.planned.map(s => ({ ...s, done: false })),
-        restSec: rp.rest, basis: rx.basis, why: rx.why, swappedFrom: old.exerciseId,
-      }
       if (doneKept.length) r.exercises.splice(ei + 1, 0, swapped); else r.exercises[ei] = swapped
     })
   },
