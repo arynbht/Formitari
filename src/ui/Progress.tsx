@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import './progress.css'
-import { Dock, MainButton, ScreenHeader, Seg, State } from './kit'
+import { Dock, EmptyState, MainButton, ScreenHeader, Seg, State } from './kit'
 import { BodyFigure } from './BodyFigure'
 import { MuscleMap, muscleLoad } from './MuscleMap'
 import { Chart } from './Chart'
@@ -206,7 +206,7 @@ export function Progress({ state, profile }: { state: AppState; profile: Profile
     return (
       <div className="prog prog-first">
         <ScreenHeader title="Progress" />
-        <State kind="empty" title="Log your first workout to see your numbers here">Weekly sets per muscle, a strength line for each lift and your streak show up after you save a workout.</State>
+        <EmptyState title="Log your first workout to see your numbers here">Weekly sets per muscle, a strength line for each lift and your streak show up after you save a workout.</EmptyState>
         <Dock><MainButton onClick={toToday}>Go to Today</MainButton></Dock>
       </div>
     )
