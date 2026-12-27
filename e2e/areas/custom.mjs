@@ -199,6 +199,11 @@ export default async function custom({ regular, ok, axe }) {
   await press('Close', sheet)
   await closed()
   is('sets and reps are set, seconds for a hold', (await doses()).slice(1, 3), ['2 × 5', `3 × ${held + 5} s`])
+  await open('Barbell Bench Press')
+  await number('Sets').fill('7')
+  await page.goBack()
+  await closed()
+  is('a typed number is saved when Back closes the sheet', (await doses())[0].split(' ')[0], '7')
 
   // ---- Order, removing and undo
   await open('Plank')

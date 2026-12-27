@@ -42,7 +42,11 @@ export function CustomWeek({ week, profile }: { week: Week; profile: Profile }) 
   const day = week.days[at], { info } = days[at]
   const { sets, none } = weekSets(week)
   const rows = (Object.entries(sets) as [Muscle, number][]).sort((a, b) => b[1] - a[1])
-  const close = () => setSheet(null)
+  const close = () => {
+    // A typed number saves on blur, and Back would take its field away before it has one.
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    setSheet(null)
+  }
   // What adding to the picked day adds to: a rest or stretch day becomes a workout with its first exercise.
   const workout: Workout = day.kind === 'workout' ? day : { kind: 'workout', name: 'Workout', exercises: [] }
   const undo = removed && removed.at === at && removed.stamp === week.editedAt ? removed : null
