@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CustomDay, CustomWeek, Profile, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import {
-  addExercise, autoWeek, clampSets, copyDay, customDayOn, customWorkout, dayInfo, emptyWeek, MAX_EXERCISES, MAX_SETS, setDay, weekSets,
+  addExercise, autoWeek, clampSets, copyDay, customDayOn, customWorkout, dayInfo, deleteSaved, emptyWeek, fromSaved, keepDay, MAX_EXERCISES, MAX_SETS, renameSaved, setDay, weekSets,
 } from './custom'
 import { generateWorkout } from './generator'
 import { weekStrip } from './schedule'
@@ -146,6 +146,40 @@ describe('building a week (A2)', () => {
     expect(full.exercises).toHaveLength(15)
     expect(addExercise(base, full, BY_ID.plank)).toBe(full)
     expect([clampSets(0), clampSets(4), clampSets(MAX_SETS + 1)]).toEqual([1, 4, 10])
+  })
+})
+
+describe('keeping a day to use again', () => {
+  const kept = keepDay(setDay(emptyWeek(1), 0, arms, 2), arms, '  Big arms ', 3)
+  const [one] = kept.saved!
+
+  it('saves a copy under the name, and stamps the change', () => {
+    expect(kept.editedAt).toBe(3)
+    expect(one).toMatchObject({ name: 'Big arms', exercises: arms.exercises })
+    expect(one.exercises[0]).not.toBe(arms.exercises[0])
+  })
+
+  it('gives each saved day its own id', () => {
+    const two = keepDay(kept, arms, 'Big arms', 3).saved!
+    expect(two).toHaveLength(2)
+    expect(two[0].id).not.toBe(two[1].id)
+  })
+
+  it('puts a saved day into any weekday as a workout of its own', () => {
+    const put = setDay(kept, 6, fromSaved(one), 4)
+    expect(put.days[6]).toEqual({ kind: 'workout', name: 'Big arms', exercises: arms.exercises })
+    expect((put.days[6] as WorkoutDay).exercises[0]).not.toBe(one.exercises[0])
+  })
+
+  it('renames and deletes a saved day, leaving the week as it was', () => {
+    const renamed = renameSaved(kept, one.id, ' Arms two ', 4)
+    expect(renamed).toMatchObject({ editedAt: 4, saved: [{ id: one.id, name: 'Arms two' }], days: kept.days })
+    expect(deleteSaved(renamed, one.id, 5)).toEqual({ days: kept.days, editedAt: 5, saved: [] })
+  })
+
+  it('keeps the saved days when a day of the week changes', () => {
+    expect(setDay(kept, 1, { kind: 'stretch' }, 4).saved).toEqual(kept.saved)
+    expect(copyDay(kept, 0, [2], 4).saved).toEqual(kept.saved)
   })
 })
 
