@@ -16,10 +16,15 @@ export function effectiveProfile(p: Profile, setup: Setup): Profile {
 /** Setups that use the same weights share a lift's history: dumbbells-only days are done with the saved dumbbells. */
 export const sameKit = (a: Setup, b: Setup) => (a === 'dumbbells' ? 'home' : a) === (b === 'dumbbells' ? 'home' : b)
 
+/** The picker is handed a kit's capabilities, not its dumbbell list, so the lightest one is noted against them. */
+const LIGHTEST = new WeakMap<Set<Capability>, number>()
+export const lightestDumbbell = (caps: Set<Capability>): number | undefined => LIGHTEST.get(caps)
+
 export function capabilities(p: Profile): Set<Capability> {
   const set = new Set<Capability>()
   for (const e of p.equipment) { const c = EQUIPMENT_CAP[e]; if (c) set.add(c) }
   for (const s of p.support) set.add(SUPPORT_CAP[s])
+  if (p.dumbbells.length) LIGHTEST.set(set, Math.min(...p.dumbbells))
   return set
 }
 

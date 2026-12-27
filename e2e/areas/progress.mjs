@@ -49,11 +49,11 @@ function past() {
     })
   })
   const first = record('first', sinceMonday + 28, 'First Day', { exercises: [lifted('barbell-bench-press', 40, 8, 3)] })
-  return { history: [...today, ...weeks, first], day }
+  return { history: [...today, ...weeks, first], day, sinceMonday }
 }
 
 export default async function progress({ regular, ok, axe }) {
-  const { history, day } = past()
+  const { history, day, sinceMonday } = past()
   const page = await regular('progress', { history })
   const is = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got) === JSON.stringify(want) ? '' : `${JSON.stringify(got)} instead of ${JSON.stringify(want)}`)
   const press = name => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
@@ -61,17 +61,20 @@ export default async function progress({ regular, ok, axe }) {
   const flat = async locator => (await locator.innerText()).replace(/\s+/g, ' ')
 
   // ---- The weekly review and the streak
-  const inWeek = history.filter(h => h.date >= day(6))
+  // The review counts lifting sessions from Monday; sets per muscle cover the last 7 days.
+  const lifts = history.filter(h => !h.kind)
+  const thisWeek = lifts.filter(h => h.date >= day(sinceMonday))
+  const lastSeven = history.filter(h => h.date >= day(6))
   const setsIn = rs => rs.reduce((n, r) => n + r.exercises.reduce((m, e) => m + e.performed.length, 0), 0)
   const bestBench = before => Math.max(0, ...history.filter(h => h.date < before).flatMap(h => h.exercises).filter(e => e.exerciseId === 'barbell-bench-press').map(e => e.performed[0].weight))
   // Only the bench ever gets heavier.
-  const records = inWeek.filter(h => h.exercises.some(e => e.exerciseId === 'barbell-bench-press' && bestBench(h.date) > 0 && e.performed[0].weight > bestBench(h.date))).length
+  const records = thisWeek.filter(h => h.exercises.some(e => e.exerciseId === 'barbell-bench-press' && bestBench(h.date) > 0 && e.performed[0].weight > bestBench(h.date))).length
   const nums = () => section('Weekly review').locator('.prog-num').allInnerTexts()
-  const counts = [inWeek.length, setsIn(inWeek), records].map(String)
+  const counts = [thisWeek.length, setsIn(thisWeek), records].map(String)
   is('the weekly review counts sessions, sets and records', await nums(), counts)
-  const average = setsIn(history.filter(h => h.date < day(6) && h.date >= day(34))) / 4
-  const compared = setsIn(inWeek) >= average * 1.2
-    ? `about ${Math.round((setsIn(inWeek) / average - 1) * 100)}% above your 4-week average`
+  const average = setsIn(lifts.filter(h => h.date < day(sinceMonday) && h.date >= day(sinceMonday + 28))) / 4
+  const compared = setsIn(thisWeek) >= average * 1.2
+    ? `about ${Math.round((setsIn(thisWeek) / average - 1) * 100)}% above your 4-week average`
     : `Your 4-week average is ${Math.round(average)} sets a week.`
   const review = await flat(section('Weekly review'))
   ok('the week is compared with the 4-week average', review.includes(compared), review)
@@ -82,7 +85,7 @@ export default async function progress({ regular, ok, axe }) {
   ok('sets per muscle start hidden', await volume.locator('.prog-vol').count() === 0)
   await press('Sets per muscle')
   const sets = muscle => volume.locator('.prog-vol', { has: page.getByText(muscle, { exact: true }) }).locator('.prog-val').innerText()
-  const done = id => inWeek.flatMap(h => h.exercises).filter(e => e.exerciseId === id).reduce((n, e) => n + e.performed.length, 0)
+  const done = id => lastSeven.flatMap(h => h.exercises).filter(e => e.exerciseId === id).reduce((n, e) => n + e.performed.length, 0)
   is('chest counts the bench sets of the last 7 days', await sets('Chest'), `${done('barbell-bench-press')} / 12`)
   is('a secondary muscle counts half', await sets('Core'), `${done('back-squat') / 2} / 6`)
   is('an untrained muscle shows none', await sets('Calves'), '0 / 12')

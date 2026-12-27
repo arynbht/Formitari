@@ -1,6 +1,7 @@
 import type { Capability, Exercise, Profile, WorkoutRecord } from '../types'
 import { BY_ID, EXERCISES } from '../data/exercises'
-import { canPerform } from './kit'
+import { canPerform, lightestDumbbell } from './kit'
+import { targetLoad } from './progression'
 import { paramsFor, roleOf } from './goals'
 import { distinctRotation, type DayDef, type SlotSpec } from './plan'
 import { ladderStep, type LadderPlan } from './ladder'
@@ -21,25 +22,45 @@ const NO_AVOID: Avoid = { ids: new Set(), fams: new Set() }
 
 /** Bonus for the equipment the user favors: more than the staple-to-variant tier gap. */
 const FAVOR_BONUS = 20
+/** More for a beginner favoring bodyweight: their bodyweight moves are mostly variants and niche drills, against staples. */
+const BEGINNER_BONUS = 28
 /** Whether an exercise uses the favored equipment. For bodyweight, T-0043's isolation drills (towel curls, walkouts,
- *  wall sits: rows with a `level`) don't count, so loaded work keeps the slots bodyweight does poorly (lateral raises, leg curls, curls). */
-const isFavored = (ex: Exercise, favor: Profile['favor']): boolean =>
+ *  wall sits: rows with a `level`) don't count, so loaded work keeps the slots bodyweight does poorly (lateral raises, leg curls, curls).
+ *  A beginner's drills do count, except for leg curls: with full pull-ups and dips held back, too little is bodyweight without them. */
+const isFavored = (ex: Exercise, { favor, experience }: Profile): boolean =>
   favor === 'dumbbells' ? ex.equipment === 'Dumbbell'
     : favor === 'free-weights' ? ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell' || ex.equipment === 'Kettlebell'
-      : favor === 'bodyweight' ? ex.equipment === 'Bodyweight' && (ex.compound || ex.muscle === 'Core' || ex.level === undefined)
+      : favor === 'bodyweight' ? ex.equipment === 'Bodyweight' && (ex.compound || ex.muscle === 'Core' || ex.level === undefined ||
+          (experience === 'Beginner' && ex.pattern !== 'knee_flexion'))
         : false
 
 /** The gym rule: with loaded gear, T-0043's bodyweight rows (a `level`; the Nordic curl predates it) stay out of sight unless
  *  favored or asked for. score() gives them -60; ladders never step onto one; an emphasis never adds one. */
-const gymHides = (e: Exercise, p: Profile, loaded: boolean) => e.equipment === 'Bodyweight' && loaded && !isFavored(e, p.favor) &&
+const gymHides = (e: Exercise, p: Profile, loaded: boolean) => e.equipment === 'Bodyweight' && loaded && !isFavored(e, p) &&
   e.level !== undefined && e.id !== 'nordic-curl' && e.muscle !== 'Core' && p.prefs[e.id] !== 'more'
+
+/** A beginner gets no level 3 move while a level 1 or 2 one works the same muscle with their gear. */
+const tooHard = (e: Exercise, p: Profile, caps: Set<Capability>) => p.experience === 'Beginner' && e.level === 3 &&
+  EXERCISES.some(o => o.muscle === e.muscle && (o.level === 1 || o.level === 2) && canPerform(o, caps))
+
+/** The reps a first isolation session aims for, and how far above that load the lightest dumbbell may be. */
+const ISOLATION_REPS = 12, HEAVIEST_START = 1.5
+
+/** For a beginner, an isolation exercise whose lightest dumbbell is far above where they would start, unless they asked
+ *  for it or have already lifted that much on it. */
+function tooHeavy(e: Exercise, { profile: p, caps, done }: PickEnv): boolean {
+  const lightest = lightestDumbbell(caps)
+  if (p.experience !== 'Beginner' || e.equipment !== 'Dumbbell' || e.compound || lightest === undefined || p.prefs[e.id] === 'more') return false
+  return targetLoad(e, p, ISOLATION_REPS) * HEAVIEST_START < lightest &&
+    !done.some(r => r.exercises.some(x => x.exerciseId === e.id && x.performed.some(s => s.done && s.weight >= lightest - 0.01)))
+}
 
 function score(ex: Exercise, spec: SlotSpec, ctx: {
   p: Profile; usedPatterns: Set<string>; recent: string[]; occurrence: number; block: number
   vol: Record<string, number>; loaded: boolean; dayName: string; siblingFams: ReadonlySet<string>
 }): number {
   const { p } = ctx
-  const favored = isFavored(ex, p.favor)
+  const favored = isFavored(ex, p)
   let s = TIER_SCORE[ex.tier]
   if (p.prefs[ex.id] === 'more') s += 40
   if (p.prefs[ex.id] === 'less') s -= 40
@@ -54,8 +75,8 @@ function score(ex: Exercise, spec: SlotSpec, ctx: {
   if (ex.equipment === 'Bodyweight' && ctx.loaded && !favored && ex.muscle !== 'Core' && ex.family !== 'pullup' && ex.family !== 'dip') s -= 10
   // T-0043's bodyweight library never displaces loaded work unless asked for
   if (gymHides(ex, p, ctx.loaded)) s -= 60
-  if (p.experience === 'Beginner' && (ex.level === 3 || ex.family === 'pullup' || ex.family === 'dip' || ex.id === 'deadlift')) s -= 28
-  if (favored) s += FAVOR_BONUS
+  if (p.experience === 'Beginner' && (ex.level === 3 || (ex.family === 'pullup' && ex.level === undefined) || ex.family === 'dip' || ex.id === 'deadlift')) s -= 28
+  if (favored) s += p.experience === 'Beginner' && p.favor === 'bodyweight' ? BEGINNER_BONUS : FAVOR_BONUS
   // Favoring dumbbells or bodyweight hands the barbell's lead edge to that equipment; the barbell drops to the dumbbell's
   if (spec.lead) {
     if ((p.favor === 'dumbbells' || p.favor === 'bodyweight') && (favored || ex.equipment === 'Barbell' || ex.equipment === 'Dumbbell')) s += favored ? LEAD_BONUS.Barbell : LEAD_BONUS.Dumbbell
@@ -82,15 +103,20 @@ export function picker(day: DayDef, env: PickEnv, block: number) {
   const unmet: SlotSpec[] = []
 
   const eligible = (e: Exercise, spec?: SlotSpec) =>
-    canPerform(e, caps) && !profile.exclusions.includes(e.id) && !used.has(e.id) && !usedFam.has(famKey(e)) &&
+    canPerform(e, caps) && !tooHard(e, profile, caps) && !profile.exclusions.includes(e.id) && !used.has(e.id) && !usedFam.has(famKey(e)) &&
     (!spec?.lead || e.compound || !EXERCISES.some(o => spec.muscles.includes(o.muscle) && spec.patterns.includes(o.pattern) && o.compound && canPerform(o, caps)))
 
   const claim = (spec: SlotSpec, ex: Exercise) => {
     picks.push({ spec, ex }); used.add(ex.id); usedFam.add(famKey(ex)); usedPatterns.add(ex.pattern)
   }
+  /** The pool without what the lightest dumbbell is too heavy for, unless that is all there is. */
+  const liftable = (pool: Exercise[]) => {
+    const fits = pool.filter(e => !tooHeavy(e, env))
+    return fits.length ? fits : pool
+  }
   const best = (pool: Exercise[], spec: SlotSpec, avoid: Avoid = NO_AVOID) => {
     let top: Exercise | null = null, topScore = -Infinity
-    for (const e of pool) {
+    for (const e of liftable(pool)) {
       // recent[i] holds the exercise ids of the i-th most recent session of this day
       const seen = Array.from({ length: 3 }, (_, i) => (recent[i]?.includes(e.id) ? e.id : ''))
       const sc = score(e, spec, { p: profile, usedPatterns, recent: seen, occurrence, block, vol, loaded, dayName: day.name, siblingFams: avoid.fams })
@@ -103,8 +129,8 @@ export function picker(day: DayDef, env: PickEnv, block: number) {
    *  A sibling's exercise is skipped unless it is the only option left. */
   const fillSpecs = (avoidFor: (spec: SlotSpec) => Avoid = () => NO_AVOID) => {
     for (const spec of [...day.specs].sort((a, b) => Number(!!a.emphasis) - Number(!!b.emphasis) || a.priority - b.priority)) {
-      const pool = EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec) &&
-        !(spec.emphasis && gymHides(e, profile, loaded)))
+      const pool = liftable(EXERCISES.filter(e => spec.muscles.includes(e.muscle) && spec.patterns.includes(e.pattern) && (!spec.only || spec.only.includes(e.id)) && eligible(e, spec) &&
+        !(spec.emphasis && gymHides(e, profile, loaded))))
       const avoid = avoidFor(spec)
       const fresh = pool.filter(e => !avoid.ids.has(e.id))
       const pick = best(fresh.length ? fresh : pool, spec, avoid)
@@ -178,7 +204,7 @@ export function placeLadders(picks: Pick[], siblingMains: SiblingMain[], ctx: {
   const ladders = new Map<string, LadderPlan>()
   if (day.gentle) return ladders
   const ctxFor = (d: DayDef, spec: SlotSpec, taken?: ReadonlySet<string>) => ({
-    profile: kitProfile, caps, history, today, deload, dayName: d.name, allow: (e: Exercise) => !gymHides(e, profile, loaded), taken,
+    profile: kitProfile, caps, history, today, deload, dayName: d.name, allow: (e: Exercise) => !gymHides(e, profile, loaded) && !tooHard(e, profile, caps), taken,
     range: (e: Exercise) => paramsFor(profile.goal, profile.experience, e, roleOf(e, !!spec.lead), minutes).range,
   })
   const taken = new Set<string>()
