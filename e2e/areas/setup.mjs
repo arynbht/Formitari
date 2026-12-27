@@ -2,6 +2,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 
 export const complete = true
+/** The stretch days button is named by the days it holds, so one control has many names. */
+export const same = [/^button "Stretch days:/]
 
 const data = new URL('../../src/data/', import.meta.url)
 // Read from the source: Node can't import the app's TypeScript on every machine.
@@ -41,12 +43,41 @@ export default async function setup({ open, ok, axe }) {
       ok(`${group}: ${name.source ?? name} can be picked`, chosen.length === 1 && await on(name))
     }
   }
-  const stretch = () => picked('Stretch days')
+  // Stretch days and bodyweight sit one tap away, in sheets.
+  const openStretch = () => press(/^Stretch days:/)
+  const openWeight = () => press(/^You weigh/)
+  const close = async () => {
+    await press('Close')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+  /** However a sheet closes, the focus goes back to what opened it. */
+  const handsBack = async (sheet, opener) => {
+    for (const [how, shut] of [['Escape', () => page.keyboard.press('Escape')], ['Close', () => press('Close')]]) {
+      await button(opener).press('Enter')
+      await page.getByRole('dialog').waitFor()
+      await shut()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      await page.waitForTimeout(100)
+      const now = await page.evaluate(() => document.activeElement.tagName + ' ' + document.activeElement.textContent.slice(0, 60))
+      ok(`${sheet}: ${how} gives the focus back to what opened it`, await button(opener).evaluate(b => b === document.activeElement), now)
+    }
+  }
+  /** The stretch days picked, read from their sheet. */
+  const stretch = async () => {
+    const shut = !await page.getByRole('dialog').isVisible()
+    if (shut) await openStretch()
+    const days = await picked('Stretch days')
+    if (shut) await close()
+    return days
+  }
+  const along = async (step, want) => ok(`${step}: says how far along it is`, await page.getByText(want, { exact: true }).isVisible(), want)
 
-  // ---- About you
+  // ---- The goal
+  await along('goal', '1 of 4')
   const name = page.getByRole('textbox', { name: /name/i })
   await name.fill('Sam')
   await each('Goal', [/Build Muscle/, /Lose Fat/, /General Fitness/, /Get Stronger/])
+  await openWeight()
   await each('Units', ['Kilograms', 'Pounds'])
   const pounds = page.getByRole('textbox', { name: 'Bodyweight in lb' })
   await pounds.fill('180'); await pounds.press('Enter')
@@ -54,29 +85,43 @@ export default async function setup({ open, ok, axe }) {
   const weight = page.getByRole('textbox', { name: 'Bodyweight in kg' })
   is('a weight typed in pounds shows in kilograms', await weight.inputValue(), '81.5')
   await weight.fill('82'); await weight.press('Enter')
-  await axe(page, 'about you')
+  await axe(page, 'units and bodyweight')
+  await close()
+  ok('the step says the bodyweight', await button('You weigh 82 kg').isVisible())
+  await handsBack('units and bodyweight', /^You weigh/)
+  await openWeight(); await weight.fill('83'); await page.keyboard.press('Escape')
+  ok('a weight still being typed is kept when the sheet closes', await button('You weigh 83 kg').isVisible())
+  await openWeight(); await weight.fill('82'); await close()
+  await axe(page, 'goal')
   await next()
 
   // ---- Experience
-  is('the second step is Experience', await title(), 'Experience')
+  is('the second step asks about experience', await title(), 'How much have you lifted?')
+  await along('experience', '2 of 4')
   await each('Experience', [/Beginner/, /Advanced/, /Intermediate/])
   await next()
 
   // ---- Schedule
-  is('the third step is Schedule', await title(), 'Schedule')
+  is('the third step asks about the week', await title(), 'How often can you train?')
+  await along('schedule', '3 of 4')
   for (const [days, suggested] of [[2, ['Tue', 'Fri']], [5, ['Thu', 'Sun']], [6, ['Sun']], [3, ['Tue', 'Sat']], [4, ['Wed', 'Sat']]]) {
     await press(String(days))
+    await openStretch()
     is(`${days} days a week suggests its stretch days`, await stretch(), suggested)
     const lifting = await page.getByRole('button', { name: /, lifting day$/ }).count()
     is(`${days} days a week locks that many lifting days`, lifting, days)
+    await close()
   }
   await each('Session length', ['20 min', '30 min', '60 min', '75 min', '90 min', '45 min'])
   await press('3')
+  await openStretch()
   await press('Thu')
   is('Thu can be a stretch day', await stretch(), ['Tue', 'Thu', 'Sat'])
   await press('Thu')
+  await close()
   // With 2 lifting days (Mon, Thu), every other day can be a stretch day.
   await press('2')
+  await openStretch()
   await press('Tue'); await press('Fri')
   for (const day of DAYS.filter(d => d !== 'Mon' && d !== 'Thu')) {
     await press(day)
@@ -84,14 +129,19 @@ export default async function setup({ open, ok, axe }) {
     await press(day)
   }
   await press('Tue'); await press('Wed'); await press('Sun')
-  ok('a fourth stretch day is refused', await button('Fri').isDisabled() && await page.getByText('That’s 3, the most.').isVisible())
+  ok('a fourth stretch day is refused', await button('Fri').isDisabled())
+  ok('the stretch day limit is announced', await page.getByRole('status').filter({ hasText: 'That’s 3, the most.' }).isVisible())
+  await axe(page, 'stretch days')
+  await close()
+  await handsBack('stretch days', /^Stretch days:/)
   await press('4')
   is('days picked by hand stay, except one that became a lifting day', await stretch(), ['Wed', 'Sun'])
   await axe(page, 'schedule')
   await next()
 
-  // ---- Where you train
-  is('the fourth step is Where you train', await title(), 'Where you train')
+  // ---- Gear
+  is('the fourth step asks about gear', await title(), 'What can you train with?')
+  await along('gear', '4 of 4')
   const gear = async () => {
     const chosen = []
     for (const g of GEAR) if (await on(g)) chosen.push(g)
@@ -113,25 +163,40 @@ export default async function setup({ open, ok, axe }) {
   await press('Bench')
   const owned = page.getByRole('textbox', { name: /Dumbbells you own/ })
   await owned.fill('20, 10, 30'); await owned.blur()
-  await axe(page, 'where you train')
+  await axe(page, 'gear')
   await press(/Training style and tight spots/)
 
   // ---- Training style
-  is('the first optional step is Training style', await title(), 'Training style')
+  is('the first optional step asks which gear comes first', await title(), 'Which gear comes first?')
+  await along('training style', 'Optional 1 of 2')
   await each('Training style', [/^Any/, /^Free weights/, /^Bodyweight/, /^Dumbbells/])
   await next()
 
   // ---- Tight spots
-  is('the last step is Tight spots', await title(), 'Tight spots')
+  is('the last step asks about tight spots', await title(), 'Anything feel tight?')
+  await along('tight spots', 'Optional 2 of 2')
   for (const spot of SPOTS) {
     await press(spot)
     ok(`${spot} can be picked`, await on(spot))
     await press(spot)
     ok(`${spot} can be cleared`, !await on(spot))
   }
+  // The same spots can be tapped on the body.
+  const onBody = spot => button(`${spot}, on the body`)
+  for (const spot of SPOTS) {
+    await onBody(spot).click()
+    ok(`${spot} can be picked on the body`, await on(spot))
+    await onBody(spot).click()
+    ok(`${spot} can be cleared on the body`, !await on(spot))
+  }
+  const boxes = await Promise.all(SPOTS.map(spot => onBody(spot).boundingBox()))
+  const touch = (a, b) => Math.abs(a.x - b.x) < a.width - 0.5 && Math.abs(a.y - b.y) < a.height - 0.5
+  const overlaps = SPOTS.flatMap((spot, i) => SPOTS.filter((_, j) => j > i && touch(boxes[i], boxes[j])).map(other => `${spot} and ${other}`))
+  ok('no two places on the body overlap', !overlaps.length, overlaps.join(', '))
   const spots = ['Hips', 'Upper back', 'Shoulders', 'Calves']
   for (const spot of spots) await press(spot)
-  ok('a fifth tight spot is refused', await button('Neck').isDisabled() && await page.getByText('That’s 4, the most.').isVisible())
+  ok('a fifth tight spot is refused', await button('Neck').isDisabled() && await onBody('Neck').isDisabled())
+  ok('the tight spot limit is announced', await page.getByRole('status').filter({ hasText: 'That’s 4, the most.' }).isVisible())
   await axe(page, 'tight spots')
 
   // ---- Back to the start and forward again, losing nothing
@@ -149,8 +214,10 @@ export default async function setup({ open, ok, axe }) {
     await back()
     is(`${when}: name is kept`, await name.inputValue(), 'Sam')
     is(`${when}: goal is kept`, (await picked('Goal')).map(t => t.split('\n')[0]), ['Get Stronger'])
+    await openWeight()
     is(`${when}: units are kept`, await picked('Units'), ['Kilograms'])
     is(`${when}: bodyweight is kept`, await weight.inputValue(), '82')
+    await close()
   }
   await back()
   await answers('going back')
@@ -194,6 +261,17 @@ export default async function setup({ open, ok, axe }) {
   const fits = await start(page, inEffect)
   is('today is the first of 4 days, 45 minutes long', [fits.day, fits.time, fits.foot.split(' · ')[0]], ['Upper A', 'Time: 45 min', 'Day 1 of 4'])
   ok('every exercise uses dumbbells or bodyweight', fits.equipment.length && fits.equipment.every(e => e === 'D' || e === 'W'), fits.equipment.join())
+
+  // ---- Every main question answered, counting taps
+  const quick = await phone()
+  let taps = 0
+  for (const choice of [/^Get Stronger/, 'Continue', /^Intermediate/, 'Continue', '4', '60 min', 'Continue', 'Full gym', 'Build my plan']) {
+    await quick.getByRole('button', { name: choice, exact: typeof choice === 'string' }).click()
+    taps++
+  }
+  await quick.locator('nav[aria-label="Main"]').waitFor()
+  ok('setup finishes within 12 taps', taps <= 12, `${taps} taps`)
+  ok('setup ends on the first day, ready to start', await quick.getByRole('button', { name: /^Start/ }).isVisible())
 
   // ---- The shortest way through: no name, no gear, no optional steps
   const bare = await phone()

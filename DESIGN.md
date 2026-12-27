@@ -101,9 +101,12 @@ The one drawing of a body. Don't draw another.
 | --- | --- |
 | show what is worked | `<BodyFigure load={{ Quads: 1, Glutes: 0.5 }} />`: 1 is worked, 0.5 helps, between them is in between |
 | pick a side | `view`: `both` (default: one body, front on the left, back on the right), `front`, `back` |
-| show only the part a day works | `crop={cropFor(muscles)}`: `whole`, `upper` or `legs`. `thighs` and `shins` are the legs cut for a square |
-| fill one muscle, a band per set | `<BodyFigure fill={{ muscle, sets, done }} />`. `fillLayout(muscle, sets).bands` says where each band is, from the bottom, as fractions of the figure's box: lay the labels over it |
+| show only the part a day works | `crop={cropFor(muscles)}`: `upper`, `legs` (also with core work) or `full`, all in detail. `thighs` and `shins` are the legs cut for a square |
+| show the whole body large | `crop="full"`: the upper body over the big legs |
+| show the whole body small | `crop="whole"`, the simple body: for sizes where detail would blur, such as the seven days of a week |
+| fill one muscle, a band per set | `<BodyFigure fill={{ muscle, sets, done, least }} />`. `fillLayout(muscle, sets, least)` gives `bands`, the levels of the filling, and `rows`, where the labels go. No lines between sets: only the colour rises, under the muscle's own seams |
 | draw a line to a muscle | `spot(muscle, crop)`: the view that shows it and a point inside it, as fractions of the box; nothing when the crop leaves it out |
+| put numbers on muscles | `pins(muscles, crop, width, apart)`: one point per lift on its own muscle, none touching; nothing when the figure is too small |
 
 It is as wide as its container, from 40 px to the whole phone; the screen sets that width.
 `MuscleMap` (a day or a week) and `MuscleThumb` (one exercise) draw with it.
@@ -113,13 +116,20 @@ anything tapped on a body is also a button.
 
 ## Screens
 
+**Match the drawing.** The first view of a screen holds what its drawing holds and nothing more:
+no extra line, tag, bar or button. For a screen that isn't drawn, that means its main thing and one
+action. Whatever else the screen can do goes one tap away or further down. Sizes and places come
+from `design/look.html` and `design/body.png`. Before a card is done, put a screenshot at 390x664
+beside the drawing and list under the card's "Decisions" each difference left, and why.
+
 Drawn:
 
 - **Today.** The part of the body today works, large, with a line from each lift to its
   muscle: name, sets by reps, weight, and what changed since last time. On a full-body day
   show the whole figure. More lifts than fit (over six), a large text size, or two lifts on
-  one muscle that would collide: the figure gets smaller and stays, and the lifts become a
-  numbered list under it with the same numbers on the body. Nothing may ever overlap.
+  one muscle that would collide: the body stays, about half the screen (`design/body.png`), each
+  number sits on its own muscle, and the lifts become a numbered list under it in two columns,
+  one at a large text size. Nothing may ever overlap.
 - **Workout.** The muscle in hand on the left fills from the bottom, one band per set; the
   weight and reps on the right. Done sets are on the muscle and are undone there. An exercise
   with more than six sets shows the bands it has room for and a count.

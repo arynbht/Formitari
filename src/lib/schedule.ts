@@ -54,8 +54,10 @@ export function movedStretchDays(p: Profile, weekdays: number[]): Pick<Profile, 
  */
 export function weekStrip(p: Profile, s: Pick<AppState, 'history' | 'cursor'>, today: string): WeekCell[] {
   const monday = addDays(today, -dow(today))
-  const training = new Set(trainingDays(p))
-  const stretch = new Set(stretchDays(p))
+  // Following Custom, each weekday has its own day, so the slot cursor plays no part.
+  const own = p.follow === 'custom' ? p.custom?.days : undefined
+  const training = new Set(own ? own.flatMap((d, i) => (d.kind === 'workout' ? [i] : [])) : trainingDays(p))
+  const stretch = new Set(own ? own.flatMap((d, i) => (d.kind === 'stretch' ? [i] : [])) : stretchDays(p))
   const lifted = new Map<string, string>(), stretched = new Set<string>(), circuits = new Set<string>()
   for (const h of s.history) {
     if (h.status !== 'completed') continue
@@ -71,8 +73,9 @@ export function weekStrip(p: Profile, s: Pick<AppState, 'history' | 'cursor'>, t
     if (finished) { cells.push({ date, dow: i, state: 'done', name: finished, ...marks }); continue }
     if (date < today) { cells.push({ date, dow: i, state: isTraining ? 'missed' : 'rest', ...marks }); continue }
     if (!isTraining) { cells.push({ date, dow: i, state: 'rest', ...marks }); continue }
-    cells.push({ date, dow: i, state: date === today ? 'today' : 'upcoming', name: slotAt(p, s.cursor + ahead).name, ...marks })
-    ahead++
+    const day = own?.[i]
+    const name = day?.kind === 'workout' ? day.name : slotAt(p, s.cursor + ahead++).name
+    cells.push({ date, dow: i, state: date === today ? 'today' : 'upcoming', name, ...marks })
   }
   return cells
 }

@@ -102,3 +102,27 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `Row` in `src/ui/kit.tsx` can't set `aria-haspopup`, so library rows no longer say they open a dialog. · seen on T-0125
 - 2026-12-27 DESIGN.md's "Sentence" part isn't in the kit; Plan builds its own in `plan.css`. · seen on T-0125
 - 2026-12-27 `src/ui/motion.css` still has `.plan-btn` and `.plan-rot li` rules that nothing on Plan needs. · seen on T-0125
+- 2026-12-27 `kit.tsx` `Dock`: a workout put away stays in the page, so its dock would narrow the tab bar (`.shell:has(.dock)`) and publish `--dock-h`; the workout has its own `.ss-dock`. · seen on T-0123
+- 2026-12-27 `styles.css` and `motion.css` still hold rules for classes the workout no longer uses (`.set-active`, `.ss-dock[role='timer']`, `.ss-hint-chev`). · seen on T-0123
+- 2026-12-27 DESIGN.md says an exercise with more than six sets shows a count; this shows five bands that scroll, with the count, so every done set can still be undone. · seen on T-0123
+- 2026-12-27 `kit.tsx` has no Sentence part yet; Today builds it in `Today.tsx` and `today.css`. · seen on T-0124
+- 2026-12-27 The kit has no non-blocking details panel; `journey.mjs` would need a step change before Today could use `Sheet`. · seen on T-0124
+- 2026-12-27 `e2e/areas/shell.mjs` logged one 409 console error in a full run and passed 54/54 alone. · seen on T-0124
+- 2026-12-27 `kit.tsx` has no danger button; the discard sheet uses `.btn.danger` directly. · seen on T-0131
+- 2026-12-27 `App.tsx` `TimedBar` shows "Circuit" or "Stretch" for a moment before it reads the move's name. · seen on T-0131
+- 2026-12-27 At 200% text a long cue runs under the dock until scrolled; the move, the whole time, next, Skip and Pause are on screen. · seen on T-0131
+- 2026-12-27 At 200% text the session line and Finish still wrap onto two rows. · seen on T-0131
+- 2026-12-27 At 200% text a long "Next" name is cut with an ellipsis. · seen on T-0131
+- 2026-12-27 The timers still advance one phase at a time after the phone has been locked, as before. · seen on T-0131
+- 2026-12-27 `actions.swap` in `src/lib/store.ts` plans a swapped-in exercise with the automatic rep range, so a swap inside a custom workout loses the user's reps. T-0143 needs swap to work and does not list `store.ts`. · seen on T-0140
+- 2026-12-27 `actions.swap` picks "gentle" by day name, and `weekStreak` takes its weekly target from `daysPerWeek`, for custom workouts too. · seen on T-0140
+- 2026-12-27 `DESIGN.md`, "Screens", says the workout shows a count past six sets; `SetPanel.tsx` already scrolls and counts past five. · seen on T-0134
+- 2026-12-27 The adductors' lower tip on the big legs is too narrow for a label when the muscle fills with many sets. · seen on T-0134
+- 2026-12-27 At 200% text the tab bar cuts "Progress" short ("Progre…"). · seen on T-0134
+- 2026-12-27 kit.tsx has no "Sentence" part; setup builds its own tappable sentence (.ob-say) in onboarding.css. · seen on T-0128
+- 2026-12-27 kit.tsx has no progress marks; setup builds its own (.ob-marks). · seen on T-0128
+- 2026-12-27 e2e/check.mjs --shots makes settings "every control is used" fail: the screenshot adds a style to the hidden file inputs, which then count as new controls. · seen on T-0128
+- 2026-12-27 src/assets/photos/onboard.webp is no longer used by the app; it and its row in docs/photo-credits.md were kept for the owner to delete or not. · seen on T-0128
+- 2026-12-27 onboarding.css still holds the old hero and dock rules for Welcome.tsx. · seen on T-0128
+- 2026-12-27 `e2e/check.mjs --only circuit,stretch` fails: "Cannot read properties of undefined (reading 'top')". By reading the code: `BodyFigure.tsx:26` indexes `bands[done - 1]`, and `Stretch.tsx` and `Circuit.tsx` pass `done` as a fraction. None of those files is changed here. · seen on T-0137
+- 2026-12-27 `shell: no errors in the browser` failed once on a 409 console message from sync, then passed on the next run. · seen on T-0137

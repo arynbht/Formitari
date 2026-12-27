@@ -27,6 +27,80 @@ const workout = () => ({
   extras: [extra('w1', 'Arm circles', 'warmup'), extra('w2', 'Hip circles', 'warmup'), extra('f1', 'Interval finisher', 'finisher'), extra('c1', 'Chest stretch', 'mobility')],
 })
 
+/** The set in hand on each phone: what is in view, three taps in a row, the rest in the dock, and typing. */
+async function screenful(page, ok) {
+  const PHONES = [[390, 664], [360, 640], [430, 739]]
+  /** Whether it is wholly on the screen with nothing over its middle. */
+  const inView = locator => locator.evaluate(el => {
+    const b = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+    return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight && el.contains(hit)
+  })
+  const stage = page.locator('[data-active-set="true"]')
+  const parts = () => [stage.locator('h3'), stage.getByLabel(/^Set \d+ weight$/), stage.getByLabel(/^Set \d+ reps$/), stage.locator('.set-go')]
+  const tools = () => [/^Swap /, /^Skip (?!warm-up)/, /^More$/].map(name => stage.getByRole('button', { name }))
+  const sheet = page.locator('dialog.sheet[open]')
+  const openMore = () => stage.getByRole('button', { name: 'More', exact: true }).click()
+  const closeMore = () => sheet.getByRole('button', { name: 'Close', exact: true }).click()
+  for (const [width, height] of PHONES) {
+    await page.setViewportSize({ width, height })
+    const seen = await Promise.all([...parts(), ...tools()].map(inView))
+    ok(`exercise, weight, reps, Complete set and its tools show without scrolling @${width}x${height}`, seen.every(Boolean), seen.join())
+  }
+
+  await page.setViewportSize({ width: 360, height: 640 })
+  const go = stage.locator('.set-go')
+  const place = async () => JSON.stringify([await go.boundingBox(), await page.evaluate(() => scrollY)])
+  const start = await place()
+  const places = []
+  for (let n = 1; n <= 3; n++) {
+    await go.click()
+    places.push(await place())
+  }
+  ok('three sets take one tap each and the button stays put', places.every(p => p === start), `${start} then ${places.join(' ')}`)
+
+  // The first exercise is done, so the next is in hand; one of its sets puts two things on screen: a done set and a rest.
+  await go.click()
+  const dock = page.locator('.ss-dock')
+  const inDock = await Promise.all(['Minus 15 seconds', 'Plus 15 seconds', 'Dismiss rest timer'].map(name => dock.getByRole('button', { name, exact: true }).count()))
+  ok('the rest is in the dock with Complete set', inDock.every(n => n === 1) && await dock.locator('.ss-count').count() === 1 && await dock.locator('.set-go').count() === 1)
+  for (const [width, height] of PHONES) {
+    await page.setViewportSize({ width, height })
+    const under = await stage.evaluate(el => {
+      const top = document.querySelector('.ss-dock').getBoundingClientRect().top
+      return [...el.querySelectorAll('h3, input, button, .ss-later')].filter(e => !e.closest('.ss-dock') && e.getBoundingClientRect().bottom > top + 0.5).map(e => e.textContent || e.getAttribute('aria-label'))
+    })
+    ok(`the rest covers nothing @${width}x${height}`, !under.length, under.join('; '))
+  }
+  ok('each set done can be undone',await stage.getByRole('button', { name: 'Undo set 1', exact: true }).isVisible())
+  // A lift without a bar says why where the bar's says plates.
+  await openMore()
+  ok('a lift with no plates says why', (await sheet.locator('.ss-why').innerText()).includes('Same as last time.'))
+  await closeMore()
+
+  // The keyboard: the window keeps its size and only the visual viewport shrinks, as on an iPhone.
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const [what, field] of [['weight', stage.getByLabel(/^Set \d+ weight$/)], ['reps', stage.getByLabel(/^Set \d+ reps$/)], ['note', sheet.getByLabel(/^Note for/)]]) {
+    await page.evaluate(() => scrollTo(0, 0))
+    if (what === 'note') await openMore()
+    await field.focus()
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - 300 })
+      visualViewport.dispatchEvent(new Event('resize'))
+    })
+    // The page scrolls a frame after the keyboard opens.
+    await page.waitForTimeout(400)
+    const shown = await field.evaluate(el => {
+      const b = el.getBoundingClientRect()
+      return b.top >= 0 && b.bottom <= innerHeight - 300 && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === el
+    })
+    const at = await field.evaluate(el => `${Math.round(el.getBoundingClientRect().top)}..${Math.round(el.getBoundingClientRect().bottom)} of ${innerHeight - 300}, --kb ${getComputedStyle(document.documentElement).getPropertyValue('--kb')}, scrolled ${scrollY}`)
+    ok(`with the keyboard open the ${what} field stays visible`, shown, shown ? '' : at)
+    await field.blur()
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')) })
+  }
+}
+
 export default async function workoutArea({ base, open, ok, axe, errors }) {
   // Not regular(): a workout hides the tab bar it waits for. The page starts with the data already saved.
   let weeks
@@ -79,8 +153,8 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await button(page, 'Skip warm-up').click()
   ok('the warm-up can be skipped', (await warm.innerText()).includes('Skipped'))
   await button(page, 'Show warm-up').click()
-  for (const box of await warm.getByRole('checkbox').all()) await box.check()
-  await button(page, 'Hide warm-up').click()
+  for (const box of await sheet(page).getByRole('checkbox').all()) await box.check()
+  await button(sheet(page), 'Close').click()
   ok('warm-up drills can be ticked off', (await warm.innerText()).includes('All 2 done'))
 
   await button(page, 'Finish').click()
@@ -101,25 +175,38 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   ok('the rep stepper goes up', await reps.inputValue() === '9')
   await button(bench, 'Minus 1 rep, set 1').click()
   ok('the rep stepper goes down', await reps.inputValue() === '8')
-  const plates = () => bench.locator('.set-plates').innerText()
+  const openMore = () => button(bench, 'More').click()
+  const closeMore = () => button(sheet(page), 'Close').click()
+  await openMore()
+  const plates = () => sheet(page).locator('.set-plates').innerText()
   const platesBefore = await plates()
+  await closeMore()
   await weight.fill('155')
   await weight.press('Enter')
   ok('a weight can be typed', (await current(page)).exercises[0].performed[0].weight.toFixed(1) === (155 * 0.45359237).toFixed(1))
   ok('a changed weight carries to the later sets', (await bench.locator('.ss-later').innerText()).includes('155'), await bench.locator('.ss-later').innerText())
+  await openMore()
   ok('the plates follow the weight', platesBefore.trim() !== '' && await plates() !== platesBefore, `${platesBefore} then ${await plates()}`)
 
-  // Why this weight
-  const hint = bench.locator('.ss-hint')
-  await hint.click()
-  ok('the reason and warm-up sets open', (await hint.innerText()).includes('Same as last time.') && (await hint.innerText()).includes('Warm up:'))
-  await hint.click()
-  ok('the reason closes again', !(await hint.innerText()).includes('Same as last time.'))
+  // Why this weight, under the plates in More
+  const why = sheet(page).locator('.ss-why')
+  ok('the reason and warm-up sets open', (await why.innerText()).includes('Same as last time.') && (await why.innerText()).includes('Warm up:'))
+
+  // What the first view leaves out is all here
+  const said = await sheet(page).innerText()
+  const missing = ['so far', '0 of 17 sets done', 'Chest', 'Add set', 'Remove last', 'Reps left in the tank'].filter(t => !said.includes(t))
+  ok('More holds the time and sets so far, the muscles and the set tools', !missing.length, missing.join(', '))
+  await closeMore()
+  ok('the reason closes again', await why.count() === 0)
 
   // Reps in reserve, complete, undo
-  const inReserve = bench.getByRole('group', { name: 'Set 1 reps in reserve' })
+  await openMore()
+  const inReserve = sheet(page).getByRole('group', { name: 'Set 1 reps in reserve' })
   for (const n of ['0', '1', '3', '4+', '2']) await button(inReserve, n).click()
+  await closeMore()
+  await openMore()
   ok('reps in reserve is kept', (await current(page)).exercises[0].performed[0].rir === 2 && await button(inReserve, '2').getAttribute('aria-pressed') === 'true')
+  await closeMore()
   await button(bench, 'Complete set 1').click()
   await timer(page).waitFor()
   ok('completing a set counts it and starts the rest timer', await count(page) === 1 && await left(page) > 100)
@@ -137,7 +224,9 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     ok(name, Math.abs(now - was - by) <= 2, `${was} s then ${now} s`)
   }
   const was = await left(page)
-  await button(timer(page), '+30s').click()
+  await openMore()
+  await button(sheet(page), '+30s rest').click()
+  await closeMore()
   const now = await left(page)
   ok('rest timer: plus 30 adds thirty seconds', Math.abs(now - was - 30) <= 2, `${was} s then ${now} s`)
   await dismiss(page)
@@ -145,22 +234,24 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
 
   // Add a set, take it off, leave a note
   const setsOfBench = async () => (await current(page)).exercises[0].performed.length
-  await bench.getByRole('button', { name: 'More' }).click()
-  await button(bench, 'Add set').click()
+  await openMore()
+  await button(sheet(page), 'Add set').click()
   ok('a set can be added', await setsOfBench() === 4)
-  await button(bench, 'Remove last').click()
+  await button(sheet(page), 'Remove last').click()
   ok('the last set can be removed', await setsOfBench() === 3)
-  await button(bench, 'Add set').click()
-  await bench.getByLabel('Note for Barbell Bench Press').fill('seat 4')
+  await button(sheet(page), 'Add set').click()
+  await sheet(page).getByLabel('Note for Barbell Bench Press').fill('seat 4')
 
   // A reload in the middle
   await page.reload()
   await page.getByRole('progressbar').waitFor()
   const kept = (await current(page)).exercises[0]
-  await bench.getByRole('button', { name: 'More' }).click()
+  await openMore()
+  const note = await sheet(page).getByLabel('Note for Barbell Bench Press').inputValue()
+  await closeMore()
   ok('after a reload the sets, weight and note are still there',
-    await count(page) === 1 && kept.performed.length === 4 && (await bench.locator('.ss-set-done').innerText()).includes('155 lb × 8')
-    && await bench.getByLabel('Note for Barbell Bench Press').inputValue() === 'seat 4', await bench.locator('.ss-set-done').innerText())
+    await count(page) === 1 && kept.performed.length === 4 && (await bench.locator('.ss-set-done').innerText()).includes('155 × 8')
+    && note === 'seat 4', await bench.locator('.ss-set-done').innerText())
 
   // An exercise opened ahead of its turn
   const chest = card(page, 'Machine Chest Press')
@@ -176,6 +267,9 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await dismiss(page)
   ok('a later set can be completed out of turn', await count(page) === 2)
   await button(chest, 'Undo set 2').click()
+  await button(chest, 'Why this weight and warm-up sets').click()
+  ok('a later exercise says why too', (await chest.locator('.ss-hint').innerText()).includes('Same as last time.'))
+  await chest.locator('.ss-hint').click()
   await button(chest, 'Hide sets').click()
   ok('it folds away again', await chest.getByLabel('Set 2 weight').isHidden())
 
@@ -233,6 +327,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const inHand = page.locator('[data-active-set="true"] .set-go')
   for (let guard = 0; await inHand.count() && guard < 40; guard++) await completeInHand(page)
   ok('every set can be completed', await count(page) === Number(await page.getByRole('progressbar').getAttribute('aria-valuemax')))
+  await button(page, 'Wrap up').click()
   const after = page.locator('section[aria-label="Finisher and cool-down"]')
   for (const box of await after.getByRole('checkbox').all()) await box.check()
   ok('the finisher and cool-down can be ticked off', (await current(page)).extras.every(x => x.done))
@@ -267,6 +362,134 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   } finally {
     await context.close()
   }
+
+  await screenful(await begin(), ok)
+
+  // Set 1 undone while set 2 stays done: its label is on the band that is still lit
+  const gap = await begin()
+  await completeInHand(gap)
+  await completeInHand(gap)
+  await button(gap, 'Undo set 1').click()
+  const ratio = await card(gap, 'Barbell Bench Press').locator('.ss-bands li').first().locator('> span').first().evaluate(el => {
+    const light = color => {
+      const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const token = name => {
+      const probe = el.appendChild(document.createElement('i'))
+      probe.style.color = `var(${name})`
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    }
+    // With no ground of its own the label is on the muscle: lit below where the colour has risen to.
+    const at = el.getBoundingClientRect()
+    const risen = el.closest('.ss-gauge').querySelector('.bf-fill').getBoundingClientRect().top
+    const ground = light(token((at.top + at.bottom) / 2 > risen ? '--worked' : '--muscle'))
+    const ink = light(getComputedStyle(el).color)
+    return (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05)
+  })
+  ok('a set undone under a later one can still be read', ratio >= 4.5, `${ratio.toFixed(2)}:1`)
+  const worded = await gap.locator('.ss-bands li').evaluateAll(rows => rows.map(li => [...li.querySelector('span, button span').childNodes].filter(n => !n.classList?.contains('ss-sr')).map(n => n.textContent).join('')))
+  ok('a set still to do says its number and nothing more', worded[0] === 'Set 1' && worded[2] === 'Set 3', worded.join(' | '))
+
+  // Every upper muscle in hand: its sets are written on it, apart from each other, at both text sizes
+  const upper = await begin()
+  const lifts = [['barbell-bench-press', 'Barbell Bench Press'], ['barbell-row', 'Barbell Row'], ['barbell-curl', 'Barbell Curl'], ['triceps-pushdown', 'Triceps Pushdown'],
+    ['overhead-press', 'Overhead Press'], ['dumbbell-lateral-raise', 'Dumbbell Lateral Raise'], ['reverse-pec-deck', 'Reverse Pec Deck'], ['barbell-shrug', 'Barbell Shrug'],
+    ['dumbbell-wrist-curl', 'Dumbbell Wrist Curl'], ['hanging-leg-raise', 'Hanging Leg Raise']]
+  for (const [exerciseId, name] of lifts) {
+    await upper.evaluate(([exerciseId, name]) => {
+      const s = JSON.parse(localStorage.getItem('workstep-v1'))
+      const first = s.current.exercises[0]
+      const sets = Array.from({ length: 5 }, () => ({ ...first.planned[0] }))
+      s.current.exercises[0] = { ...first, exerciseId, name, planned: sets, performed: sets.map((set, i) => ({ ...set, done: i < 2 })) }
+      localStorage.setItem('workstep-v1', JSON.stringify(s))
+    }, [exerciseId, name])
+    await upper.reload()
+    await upper.getByRole('progressbar').waitFor()
+    for (const [size, text] of [['', 'usual'], ['200%', 'the largest']]) {
+      await upper.evaluate(size => { document.documentElement.style.fontSize = size }, size)
+      await upper.waitForTimeout(300)
+      const bad = await upper.locator('.ss-gauge').evaluate(gauge => {
+        const labels = [...gauge.querySelectorAll('.ss-bands li > span, .ss-set-done > span')].map(el => [el.textContent, el.getBoundingClientRect()])
+        const out = labels.filter(([, b]) => b.left < 0 || b.right > gauge.getBoundingClientRect().right + 8).map(([a]) => `${a} off its muscle's side`)
+        return [...out, ...labels.flatMap(([a, p], i) => labels.slice(i + 1)
+          .filter(([, q]) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5)
+          .map(([b]) => `${a} on ${b}`)), ...(labels.length === 5 ? [] : [`${labels.length} labels`])]
+      })
+      ok(`${name}: the five sets on the muscle are apart, with ${text} text`, !bad.length, bad.join('; '))
+      if (size) continue
+      // Each label in view starts and ends on the muscle, and has nothing behind it.
+      const astray = await upper.locator('.ss-gauge').evaluate(gauge => {
+        const view = gauge.querySelector('.ss-bands').getBoundingClientRect()
+        const shapes = [...gauge.querySelectorAll('clipPath path')]
+        const svg = gauge.querySelector('svg')
+        const within = (x, y) => shapes.some(path => {
+          const at = svg.createSVGPoint()
+          at.x = x
+          at.y = y
+          return path.isPointInFill(at.matrixTransform(path.getScreenCTM().inverse()))
+        })
+        return [...gauge.querySelectorAll('.ss-bands li > span:not(.ss-sr), .ss-set-done > span')].flatMap(el => {
+          const b = el.getBoundingClientRect(), y = (b.top + b.bottom) / 2
+          if (y < view.top || y > view.bottom) return []
+          const bare = [el, el.closest('li'), el.parentElement].every(e => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')
+          return [...(within(b.left + 1, y) && within(b.right - 1, y) ? [] : [`${el.textContent} past its muscle`]), ...(bare ? [] : [`${el.textContent} has a ground`])]
+        })
+      })
+      ok(`${name}: the labels sit on the muscle with no ground of their own`, !astray.length, astray.join('; '))
+    }
+    await upper.evaluate(() => { document.documentElement.style.fontSize = '' })
+  }
+
+  // A machine taken while in hand: the question that follows is put in More
+  const taken = await begin()
+  await button(card(taken, 'Barbell Bench Press'), 'Skip Barbell Bench Press').click()
+  await button(card(taken, 'Machine Chest Press'), 'More').click()
+  await button(sheet(taken), 'Machine taken: Machine Chest Press').click()
+  await button(sheet(taken), 'Not now').click()
+  ok('machine taken from More swaps the exercise in hand', (await current(taken)).exercises[1].swappedFrom === 'machine-chest-press' && await sheet(taken).count() === 1)
+
+  // The drawing's own moment (design/look.html): a squat, two sets done, resting
+  const squat = await begin()
+  await squat.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('workstep-v1'))
+    const set = { weight: 125 * 0.45359237, reps: 4 }
+    s.current.exercises[0] = { ...s.current.exercises[0], exerciseId: 'back-squat', name: 'Back Squat', planned: Array(5).fill(set), performed: Array.from({ length: 5 }, (_, i) => ({ ...set, done: i < 1 })) }
+    localStorage.setItem('workstep-v1', JSON.stringify(s))
+  })
+  await squat.reload()
+  await squat.getByRole('progressbar').waitFor()
+  await squat.locator('.set-go').click()
+  await timer(squat).waitFor()
+  /** The words and controls a person can see without scrolling. */
+  const firstView = await squat.evaluate(() => {
+    const seen = el => {
+      const b = el.getBoundingClientRect()
+      return b.width > 1 && b.height > 1 && b.top < innerHeight && b.bottom > 0 && el.checkVisibility() && !el.closest('.ss-sr, dialog')
+    }
+    const words = []
+    const walk = document.createTreeWalker(document.querySelector('.sh-session'), NodeFilter.SHOW_TEXT)
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) if (node.textContent.trim() && seen(node.parentElement)) words.push(node.textContent.trim())
+    const controls = [...document.querySelectorAll('.sh-session :is(button, input, select, a, [role="progressbar"])')].filter(seen).map(el => el.getAttribute('aria-label') ?? el.textContent)
+    return { words: words.join(' ').replace(/\d:\d\d/, 'TIME'), controls }
+  })
+  const expected = ['Put the workout away', 'Finish', 'Undo set 1', 'Undo set 2', 'Swap Back Squat', 'Skip Back Squat', 'More', 'Set 3 weight', 'Minus 5 lb, set 3', 'Plus 5 lb, set 3', 'Set 3 reps', 'Minus 1 rep, set 3', 'Plus 1 rep, set 3', 'Minus 15 seconds', 'Plus 15 seconds', 'Dismiss rest timer', 'Complete set 3']
+  const extraControls = firstView.controls.filter(c => !expected.includes(c)), gone = expected.filter(c => !firstView.controls.includes(c))
+  ok('the first view has the drawing’s controls and no others', !extraControls.length && !gone.length, `extra: ${extraControls.join(', ')}; missing: ${gone.join(', ')}`)
+  const drawn = /^Finish( 125 × 4| Set \d){5} Back Squat Swap Skip More lb reps Next, [^·]+ TIME rest −15 \+15 Skip Complete set 3$/
+  ok('the first view has the drawing’s words and no others', drawn.test(firstView.words), firstView.words)
+  const place = async locator => { const b = await locator.boundingBox(); return [b.x, b.y, b.width, b.height].map(Math.round) }
+  const places = {
+    name: (await place(squat.locator('[data-active-set] h3'))).slice(0, 2),
+    plus: (await place(button(squat, 'Plus 5 lb, set 3'))).slice(2),
+    weight: (await place(squat.getByLabel('Set 3 weight')))[3],
+    rest: (await place(timer(squat)))[3],
+    complete: await place(squat.locator('.set-go')),
+  }
+  const wanted = { name: [158, 60], plus: [58, 52], weight: 100, rest: 56, complete: [10, 588, 370, 64] }
+  ok('the name, numbers, round buttons and dock are where the drawing has them @390x664', JSON.stringify(places) === JSON.stringify(wanted), JSON.stringify(places))
 
   // A superset runs one set of each in turn
   const pair = await begin()
