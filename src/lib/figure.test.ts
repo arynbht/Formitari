@@ -199,9 +199,15 @@ describe('closeUp', () => {
     expect([...new Set(off)]).toEqual([])
   })
 
-  it('keeps a chest narrow enough to show its outline', () => {
-    const { x0, x1 } = fillLayout('Chest', 1)
-    expect((x1 - x0) * closeUp('Chest', 5).scale).toBeLessThanOrEqual(170.01)
+  it('gives a chest all five of its sets, and grows it no wider than that takes', () => {
+    const { x0, x1 } = fillLayout('Chest', 1), { rows, scale, fade } = closeUp('Chest', 5)
+    expect(rows).toHaveLength(5)
+    expect((x1 - x0) * scale).toBeLessThanOrEqual(196.01)
+    expect(fade.whole).toBe(false)
+  })
+
+  it('leaves a back and hamstrings whole, clear of the fade', () => {
+    for (const m of ['Back', 'Hamstrings'] as const) expect(closeUp(m, 5).fade.whole, m).toBe(true)
   })
 })
 
