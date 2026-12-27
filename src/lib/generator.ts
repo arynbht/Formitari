@@ -69,12 +69,14 @@ function sessionOf(input: GenInput) {
   // Fill-in slots are left out of the day proper: the workout is built without them, then they go on top if they fit.
   const fills = fullDay.specs.filter(isFillIn)
   const day: DayDef = fills.length ? { ...fullDay, specs: fullDay.specs.filter(s => !isFillIn(s)) } : fullDay
-  const done = completed(history)
+  // The user's own workouts never steer the automatic picks. Their loads still count, as lifting that happened.
+  const auto = history.filter(r => !r.custom)
+  const done = completed(auto)
   const sameDayCount = done.filter(h => h.name === day.name).length
   return {
-    profile, history, setup, minutes, today, kitProfile, caps, fullDay, fills, day, done, sameDayCount,
+    profile, history, auto, setup, minutes, today, kitProfile, caps, fullDay, fills, day, done, sameDayCount,
     block: Math.floor(sameDayCount / BLOCK_LENGTH),
-    vol: weeklyVolume(history, today),
+    vol: weeklyVolume(auto, today),
     deload: isDeloadWeek(profile, today),
     cap: maxExercises(profile.experience, minutes),
     loaded: hasLoadedKit(caps),
@@ -100,7 +102,7 @@ type Emph = ReturnType<typeof emphasisOn>
 
 /** The day's exercises: its slots, the gear top-up, then each main lift on its ladder step. */
 function pickExercises(session: Session, { emphPlan, pickDay }: Emph) {
-  const { profile, kitProfile, caps, done, vol, loaded, block, day, cap, history, today, deload, minutes } = session
+  const { profile, kitProfile, caps, done, vol, loaded, block, day, cap, auto, today, deload, minutes } = session
   const env = { profile, caps, done, vol, loaded }
   const chosen = picker(pickDay, env, block)
   const { picks } = chosen
@@ -109,7 +111,7 @@ function pickExercises(session: Session, { emphPlan, pickDay }: Emph) {
   const dayPicks = () => (emphPlan?.added.length ? picks.filter(p => !p.spec.emphasis).length : picks.length)
   const target = Math.min(cap, day.specs.length)
   topUp(chosen, day, Math.min(target, 4), dayPicks)
-  const ladders = placeLadders(picks, siblingMains, { day, profile, kitProfile, caps, history, today, deload, minutes, loaded })
+  const ladders = placeLadders(picks, siblingMains, { day, profile, kitProfile, caps, history: auto, today, deload, minutes, loaded })
   return { ...chosen, dayPicks, target, ladders }
 }
 
@@ -121,9 +123,9 @@ const workoutExercise = (ex: Exercise, role: WorkoutExercise['role'], restSec: n
 
 /** What to lift for one fitted exercise. */
 function prescribeItem(i: Item, sets: number, plan: LadderPlan | undefined, session: Session) {
-  const { history, kitProfile, setup, today, deload, day, sameDayCount, block } = session
+  const { history, auto, kitProfile, setup, today, deload, day, sameDayCount, block } = session
   // A ladder step progresses on this day's sessions only, the same ones its readiness is read from.
-  const dayHistory = history.filter(r => r.name === day.name)
+  const dayHistory = auto.filter(r => r.name === day.name)
   // A step progresses on this day's sessions once it has some; before that, any day's (so it is not "first time" twice).
   const ownDay = !!plan && dayHistory.some(r => r.exercises.some(e => e.exerciseId === i.ex.id && doneSets(e).length > 0))
   const rx = plan?.move ? prescribeStep(i.ex, sets, i.rp, plan.move)
@@ -185,7 +187,7 @@ export function generateWorkout(input: GenInput): Generated {
   // Cool-down and finisher time comes off the top, so every length uses the same ladder (monotonic).
   // Warm-up drills for the day's focus muscles ride along; they fit the warm-up time already counted in the plan.
   const extrasFor = (trained: Muscle[], room?: number) => buildExtras(profile, [...new Set(trained)], minutes, input.weightPlan,
-    day.gentle ? { done: programSessions(session.history).length } : undefined,
+    day.gentle ? { done: programSessions(done).length } : undefined,
     { caps, previous: done.find(h => h.name === day.name)?.extras, focus: day.focus, room })
   const budget = minutes * 60 - extrasSeconds(extrasFor(items.map(i => i.ex.muscle)))
   const superOn = profile.experience !== 'Beginner' && profile.pairExercises !== false && minutes <= 45
