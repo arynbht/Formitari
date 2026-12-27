@@ -87,6 +87,11 @@ export default async function plan({ regular, ok, axe, errors }) {
     return { off: [...document.querySelectorAll('.plan-words .seg button')].map(b => Math.round(middle(cog) - middle(b))), into: Math.max(0, Math.round(box(cog).bottom - week)) }
   })
   is('the gear is level with the two headings, clear of the week', await gear(), { off: [0, 0], into: 0 })
+  // design/look.png: the gear's middle is 32px down and 32px in from the right
+  is('the gear is where the drawing has it', await early.locator('.gear').evaluate(e => {
+    const { left, top, width, height } = e.getBoundingClientRect()
+    return [Math.round(innerWidth - left - width / 2), Math.round(top + height / 2)]
+  }), [32, 32])
   await early.context().setOffline(true)
   await early.locator('.offline-badge').waitFor()
   is('and stays level under the offline pill', await gear(), { off: [0, 0], into: 0 })
@@ -143,7 +148,14 @@ export default async function plan({ regular, ok, axe, errors }) {
     return [...new Set(bad)]
   }, reach)
   ok('the week’s muscles have their sets written', await early.locator('.plan-map dl > div').count() > 4)
-  is('each muscle’s sets sit beside that muscle, and nothing overlaps', await misplaced(early, 40), [])
+  is('each muscle’s sets sit beside that muscle, and nothing overlaps', await misplaced(early, 12), [])
+  /** The least room between two numbers down one side of the body. */
+  const apart = page => page.evaluate(() => Math.min(...['front', 'back'].map(side => {
+    const boxes = [...document.querySelectorAll(`section[aria-label="This week"] .plan-map dl > [data-side="${side}"]`)].map(e => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+    return Math.floor(Math.min(99, ...boxes.slice(1).map((b, i) => b.top - boxes[i].bottom)))
+  })))
+  const room = await apart(early)
+  ok('the numbers stand apart as drawn', room >= 4, `${room}px between the closest two`)
   // Every muscle at once is the fullest the two columns get
   const exercises = MUSCLES.map(muscle => ({ exerciseId: 'none', name: muscle, planned: [{ reps: 8 }], performed: [] }))
   const ids = readdirSync(data).filter(f => /^exercises.*\.ts$/.test(f)).flatMap(f => [...readFileSync(new URL(f, data), 'utf8').matchAll(/\['([a-z0-9-]+)', (?:'[^']+'|"[^"]+"), '([^']+)', \[/g)])
