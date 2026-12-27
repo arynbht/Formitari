@@ -12,13 +12,14 @@ import { muscleStrength } from '../lib/strength'
 import { extraTime } from '../lib/mobility'
 import { weeklyReview } from '../lib/review'
 import { bestSet, beats } from '../lib/pr'
-import { viewOf } from '../lib/figure'
+import { spot, viewOf } from '../lib/figure'
 import { displayWeight, fmtWeight, todayISO } from '../lib/units'
 import { BeyondScale } from './BeyondScale'
 
 const MUSCLE_ORDER: Muscle[] = ['Chest', 'Back', 'Traps', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves', 'Core']
-/** Each muscle's number stands on the side of the body that shows it. */
-const SIDES = (['front', 'back'] as const).map(view => ({ view, muscles: MUSCLE_ORDER.filter(m => viewOf(m) === view) }))
+/** Each muscle's number stands on the side of the body that shows it, in the order the muscles run down it. */
+const height = (m: Muscle) => spot(m, 'full')?.y ?? 0
+const SIDES = (['front', 'back'] as const).map(view => ({ view, muscles: MUSCLE_ORDER.filter(m => viewOf(m) === view).sort((a, b) => height(a) - height(b)) }))
 
 type View = 'week' | 'strength' | 'history'
 const VIEWS: { value: View; label: string }[] = [{ value: 'week', label: 'Week' }, { value: 'strength', label: 'Strength' }, { value: 'history', label: 'History' }]
@@ -41,7 +42,7 @@ function Week({ state, profile, today }: { state: AppState; profile: Profile; to
   return (
     <div className="prog-view prog-week">
       <section className="prog-volume" aria-label="Weekly volume">
-        <h2 className="prog-sub">Last 7 days</h2>
+        <h2 className="prog-gone">Last 7 days</h2>
         <div className="prog-map">
           <div className="prog-body"><MuscleMap load={Object.fromEntries(MUSCLE_ORDER.map(m => [m, Math.min(1, (vol[m] ?? 0) / (weeklyTarget(m, profile.experience) || target))]))} /></div>
           {SIDES.map(side => (
@@ -60,11 +61,10 @@ function Week({ state, profile, today }: { state: AppState; profile: Profile; to
             </ul>
           ))}
         </div>
-        <p className="prog-note">Hard sets per muscle against your weekly target. Secondary muscles count half.</p>
       </section>
 
       <section className="prog-review" aria-label="Weekly review">
-        <h2 className="prog-sub">This week</h2>
+        <h2 className="prog-gone">This week</h2>
         <div className="prog-nums">
           <div><span className="prog-num">{review.sessions}</span><span className="prog-label">{review.sessions === 1 ? 'session' : 'sessions'}</span></div>
           <div><span className="prog-num">{review.sets}</span><span className="prog-label">sets</span></div>
@@ -74,6 +74,8 @@ function Week({ state, profile, today }: { state: AppState; profile: Profile; to
         {review.highVolume && <p className="prog-note">That’s a high-volume week, about {Math.round((review.sets / review.avgSets - 1) * 100)}% above your 4-week average. Sleep and food matter more than usual.</p>}
         {!review.highVolume && review.avgSets > 0 && <p className="prog-note">Your 4-week average is {Math.round(review.avgSets)} sets a week.</p>}
       </section>
+
+      <p className="prog-note">Hard sets per muscle over the last 7 days against your weekly target. Secondary muscles count half.</p>
 
       {profile.split === 'special' && <BeyondScale state={state} profile={profile} />}
     </div>
