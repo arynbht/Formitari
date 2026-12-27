@@ -1,5 +1,5 @@
 // The rules of a week the user built (Profile.custom). Nothing they chose is added, dropped or trimmed: only the weight is suggested.
-import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, PerformedSet, Profile, SavedDay, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout, isDeloadWeek, type Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
@@ -19,6 +19,8 @@ const BIG_MUSCLES: Muscle[] = ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Chest
 
 type WorkoutDay = Extract<CustomDay, { kind: 'workout' }>
 
+export const count = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
+
 export const clampSets = (sets: number) => Math.min(MAX_SETS, Math.max(1, sets))
 
 /** The day with the exercise at its end, or the day as it was when it is full. */
@@ -31,10 +33,23 @@ export function addExercise(profile: Profile, day: WorkoutDay, ex: Exercise): Wo
 export const emptyWeek = (now = Date.now()): CustomWeek => ({ days: Array.from({ length: 7 }, () => ({ kind: 'rest' })), editedAt: now })
 
 export const setDay = (week: CustomWeek, index: number, day: CustomDay, now = Date.now()): CustomWeek =>
-  ({ days: week.days.map((d, i) => (i === index ? day : d)), editedAt: now })
+  ({ ...week, days: week.days.map((d, i) => (i === index ? day : d)), editedAt: now })
 
 export const copyDay = (week: CustomWeek, from: number, to: number[], now = Date.now()): CustomWeek =>
-  ({ days: week.days.map((d, i) => (to.includes(i) ? structuredClone(week.days[from]) : d)), editedAt: now })
+  ({ ...week, days: week.days.map((d, i) => (to.includes(i) ? structuredClone(week.days[from]) : d)), editedAt: now })
+
+export const keepDay = (week: CustomWeek, day: WorkoutDay, name: string, now = Date.now()): CustomWeek => ({
+  ...week, editedAt: now,
+  saved: [...(week.saved ?? []), { id: Math.random().toString(36).slice(2, 10), name: name.trim(), exercises: structuredClone(day.exercises) }],
+})
+
+export const fromSaved = ({ name, exercises }: SavedDay): WorkoutDay => ({ kind: 'workout', name, exercises: structuredClone(exercises) })
+
+export const renameSaved = (week: CustomWeek, id: string, name: string, now = Date.now()): CustomWeek =>
+  ({ ...week, editedAt: now, saved: week.saved?.map(s => (s.id === id ? { ...s, name: name.trim() } : s)) })
+
+export const deleteSaved = (week: CustomWeek, id: string, now = Date.now()): CustomWeek =>
+  ({ ...week, editedAt: now, saved: week.saved?.filter(s => s.id !== id) })
 
 /** The week WorkStep would give from today on: the next workout falls on the first training day from today. */
 export function autoWeek(profile: Profile, history: WorkoutRecord[], cursor: number, today = todayISO(), now = Date.now()): CustomWeek {

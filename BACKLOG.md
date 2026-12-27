@@ -145,3 +145,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `settings: every control is used` failed on the hidden file inputs in both runs of six or more areas, and passed alone and beside `progress`. It looks like the check missing a use under load (not confirmed). · seen on T-0126
 - 2026-12-27 `EmptyState` in `kit.tsx` has one user left, Progress; the two can go together. · seen on T-0126
 - 2026-12-27 The kit has no large-word view switch; Plan and Progress each style `Seg` the same way in their own CSS. · seen on T-0126
+- 2026-12-27 A build of this branch from before T-0145 rebuilds the week from `days` and `editedAt` when a day is edited, which drops saved days. No released branch (`origin/main`, `develop`, `staging`) has the custom week; it matters only if a phone runs an earlier preview. · seen on T-0145
+- 2026-12-27 Two phones: the week edited last wins whole (`src/lib/merge.ts`), so a day saved on one phone is lost if the other, not yet synced, edits its week later. Joining saved days by id would need deletions to be remembered. · seen on T-0145
