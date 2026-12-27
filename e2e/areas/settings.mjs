@@ -302,6 +302,16 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('the backup holds what is on the phone', isDeepStrictEqual(content(JSON.parse(backup.text)), content(kept)) && kept.history.length > 0, backup.name)
 
   await unfold('danger')
+  // However the sheet closes, the focus goes back to what opened it.
+  for (const [how, shut] of [['Escape', () => page.keyboard.press('Escape')], ['Close', () => page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()], ['the phone’s Back', () => page.goBack()]]) {
+    const opener = page.getByRole('button', { name: 'Reset everything', exact: true })
+    await opener.press('Enter')
+    await page.getByRole('dialog').waitFor()
+    await shut()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.waitForTimeout(300)
+    ok(`reset: ${how} gives the focus back to what opened it`, await opener.evaluate(b => b === document.activeElement), await page.evaluate(() => document.activeElement.tagName))
+  }
   await press('Reset everything')
   const sheet = page.locator('dialog.sheet[open]')
   const warning = squash(await sheet.innerText())

@@ -26,9 +26,11 @@ function useSectionPage() {
     // A reload keeps the entry's state but starts at the list.
     if (history.state?.settings) history.replaceState({ ...history.state, settings: undefined }, '')
     const pop = () => {
-      // Fields save on blur, and a page removed while one has focus never sends it.
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-      setPage(history.state?.settings ?? null)
+      const next = history.state?.settings ?? null
+      // Fields save on blur, and a page removed while one has focus never sends it. A sheet closing steps back too,
+      // but leaves the page as it is, with the focus on what opened the sheet.
+      if (next !== last.current && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setPage(next)
     }
     window.addEventListener('popstate', pop)
     return () => {
