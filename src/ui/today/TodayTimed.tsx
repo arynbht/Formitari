@@ -6,9 +6,10 @@ import { AREAS, extraTime, type Area } from '../../lib/mobility'
 import { BodyFigure } from '../BodyFigure'
 import { CircuitStations } from '../Circuit'
 import { muscleLoad } from '../MuscleMap'
+import { litLoad } from './litLoad'
 
 /** The time, huge, beside the body with the worked area lit. */
-function Clock({ seconds, load }: { seconds: number; load: Partial<Record<Muscle, number>> }) {
+function Clock({ seconds, load, lit: shown = load }: { seconds: number; load: Partial<Record<Muscle, number>>; lit?: Partial<Record<Muscle, number>> }) {
   const muscles = (Object.entries(load) as [Muscle, number][]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([m]) => m)
   return (
     <div className="td-clock">
@@ -17,7 +18,7 @@ function Clock({ seconds, load }: { seconds: number; load: Partial<Record<Muscle
         <p className="td-unit">min</p>
         {muscles.length > 0 && <p className="td-works">{muscles.slice(0, 5).join(', ')}</p>}
       </div>
-      <div className="td-clock-body"><BodyFigure load={load} crop="full" /></div>
+      <div className="td-clock-body"><BodyFigure load={shown} crop="full" /></div>
     </div>
   )
 }
@@ -50,7 +51,7 @@ export function TodayCircuit({ circuit, unit }: { circuit: GeneratedCircuit; uni
   const load = muscleLoad(circuit.stations.map(s => ({ muscle: BY_ID[s.exerciseId].muscle, secondary: BY_ID[s.exerciseId].secondary, sets: circuit.rounds })))
   return (
     <>
-      {circuit.stations.length > 0 && <Clock seconds={circuit.seconds} load={load} />}
+      {circuit.stations.length > 0 && <Clock seconds={circuit.seconds} load={load} lit={litLoad(circuit.stations.map(s => BY_ID[s.exerciseId]))} />}
       <CircuitStations circuit={circuit} unit={unit} />
     </>
   )
