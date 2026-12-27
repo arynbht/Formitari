@@ -87,7 +87,8 @@ export function Onboarding() {
   const { title, sub } = ASK[step]
   const stretch = stretchDays(p).map(d => DOW[d]).join(', ') || 'none'
   // A field still being typed in saves as it loses focus, so it has to before the sheet unmounts it.
-  const closeSheet = () => { (document.activeElement as HTMLElement | null)?.blur(); setSheet(null) }
+  // Once the sheet is shut the focus is back on what opened it, and stays there.
+  const closeSheet = () => { document.querySelector<HTMLElement>('dialog[open] :focus')?.blur(); setSheet(null) }
   const build = () => {
     if (building) return
     const profile = { ...p, name: p.name.trim() || 'Athlete' }

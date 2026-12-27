@@ -50,6 +50,18 @@ export default async function setup({ open, ok, axe }) {
     await press('Close')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
+  /** However a sheet closes, the focus goes back to what opened it. */
+  const handsBack = async (sheet, opener) => {
+    for (const [how, shut] of [['Escape', () => page.keyboard.press('Escape')], ['Close', () => press('Close')]]) {
+      await button(opener).press('Enter')
+      await page.getByRole('dialog').waitFor()
+      await shut()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      await page.waitForTimeout(100)
+      const now = await page.evaluate(() => document.activeElement.tagName + ' ' + document.activeElement.textContent.slice(0, 60))
+      ok(`${sheet}: ${how} gives the focus back to what opened it`, await button(opener).evaluate(b => b === document.activeElement), now)
+    }
+  }
   /** The stretch days picked, read from their sheet. */
   const stretch = async () => {
     const shut = !await page.getByRole('dialog').isVisible()
@@ -76,6 +88,10 @@ export default async function setup({ open, ok, axe }) {
   await axe(page, 'units and bodyweight')
   await close()
   ok('the step says the bodyweight', await button('You weigh 82 kg').isVisible())
+  await handsBack('units and bodyweight', /^You weigh/)
+  await openWeight(); await weight.fill('83'); await page.keyboard.press('Escape')
+  ok('a weight still being typed is kept when the sheet closes', await button('You weigh 83 kg').isVisible())
+  await openWeight(); await weight.fill('82'); await close()
   await axe(page, 'goal')
   await next()
 
@@ -117,6 +133,7 @@ export default async function setup({ open, ok, axe }) {
   ok('the stretch day limit is announced', await page.getByRole('status').filter({ hasText: 'That’s 3, the most.' }).isVisible())
   await axe(page, 'stretch days')
   await close()
+  await handsBack('stretch days', /^Stretch days:/)
   await press('4')
   is('days picked by hand stay, except one that became a lifting day', await stretch(), ['Wed', 'Sun'])
   await axe(page, 'schedule')
