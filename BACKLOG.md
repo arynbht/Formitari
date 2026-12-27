@@ -140,3 +140,19 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 The streak's weekly target in `src/ui/Progress.tsx` comes from `daysPerWeek`, also when Custom is followed. · seen on T-0143
 - 2026-12-27 The Reminders and Schedule text in `src/ui/Settings.tsx` counts Auto's stretch days and days per week, also when Custom is followed. · seen on T-0143
 - 2026-12-27 A calendar file imported before switching between Auto and Custom keeps its old events on weekdays the new file does not have. · seen on T-0143
+- 2026-12-27 `App.tsx` could give Progress an `onStart` prop, so the empty state need not press the tab through the DOM. · seen on T-0126
+- 2026-12-27 `circuit` and `stretch` fail on this branch with `Cannot read properties of undefined (reading 'top')` in `BodyFigure` when the clock starts. T-0139 (`6a430e8`) fixes it on `overhaul`; it is not in this branch. · seen on T-0126
+- 2026-12-27 `settings: every control is used` failed on the hidden file inputs in both runs of six or more areas, and passed alone and beside `progress`. It looks like the check missing a use under load (not confirmed). · seen on T-0126
+- 2026-12-27 `EmptyState` in `kit.tsx` has one user left, Progress; the two can go together. · seen on T-0126
+- 2026-12-27 The kit has no large-word view switch; Plan and Progress each style `Seg` the same way in their own CSS. · seen on T-0126
+- 2026-12-27 A build of this branch from before T-0145 rebuilds the week from `days` and `editedAt` when a day is edited, which drops saved days. No released branch (`origin/main`, `develop`, `staging`) has the custom week; it matters only if a phone runs an earlier preview. · seen on T-0145
+- 2026-12-27 Two phones: the week edited last wins whole (`src/lib/merge.ts`), so a day saved on one phone is lost if the other, not yet synced, edits its week later. Joining saved days by id would need deletions to be remembered. · seen on T-0145
+- 2026-12-27 `ProfileFields.tsx`: the "Dumbbells you own" field uses a decimal keypad, which on some phones has no way to type the separator between weights (not tried on a phone). · seen on T-0129
+- 2026-12-27 `fields.css` (`.st-list .pf`) and `motion.css` (`.st-fold*`) now style nothing. · seen on T-0129
+- 2026-12-27 `kit.tsx` has no page head with Back, no switch row and no danger button; this card builds them in its own files. · seen on T-0129
+- 2026-12-27 `node e2e/check.mjs --only settings --shots <dir>` fails "every control is used": the screenshot adds a `style` to the hidden file inputs, and `e2e/controls.mjs` then names them as new controls. · seen on T-0129
+- 2026-12-27 `CustomWeek.tsx`: the hidden "name, N of M" status keeps its last text after another day is picked, so a screen reader browsing the page can still read it. · seen on T-0144
+- 2026-12-27 `src/ui/Chart.tsx` rounds body weight to 1 lb or 0.5 kg on its axis and in its spoken label. · seen on T-0127
+- 2026-12-27 "Edit plan" opens the form with its defaults, not with the saved plan's answers. · seen on T-0127
+- 2026-12-27 The kit has no danger button and no large view words; Plan, Progress and Body each style `Seg` for the words. · seen on T-0127
+- 2026-12-27 The kit's `Stepper` doesn't round decimal steps; Body rounds to a tenth itself. · seen on T-0127

@@ -142,6 +142,199 @@ export default async function custom({ regular, ok, axe }) {
   await press('Custom')
   is('the custom week lost nothing', [await names(), (await saved()).custom, (await saved()).follow], [want, before, 'custom'])
 
+  // ---- Building a day: adding from the library, several in a row
+  const lifts = () => week.locator('.cw-lift > span:first-child').allInnerTexts()
+  const doses = () => week.locator('.cw-lift .plan-dose').allInnerTexts()
+  const mins = async () => parseInt(await week.locator('.plan-mins').innerText(), 10)
+  const works = () => week.locator('.plan-works').innerText()
+  const stamp = async () => (await saved()).custom.editedAt
+  const find = async name => {
+    await sheet.getByRole('searchbox').fill(name)
+    await sheet.locator('.plan-lib .k-row', { has: page.getByText(name, { exact: true }) }).click()
+  }
+  await pick('Thu')
+  await press('Add exercise')
+  await find('Barbell Bench Press')
+  await find('Back Squat')
+  await find('Plank')
+  ok('the library stays open', await sheet.isVisible())
+  is('and says what it added', await sheet.locator('.cw-said').innerText(), 'Added Plank. 3 exercises on Thursday.')
+  await find('Plank')
+  await sheet.getByRole('searchbox').fill('')
+  await press('Biceps', sheet)
+  const curl = await sheet.locator('.plan-lib .k-row-name').first().innerText()
+  await sheet.locator('.plan-lib .k-row').first().click()
+  await press('All', sheet)
+  await press('Close', sheet)
+  await closed()
+  const four = ['Barbell Bench Press', 'Back Squat', 'Plank', curl]
+  is('a rest day with exercises added is a workout, each once', [(await names())[3], await lifts()], ['Workout', four])
+  ok('its muscles follow', /Chest.*Quads.*Core.*Biceps/.test(await works()), await works())
+
+  // ---- Sets, reps, seconds and their limits
+  const open = name => week.locator('.cw-lift', { hasText: name }).click()
+  const number = name => sheet.getByRole('textbox', { name })
+  const limits = () => sheet.locator('.cw-limit').allInnerTexts()
+  const type = async (name, value) => { await number(name).fill(value); await number(name).press('Enter') }
+  const was = await mins()
+  const stamped = await stamp()
+  await open('Back Squat')
+  await type('Sets', '12')
+  is('sets stop at ten, and it says so', [await number('Sets').inputValue(), (await limits())[0]], ['10', '10 sets is the most.'])
+  ok('a change is saved as it is made', await stamp() > stamped)
+  ok('the minutes follow', await mins() > was, `${await mins()} after ${was}`)
+  await type('Sets', '1')
+  ok('and at one', (await limits()).includes('1 set is the fewest.') && await button('Less sets', sheet).isDisabled())
+  await press('More sets', sheet)
+  await press('Less reps', sheet)
+  await press('More reps', sheet)
+  await type('Reps', '5')
+  await press('Close', sheet)
+  await closed()
+  await open('Plank')
+  const held = Number(await number('Seconds').inputValue())
+  await press('Less seconds', sheet)
+  await press('More seconds', sheet)
+  await press('More seconds', sheet)
+  await press('Close', sheet)
+  await closed()
+  is('sets and reps are set, seconds for a hold', (await doses()).slice(1, 3), ['2 × 5', `3 × ${held + 5} s`])
+  await open('Barbell Bench Press')
+  await number('Sets').fill('7')
+  await page.goBack()
+  await closed()
+  is('a typed number is saved when Back closes the sheet', (await doses())[0].split(' ')[0], '7')
+
+  // ---- Order, removing and undo
+  await open('Plank')
+  await press('Move up', sheet)
+  await press('Move up', sheet)
+  ok('the first cannot go higher, and its place is said', await button('Move up', sheet).isDisabled() && (await limits()).includes('Exercise 1 of 4'))
+  await press('Move down', sheet)
+  await press('Close', sheet)
+  await closed()
+  const order = ['Barbell Bench Press', 'Plank', 'Back Squat', curl]
+  is('exercises move up and down', await lifts(), order)
+
+  // ---- Dragging, with a finger: the row follows it, the others make room, and one save lands the new order
+  const touch = await page.context().newCDPSession(page)
+  const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  const grip = name => button(`Move ${name}`)
+  const row = name => week.locator('.cw-row', { hasText: name })
+  const top = name => row(name).evaluate(e => e.getBoundingClientRect().top)
+  /** Puts a finger down in the middle of something and slides it, a little at a time. Lift it with `finger('touchEnd')`. */
+  const slide = async (target, by) => {
+    const { x, y, width, height } = await target.boundingBox()
+    const at = [x + width / 2, y + height / 2]
+    await finger('touchStart', ...at)
+    for (let i = 1; i <= 10; i++) await finger('touchMove', at[0], at[1] + (by * i) / 10)
+    await page.waitForTimeout(300)
+  }
+  await grip('Barbell Bench Press').evaluate(e => scrollBy(0, e.getBoundingClientRect().top - 250))
+  const [from, saves] = [await top('Barbell Bench Press'), await stamp()]
+  // As far as the next row is tall, and a little more.
+  const far = (await row('Plank').boundingBox()).height + 10
+  await slide(grip('Barbell Bench Press'), far)
+  const [now, room] = [await top('Barbell Bench Press'), await top('Plank')]
+  ok('a dragged exercise follows the finger', Math.abs(now - from - far) <= 2, `${now - from} px for ${far}`)
+  ok('and the next one makes room', Math.abs(room - from) <= 2, `${room} px, the gap is at ${from}`)
+  is('nothing is saved until it is let go', await stamp(), saves)
+  await finger('touchEnd')
+  const dropped = ['Plank', 'Barbell Bench Press', 'Back Squat', curl]
+  is('it lands where it was let go', await lifts(), dropped)
+  is('the new order is saved', (await saved()).custom.days[3].exercises.map(x => x.exerciseId).slice(0, 2), ['plank', 'barbell-bench-press'])
+  is('and said', await week.locator('.plan-picked [role="status"]').innerText(), 'Barbell Bench Press, 2 of 4')
+  ok('nothing is left out of place', await week.locator('.cw-row').evaluateAll(els => els.every(e => !e.style.transform && !('lifted' in e.dataset))))
+  ok('and no sheet opened', !await sheet.count())
+  await page.waitForTimeout(300)
+  await slide(grip('Barbell Bench Press'), -500)
+  await finger('touchEnd')
+  is('dragged past the first, it is the first', await lifts(), order)
+  await page.waitForTimeout(300)
+  await slide(grip('Plank'), 10)
+  await finger('touchEnd')
+  is('a small slip moves nothing', await lifts(), order)
+
+  // ---- The page scrolls from anywhere else on the row
+  await page.evaluate(() => scrollTo(0, 0))
+  await slide(row('Back Squat').locator('.cw-lift'), -120)
+  await finger('touchEnd')
+  ok('off the handle the page scrolls', await page.evaluate(() => scrollY) > 50, `${await page.evaluate(() => scrollY)} px`)
+  is('and the order stays', await lifts(), order)
+
+  // ---- Without dragging: the arrow keys on a handle, and a tap on it opens the buttons
+  await grip('Plank').focus()
+  await page.keyboard.press('ArrowDown')
+  is('the down key moves it down', await lifts(), ['Barbell Bench Press', 'Back Squat', 'Plank', curl])
+  ok('its handle keeps the focus', await grip('Plank').evaluate(e => e === document.activeElement))
+  await page.keyboard.press('ArrowUp')
+  is('the up key moves it back', await lifts(), order)
+  await grip('Plank').tap()
+  await press('Move up', sheet)
+  is('the buttons say the new place', await sheet.getByRole('status').innerText(), 'Exercise 1 of 4')
+  await press('Move down', sheet)
+  await press('Close', sheet)
+  await closed()
+  is('and do the same as dragging', await lifts(), order)
+  await open('Plank')
+  await press('Remove from Workout', sheet)
+  await closed()
+  is('an exercise is removed', await lifts(), order.filter(n => n !== 'Plank'))
+  ok('and its muscle goes', !(await works()).split('. Helps')[0].includes('Core'), await works())
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const gap = await page.locator('.cw-undo').evaluate(e => e.getBoundingClientRect().top
+    - document.querySelector('.plan-more > :last-child').getBoundingClientRect().bottom)
+  ok('the offer covers nothing at the end of the page', gap >= 0, `${gap} px`)
+  await press('Undo')
+  is('a removal can be undone, in its place', await lifts(), order)
+  is('and the offer goes', await button('Undo').count(), 0)
+  const built = (await saved()).custom.days[3]
+  await page.reload()
+  await tiles.first().waitFor()
+  await pick('Thu')
+  is('the built day is saved', [await lifts(), (await saved()).custom.days[3]], [order, built])
+
+  // ---- Missing gear: marked, a swap offered, and it can be kept
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('workstep-v1'))
+    state.profile.equipment = ['Dumbbell']
+    localStorage.setItem('workstep-v1', JSON.stringify(state))
+  })
+  await page.reload()
+  await tiles.first().waitFor()
+  await pick('Thu')
+  const squat = week.locator('.cw-lift').nth(2)
+  ok('it is marked', (await squat.innerText()).includes('Needs gear you don’t have'))
+  await squat.click()
+  await page.waitForTimeout(500)
+  await axe(page, 'the swap offer')
+  await press('Keep it', sheet)
+  await closed()
+  is('it can be kept', await lifts(), order)
+  await squat.click()
+  await press(/^Swap to /, sheet)
+  await press('Close', sheet)
+  await closed()
+  const swapped = (await lifts())[2]
+  ok('or swapped for one that fits, with the same sets and reps', swapped !== 'Back Squat' && (await doses())[2] === '2 × 5'
+    && !(await squat.innerText()).includes('Needs gear'), `${swapped}, ${(await doses())[2]}`)
+  await axe(page, 'a built day')
+
+  // ---- A full day says so
+  const rows = sheet.locator('.plan-lib .k-row')
+  const many = async () => (await saved()).custom.days[3].exercises.length
+  await press('Add exercise')
+  await press(/^Show all \d+ exercises$/, sheet)
+  for (let i = 0; i < 40 && await many() < 15; i++) await rows.nth(i).click()
+  is('at fifteen the library says so', await sheet.locator('.cw-said').innerText(), 'Thursday is full: 15 exercises is the most a day holds. Remove one to add another.')
+  await rows.last().click()
+  is('and adds no more', await many(), 15)
+  await press('Close', sheet)
+  await closed()
+  is('and so does the day', await week.locator('.plan-picked .cw-limit').innerText(), '15 exercises, the most a day holds.')
+  await press('Auto')
+  is('Auto has no Add, and the tabs keep their width', [await button('Add exercise').count(), await page.locator('nav[aria-label="Main"]').evaluate(e => getComputedStyle(e).right)], [0, '10px'])
+
   // ---- Starting empty
   const fresh = await regular('plan')
   await press('Custom', fresh)

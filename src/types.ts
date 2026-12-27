@@ -83,10 +83,14 @@ export type CustomDay =
   | { kind: 'stretch' }
   | { kind: 'workout'; name: string; exercises: CustomExercise[] }
 
+/** A workout day kept under a name, to put into any weekday. */
+export interface SavedDay { id: string; name: string; exercises: CustomExercise[] }
+
 /** The week the user built. It is kept when they go back to Auto. */
 export interface CustomWeek {
   days: CustomDay[]           // seven, 0=Mon..6=Sun
-  editedAt: number            // when any day last changed: the latest edit wins when two phones meet
+  editedAt: number            // when a day or a saved day last changed: the latest edit wins when two phones meet
+  saved?: SavedDay[]
 }
 
 export interface PlannedSet { weight: number; reps: number }

@@ -309,6 +309,8 @@ export default async function plan({ regular, ok, axe, errors }) {
   const before = await auto()
   await press('Custom')
   await press('Start empty')
+  await press('Add exercise')
+  await close()
   await press(/day: Rest\. Change$/)
   await sheet.getByRole('button', { name: 'Rest', exact: true }).click()
   await page.reload()
