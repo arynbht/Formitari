@@ -1,5 +1,6 @@
 /* The custom week. Its bodies, halves and sets are Plan's (plan.css); only what the Auto week has no use for is here. */
-.cw-head { display: flex; justify-content: space-between; align-items: center; }
+/* A name that needs the whole column sends the copy button under it, instead of breaking mid-word. */
+.cw-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .cw-head h3 { min-width: 0; }
 .cw-copy.icon-btn { flex: none; }
 /* Beside the body the column is narrow, so the button borrows the gap and keeps its icon clear of the numbers. Alone, the column keeps the screen's margin. */
@@ -13,7 +14,35 @@ section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-
 /* The note says what is missing; it is not a warning */
 .cw-note { color: var(--text-2); }
 
+/* Each exercise of the day is a button to its sets, reps and place */
+.cw-lift { display: grid; align-content: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.cw-lift:active { transform: scale(var(--press)); }
+.cw-gear { display: flex; align-items: flex-start; gap: 4px; color: var(--warn); font-size: var(--t-xs); font-weight: 450; }
+.cw-gear svg { flex: none; margin-top: 2px; }
+.cw-limit { color: var(--text-2); font-size: var(--t-sm); }
+
+/* The dock's plus is drawn beside its word */
+.dock .btn[aria-label='Add exercise'] svg { display: inline; flex: none; }
+/* Plan keeps this week mounted while another view shows, and a hidden dock must not narrow the tabs */
+.shell:has(.plan [hidden] .dock) > .tabbar { right: var(--float-gap); }
+
+/* The way back from a removal floats above the dock */
+.cw-undo { position: fixed; left: var(--float-gap); right: var(--float-gap); bottom: calc(max(var(--tabbar-h), var(--float-bottom) + var(--dock-h, 0px)) + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); max-width: 560px; margin-inline: auto; padding: var(--s1) var(--s1) var(--s1) var(--s5); border-radius: var(--r-big); background: var(--float); box-shadow: var(--elev-3); }
+.cw-undo span { min-width: 0; overflow-wrap: anywhere; }
+.cw-undo .btn { flex: none; color: var(--text); }
+/* While it shows, the page can scroll its last row out from under it */
+.plan > div:not([hidden]):has(.cw-undo) ~ .plan-more { padding-bottom: 4rem; }
+
+/* Sheets. The library keeps one height, so it does not jump as a search narrows it. */
+.cw-add { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 70dvh; padding: 0 var(--s-screen); }
+.cw-said { position: sticky; top: 68px; z-index: 1; background: var(--float); font-size: var(--t-sm); }
+.cw-said:not(:empty) { padding-bottom: var(--s2); }
+.cw-edit .k-stepper input[type='text'] { font-size: 3.5rem; }
+.cw-pair { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.cw-pair > * { flex: 1 1 8rem; }
+.cw-pair .btn { padding: var(--s1) var(--s3); }
+
 /* Under the week: the way to the exercise library */
 .plan-more { display: grid; justify-items: start; }
 
-@media (prefers-reduced-motion: reduce) { .cw-name { transition: none; } .cw-name:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cw-name, .cw-lift { transition: none; } .cw-name:active, .cw-lift:active { transform: none; } }

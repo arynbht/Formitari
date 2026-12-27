@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Check, Search } from 'lucide-react'
 import { EXERCISES } from '../../data/exercises'
 import { canPerform, capabilities } from '../../lib/kit'
 import type { Exercise, Muscle, Profile } from '../../types'
@@ -9,8 +9,9 @@ import { MuscleThumb } from '../MuscleMap'
 const MUSCLES: Muscle[] = ['Chest', 'Back', 'Traps', 'Shoulders', 'Side Delts', 'Rear Delts', 'Biceps', 'Triceps', 'Forearms', 'Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves', 'Core']
 const PREVIEW = 6
 
-/** Every exercise, by search and muscle. `profile` says which gear is missing and what is set to more, less or never. */
-export function Library({ profile, onPick }: { profile: Profile; onPick: (e: Exercise) => void }) {
+/** Every exercise, by search and muscle. `profile` says which gear is missing and what is set to more, less or never.
+    `added` marks the ones the day being built already holds. */
+export function Library({ profile, onPick, added }: { profile: Profile; onPick: (e: Exercise) => void; added?: ReadonlySet<string> }) {
   const [muscle, setMuscle] = useState<Muscle | 'All'>('All')
   const [q, setQ] = useState('')
   const [all, setAll] = useState(false)
@@ -36,7 +37,8 @@ export function Library({ profile, onPick }: { profile: Profile; onPick: (e: Exe
               <li key={e.id} data-excluded={excluded}>
                 <Row name={e.name} onClick={() => onPick(e)}
                   lead={<MuscleThumb className="plan-thumb" muscle={e.muscle} secondary={e.secondary} />}
-                  meta={`${e.equipment}${canPerform(e, caps) ? '' : ' · needs gear you don’t have'}${pref ? ` · ${pref}` : ''}`} />
+                  trail={added?.has(e.id) && <Check size={20} aria-hidden="true" />}
+                  meta={`${added?.has(e.id) ? 'Added · ' : ''}${e.equipment}${canPerform(e, caps) ? '' : ' · needs gear you don’t have'}${pref ? ` · ${pref}` : ''}`} />
               </li>
             )
           })}
