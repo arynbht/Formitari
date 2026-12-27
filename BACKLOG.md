@@ -76,3 +76,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 bestSetE1RM in src/lib/progression.ts takes an exercise it never uses (void ex). · seen on T-0111
 - 2026-12-27 The rest countdown can show one second more than the rest (2:01 for 120 s) until the screen's once-a-second clock ticks. It did before this card too. · seen on T-0114
 - 2026-12-27 `days/2026-12-26.md` also asks `docs/engine-changes.md` to say why a workout changed. This card does not ask for it, and the test writes the whole page, so a reason typed in by hand would be overwritten. The engine cards (T-0116 to T-0119) have the page in scope but not `src/lib/ten-people.ts`. · seen on T-0115
+- 2026-12-27 App bug: loads carried over from history aren't snapped to the owned dumbbells (`src/lib/progression.ts`): with 12, 27 and 41 lb owned, Today asks for 35, 15 and 10 lb. A visual rebuild of Today alone won't fix it. · seen on T-0104
+- 2026-12-27 After a full reset, setup offers no way to import a backup; it has to be finished first. · seen on T-0104
