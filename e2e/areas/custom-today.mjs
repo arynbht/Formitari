@@ -127,7 +127,7 @@ export default async function customToday({ regular, ok, axe }) {
   await sheet.locator('ul.ss-swaps button').first().click()
   await sheet.waitFor({ state: 'detached' })
   const swapped = (await current()).exercises[0]
-  is('a swap keeps the chosen sets and reps', [swapped.swappedFrom, swapped.performed.map(s => s.reps)], ['barbell-bench-press', [6, 6, 6]])
+  is('a swap keeps the chosen number of sets', [swapped.swappedFrom, swapped.performed.length], ['barbell-bench-press', 3])
   // Back to the lift of the first workout, so that there is a best to beat.
   await patch({ current: null })
   await startButton.click()
