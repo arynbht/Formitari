@@ -36,7 +36,7 @@ const DRAWN: Partial<Record<Muscle, [number, number][]>> = {
 /** Between two labels on a side: the next one's number stands this far above its own line. */
 const GAP = BADGE
 
-type Lift = { e: WorkoutExercise; muscle: Muscle; loadText: string; basis?: string }
+type Lift = { id: string; e: WorkoutExercise; muscle: Muscle; loadText: string; basis?: string }
 type Box = { width: number; height: number; large: boolean; screen: number; room: number }
 
 /** Where each line sits, top to bottom on its side, as near its muscle as the labels allow. Nothing when they can't all fit. */
@@ -152,10 +152,11 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const list = useRef<HTMLUListElement>(null)
   const [fit, setFit] = useState<{ key: string; at: number[] | null } | null>(null)
 
-  const lifts: Lift[] = gen.exercises.map(e => {
+  const lifts: Lift[] = gen.exercises.map((e, i) => {
     const ex = BY_ID[e.exerciseId]
     const { weight } = e.planned[0]
-    return { e, muscle: ex.muscle, basis: BASIS_LABEL[e.basis], loadText: weight > 0 ? fmtWeight(weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load' }
+    // A day the user built can hold one exercise twice, so its place is part of its name.
+    return { id: `${e.exerciseId} ${i}`, e,muscle: ex.muscle, basis: BASIS_LABEL[e.basis], loadText: weight > 0 ? fmtWeight(weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load' }
   })
   const load = muscleLoad(gen.exercises.map(e => ({ muscle: BY_ID[e.exerciseId].muscle, secondary: BY_ID[e.exerciseId].secondary, sets: e.planned.length })))
   const worked = (Object.entries(load) as [Muscle, number][]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([m]) => m).slice(0, 6)
@@ -205,7 +206,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
 
   const warm = gen.extras.filter(x => x.kind === 'warmup')
   const warmOpen = open === 'warm-up'
-  const shown = lifts.find(l => l.e.exerciseId === open)
+  const shown = lifts.find(l => l.id === open)
 
   return (
     <>
@@ -215,7 +216,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
             <BodyFigure load={quiet ? {} : lit} crop={crop} />
             {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
           </div>
-          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
+          {badges.map((b, i) => b && <span key={lifts[i].id} className="td-badge" data-muscle={lifts[i].muscle} style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
         </div>
         <ul ref={list} className="td-lifts">
           {lifts.map((l, i): ReactNode => {
@@ -224,8 +225,8 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
             const badge = badges[i]
             const style = map && badge ? { top: badge.y, '--reach': `${left ? badge.x : width - badge.x}px` } as CSSProperties : undefined
             return (
-              <li key={e.exerciseId} className={map ? `td-call ${left ? 'td-left' : 'td-right'}` : 'td-item'} style={style}>
-                <button type="button" className="ex-row td-row" onClick={() => setOpen(open === e.exerciseId ? null : e.exerciseId)} aria-expanded={open === e.exerciseId}>
+              <li key={l.id} className={map ? `td-call ${left ? 'td-left' : 'td-right'}` : 'td-item'} style={style}>
+                <button type="button" className="ex-row td-row" onClick={() => setOpen(open === l.id ? null : l.id)} aria-expanded={open === l.id}>
                   {!map && <span className="td-number" aria-hidden="true">{i + 1}</span>}
                   <span className="td-row-main">
                     <span className="ex-name td-name">{e.name}</span>
@@ -265,7 +266,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
         <h2>Works</h2>
         <ul>{worked.map(m => <li key={m}>{m}</li>)}</ul>
       </section>
-      {shown && <Detail key={shown.e.exerciseId} lift={shown} history={history} profile={profile} onClose={() => setOpen(null)} />}
+      {shown && <Detail key={shown.id}lift={shown} history={history} profile={profile} onClose={() => setOpen(null)} />}
     </>
   )
 }
