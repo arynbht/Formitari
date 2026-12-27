@@ -14,6 +14,17 @@ async function pickTime(page, time) {
   if (clashes.length) throw new Error(`overlap: ${clashes.join('; ')}`)
 }
 
+// The room the drawing leaves goes to the exercises.
+async function longDay(page) {
+  await pickTime(page, '90 min')
+  if (page.viewportSize().height !== 664) return
+  const n = await page.evaluate(() => {
+    const floor = document.querySelector('.dock').getBoundingClientRect().top
+    return [...document.querySelectorAll('.td-item')].filter(li => li.getBoundingClientRect().bottom <= floor).length
+  })
+  if (n < 4) throw new Error(`only ${n} of a long day's exercises in view`)
+}
+
 export default {
   route: '/?demo',
   async ready(page) {
@@ -26,7 +37,7 @@ export default {
   // A short session has few enough lifts to sit around the body; a long one is numbered under it.
   parts: [
     ['around the body', page => pickTime(page, '30 min')],
-    ['numbered', page => pickTime(page, '90 min')],
+    ['numbered', longDay],
     ['why', page => page.locator('.ex-row').first().click()],
   ],
   async extra(page, line, height) {

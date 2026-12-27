@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Flame, Moon, TriangleAlert } from 'lucide-react'
+import { Moon, TriangleAlert } from 'lucide-react'
 import type { AppState, Profile, Setup, WorkoutRecord } from '../types'
 import { CIRCUIT_MINUTES } from '../lib/circuit'
 import { EMPHASES } from '../lib/emphasis'
@@ -39,7 +39,7 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     () => planToday({ state: { history, cursor, todayMinutes, weightPlan }, profile, today, now: Date.now(), stretchMinutes, areas, circuitMinutes }),
     [history, cursor, todayMinutes, weightPlan, profile, today, stretchMinutes, areas, circuitMinutes],
   )
-  const { kind, stretchDay, minutes, setup, hasDumbbells, dumbbellsHelp, emphasis, workout: gen, stretches, circuit: circuitPlan, offer, streak } = plan
+  const { kind, stretchDay, minutes, setup, hasDumbbells, dumbbellsHelp, emphasis, workout: gen, stretches, circuit: circuitPlan, offer } = plan
   const stretch = kind === 'mobility'
   const circuit = kind === 'circuit'
   const lift = !stretch && !circuit
@@ -48,7 +48,8 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     !history.some(h => h.date === today && h.status === 'completed')
   // Warm-up drills lead the exercise list; the finisher and cool-down stay under "After the lifting".
   const after = gen.extras.filter(x => x.kind !== 'warmup')
-  const dateLabel = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' })
+  const weekday = new Date().toLocaleDateString([], { weekday: 'long' })
+  const date = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })
   const setCount = gen.exercises.reduce((n, e) => n + e.planned.length, 0)
   const warmMoves = stretches.filter(x => x.kind === 'warmup').length
   const toggleArea = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
@@ -89,20 +90,20 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
   )
   const time = `${stretch ? stretchMinutes : circuit ? circuitMinutes : minutes} min`
   const kindLabel = SESSIONS.find(o => o.value === kind)?.label ?? 'Lift'
+  // The line under the name, as drawn: how long, and how many. The rest is for screen readers.
   const facts = stretch
     ? [`${Math.round(stretchTotal(stretches) / 60)} min`, `${stretches.length - warmMoves - 1} stretches`]
     : circuitPlan
-      ? circuitPlan.stations.length ? [`${Math.round(circuitPlan.seconds / 60)} min`, `${circuitPlan.stations.length} stations`, `${circuitPlan.rounds} rounds`] : []
-      : gen.exercises.length ? [`${Math.round(gen.seconds / 60)} min`, `${gen.exercises.length} exercises`, `${setCount} sets`, ...(gen.trimmed ? [`fitted to ${minutes} min`] : [])] : []
+      ? circuitPlan.stations.length ? [`${Math.round(circuitPlan.seconds / 60)} min`, `${circuitPlan.stations.length} stations`] : []
+      : gen.exercises.length ? [`${Math.round(gen.seconds / 60)} min`, `${gen.exercises.length} exercises`] : []
+  const unseen = [date, ...(circuitPlan?.stations.length ? [`${circuitPlan.rounds} rounds`] : []),
+    ...(lift && gen.exercises.length ? [`${setCount} sets`, ...(gen.trimmed ? [`fitted to ${minutes} min`] : [])] : [])]
 
   return (
     <div className="td">
       <header className="td-head">
         <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : circuit ? 'Circuit' : gen.day.name}</h1>
-        <p className="td-meta">
-          {[dateLabel, ...facts].join(' · ')}
-          {streak > 0 && <span className="td-streak"><Flame size={14} aria-hidden="true" />{streak} wk streak</span>}
-        </p>
+        <p className="td-meta">{[weekday, ...facts].join(', ')}<span className="td-sr">, {unseen.join(', ')}</span></p>
       </header>
 
       <div className="td-sentence">
