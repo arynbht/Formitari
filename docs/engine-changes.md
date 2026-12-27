@@ -10,7 +10,7 @@ This page is written by a test, so don’t edit it by hand. To write it again: `
 | Asha | Beginner, Build Muscle, 3 days a week, 45 min, full gym | 3 |
 | Ben | Beginner, Lose Fat, 3 days a week, 30 min, no gear | 5 |
 | Carla | Beginner, General Fitness, 2 days a week, 30 min, one kettlebell | 1 |
-| Dev | Beginner, Get Stronger, 3 days a week, 60 min, hotel gym | 3 |
+| Dev | Beginner, Get Stronger, 3 days a week, 60 min, hotel gym | 35 |
 | Elena | Intermediate, Build Muscle, 4 days a week, 60 min, full gym | 4 |
 | Femi | Intermediate, Lose Fat, 4 days a week, 45 min, hotel gym | 4 |
 | Grace | Intermediate, General Fitness, 3 days a week, 30 min, full gym, on the gentle program | 7 |
@@ -256,7 +256,7 @@ Beginner, General Fitness, 2 days a week, 30 min, one kettlebell. 1 line changed
 
 ## Dev
 
-Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
+Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 35 lines changed.
 
 ### Week 1, Mon
 
@@ -267,9 +267,11 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | | Dumbbell Bench Press: 4 sets of 10 at 10 kg, rest 180 s | Dumbbell Bench Press: 4 sets of 10 at 10 kg, rest 180 s |
 | | Dumbbell Shoulder Press: 3 sets of 7 at 10 kg, rest 150 s | Dumbbell Shoulder Press: 3 sets of 7 at 10 kg, rest 150 s |
 | | Incline Dumbbell Press: 3 sets of 7 at 10 kg, rest 150 s | Incline Dumbbell Press: 3 sets of 7 at 10 kg, rest 150 s |
-| | Dumbbell Overhead Extension: 3 sets of 10 at 10 kg, rest 90 s | Dumbbell Overhead Extension: 3 sets of 10 at 10 kg, rest 90 s |
+| **Gone** | Dumbbell Overhead Extension: 3 sets of 10 at 10 kg, rest 90 s | |
+| **New** | | Diamond Push-Up: 3 sets of 10 with bodyweight, rest 90 s |
 | | Dumbbell Lateral Raise: 3 sets of 12 at 10 kg, rest 90 s | Dumbbell Lateral Raise: 3 sets of 12 at 10 kg, rest 90 s |
-| | Lying Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s | Lying Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s |
+| **Gone** | Lying Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s | |
+| **New** | | Bench Dip: 3 sets of 10 with bodyweight, rest 90 s |
 | | Cool-down: Towel triceps stretch, Cross-body shoulder stretch, Overhead triceps stretch, Doorway chest stretch | Cool-down: Towel triceps stretch, Cross-body shoulder stretch, Overhead triceps stretch, Doorway chest stretch |
 
 ### Week 1, Wed
@@ -281,9 +283,12 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | | Dumbbell Lat Pullover: 4 sets of 10 at 10 kg, rest 180 s | Dumbbell Lat Pullover: 4 sets of 10 at 10 kg, rest 180 s |
 | | One-Arm Dumbbell Row: 3 sets of 7 at 10 kg, rest 150 s | One-Arm Dumbbell Row: 3 sets of 7 at 10 kg, rest 150 s |
 | | Door-Frame Row: 3 sets of 12 with bodyweight, rest 150 s | Door-Frame Row: 3 sets of 12 with bodyweight, rest 150 s |
-| | Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s | Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s |
-| | Bent-Over Rear Delt Fly: 3 sets of 14 at 10 kg, rest 90 s | Bent-Over Rear Delt Fly: 3 sets of 14 at 10 kg, rest 90 s |
-| | Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s | Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s |
+| **Gone** | Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s | |
+| **Gone** | Bent-Over Rear Delt Fly: 3 sets of 14 at 10 kg, rest 90 s | |
+| **Gone** | Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s | |
+| **New** | | Isometric Towel Curl: 3 holds of 17 s with bodyweight, rest 90 s |
+| **New** | | Prone Y-T-W Raise: 3 sets of 12 with bodyweight, rest 90 s |
+| **New** | | Door-Frame Biceps Curl: 3 sets of 12 with bodyweight, rest 90 s |
 | | Cool-down: Doorway chest stretch, Wall triceps stretch, Child’s pose with reach, Sleeper stretch | Cool-down: Doorway chest stretch, Wall triceps stretch, Child’s pose with reach, Sleeper stretch |
 
 ### Week 1, Fri
@@ -296,8 +301,10 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | | Dumbbell Romanian Deadlift: 3 sets of 7 at 10 kg, rest 150 s | Dumbbell Romanian Deadlift: 3 sets of 7 at 10 kg, rest 150 s |
 | | Walking Lunge: 3 sets of 7 at 10 kg, rest 150 s | Walking Lunge: 3 sets of 7 at 10 kg, rest 150 s |
 | | Dumbbell Calf Raise: 3 sets of 14 at 10 kg, rest 90 s | Dumbbell Calf Raise: 3 sets of 14 at 10 kg, rest 90 s |
-| | Dumbbell Lying Leg Curl: 3 sets of 12 at 10 kg, rest 90 s | Dumbbell Lying Leg Curl: 3 sets of 12 at 10 kg, rest 90 s |
-| | Seated Dumbbell Leg Extension: 3 sets of 14 at 10 kg, rest 90 s | Seated Dumbbell Leg Extension: 3 sets of 14 at 10 kg, rest 90 s |
+| **Gone** | Dumbbell Lying Leg Curl: 3 sets of 12 at 10 kg, rest 90 s | |
+| **Gone** | Seated Dumbbell Leg Extension: 3 sets of 14 at 10 kg, rest 90 s | |
+| **New** | | Sliding Leg Curl: 3 sets of 10 with bodyweight, rest 90 s |
+| **New** | | Wall Sit: 3 holds of 32 s with bodyweight, rest 90 s |
 | | Cool-down: Standing hamstring stretch, Standing hip flexor stretch, Kneeling hip flexor stretch, Lying towel hamstring stretch | Cool-down: Standing hamstring stretch, Standing hip flexor stretch, Kneeling hip flexor stretch, Lying towel hamstring stretch |
 
 ### Week 2, Mon
@@ -308,10 +315,14 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | **Changed** | Warm-up: Wall push-ups, Overhead elbow bends, Towel pass-throughs, Arm circles, Overhead reach and pull-down | Warm-up: Wrist rocks, Towel pass-throughs, Arm circles, Overhead reach and pull-down, Shoulder rolls |
 | | Dumbbell Bench Press: 4 sets of 8 at 15 kg, rest 180 s | Dumbbell Bench Press: 4 sets of 8 at 15 kg, rest 180 s |
 | | Dumbbell Shoulder Press: 3 sets of 8 at 10 kg, rest 150 s | Dumbbell Shoulder Press: 3 sets of 8 at 10 kg, rest 150 s |
-| | Pronated-Grip Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s | Pronated-Grip Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s |
-| | Seated Side Lateral Raise: 3 sets of 12 at 10 kg, rest 90 s | Seated Side Lateral Raise: 3 sets of 12 at 10 kg, rest 90 s |
-| | Dumbbell Fly: 3 sets of 10 at 10 kg, rest 90 s | Dumbbell Fly: 3 sets of 10 at 10 kg, rest 90 s |
-| | Dumbbell Kickback: 3 sets of 10 at 10 kg, rest 90 s | Dumbbell Kickback: 3 sets of 10 at 10 kg, rest 90 s |
+| **Gone** | Pronated-Grip Dumbbell Triceps Extension: 3 sets of 10 at 10 kg, rest 90 s | |
+| **Gone** | Seated Side Lateral Raise: 3 sets of 12 at 10 kg, rest 90 s | |
+| **Gone** | Dumbbell Fly: 3 sets of 10 at 10 kg, rest 90 s | |
+| **Gone** | Dumbbell Kickback: 3 sets of 10 at 10 kg, rest 90 s | |
+| **New** | | Close-Grip Incline Push-Up: 3 sets of 10 with bodyweight, rest 90 s |
+| **New** | | Dumbbell Lateral Raise: 3 sets of 13 at 10 kg, rest 90 s |
+| **New** | | Bent-Arm Dumbbell Pullover: 3 sets of 10 at 10 kg, rest 90 s |
+| **New** | | Body Triceps Press: 3 sets of 10 with bodyweight, rest 90 s |
 | | Cool-down: Towel triceps stretch, Behind-the-back arm pull, Hands-behind-back chest opener, Single-arm wall chest stretch | Cool-down: Towel triceps stretch, Behind-the-back arm pull, Hands-behind-back chest opener, Single-arm wall chest stretch |
 
 ### Week 2, Wed
@@ -323,9 +334,12 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | | Dumbbell Lat Pullover: 4 sets of 11 at 10 kg, rest 180 s | Dumbbell Lat Pullover: 4 sets of 11 at 10 kg, rest 180 s |
 | | One-Arm Dumbbell Row: 3 sets of 8 at 10 kg, rest 150 s | One-Arm Dumbbell Row: 3 sets of 8 at 10 kg, rest 150 s |
 | | Door-Frame Row: 3 sets of 13 with bodyweight, rest 150 s | Door-Frame Row: 3 sets of 13 with bodyweight, rest 150 s |
-| | Incline Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s | Incline Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s |
-| | Head-on-Bench Rear Delt Raise: 3 sets of 14 at 10 kg, rest 90 s | Head-on-Bench Rear Delt Raise: 3 sets of 14 at 10 kg, rest 90 s |
-| | Cross-Body Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s | Cross-Body Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s |
+| **Gone** | Incline Dumbbell Curl: 3 sets of 10 at 10 kg, rest 90 s | |
+| **Gone** | Head-on-Bench Rear Delt Raise: 3 sets of 14 at 10 kg, rest 90 s | |
+| **Gone** | Cross-Body Hammer Curl: 3 sets of 10 at 10 kg, rest 90 s | |
+| **New** | | Isometric Towel Curl: 3 holds of 22 s with bodyweight, rest 90 s |
+| **New** | | Prone Y-T-W Raise: 3 sets of 13 with bodyweight, rest 90 s |
+| **New** | | Door-Frame Biceps Curl: 3 sets of 13 with bodyweight, rest 90 s |
 | | Cool-down: Self-hug upper back stretch, Hands-behind-back chest opener, Single-arm wall chest stretch, Child’s pose with reach | Cool-down: Self-hug upper back stretch, Hands-behind-back chest opener, Single-arm wall chest stretch, Child’s pose with reach |
 
 ### Week 2, Fri
@@ -338,8 +352,10 @@ Beginner, Get Stronger, 3 days a week, 60 min, hotel gym. 3 lines changed.
 | | Dumbbell Romanian Deadlift: 3 sets of 8 at 10 kg, rest 150 s | Dumbbell Romanian Deadlift: 3 sets of 8 at 10 kg, rest 150 s |
 | | Bulgarian Split Squat: 3 sets of 7 at 10 kg, rest 150 s | Bulgarian Split Squat: 3 sets of 7 at 10 kg, rest 150 s |
 | | Single-Leg Calf Raise: 3 sets of 14 with bodyweight, rest 90 s | Single-Leg Calf Raise: 3 sets of 14 with bodyweight, rest 90 s |
-| | Dumbbell Lying Leg Curl: 3 sets of 13 at 10 kg, rest 90 s | Dumbbell Lying Leg Curl: 3 sets of 13 at 10 kg, rest 90 s |
-| | Seated Dumbbell Leg Extension: 3 sets of 15 at 10 kg, rest 90 s | Seated Dumbbell Leg Extension: 3 sets of 15 at 10 kg, rest 90 s |
+| **Gone** | Dumbbell Lying Leg Curl: 3 sets of 13 at 10 kg, rest 90 s | |
+| **Gone** | Seated Dumbbell Leg Extension: 3 sets of 15 at 10 kg, rest 90 s | |
+| **New** | | Hamstring Walkout: 3 sets of 8 with bodyweight, rest 90 s |
+| **New** | | Reverse Nordic: 3 sets of 8 with bodyweight, rest 90 s |
 | | Cool-down: Standing hamstring stretch, Rear-foot bench quad stretch, Side-lying quad stretch, Lying towel hamstring stretch | Cool-down: Standing hamstring stretch, Rear-foot bench quad stretch, Side-lying quad stretch, Lying towel hamstring stretch |
 
 ## Elena
