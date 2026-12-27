@@ -1,38 +1,8 @@
-/* Motion. Loads last. One material throughout: screens rise out of the dark,
-   new content unrolls downward from the edge that opened it, and finishing a
-   set is the one moment with a little spring. Text never fades through low
-   contrast: fades happen on a cover over it, reveals use clip and height.
-   Used between sets, so nothing runs longer than 250ms and exits are
-   quicker than entrances. */
+/* Motion. Loads last. It says something or is left out: a press, what opens and where from, a set
+   done, the rest timer, a muscle filling. Screens and lists are simply there. Everything can be
+   interrupted, and all of it stops when the phone asks for reduced motion. Text never fades through
+   low contrast: reveals use clip and height. */
 
-/* ---- Screens: a dark cover lifts off while the sections rise in order ---- */
-.main { position: relative; }
-.main::after { content: ''; position: absolute; inset: 0; z-index: 16; background: var(--bg); pointer-events: none; animation: m-cover 150ms var(--ease-out) both; }
-@keyframes m-cover { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-/* Docks hold fixed or sticky children, so they never get a transform. */
-.main > * > :not([class*='dock']) { animation: m-rise 220ms var(--ease-out) both; }
-.main > * > :nth-child(2) { animation-delay: 25ms; }
-.main > * > :nth-child(3) { animation-delay: 45ms; }
-.main > * > :nth-child(n+4) { animation-delay: 60ms; }
-@keyframes m-rise { from { transform: translateY(8px); } }
-
-/* Hero photos settle as the screen arrives */
-.td-hero-img, .ob-hero-img { animation: m-settle 250ms var(--ease-out) both; }
-@keyframes m-settle { from { transform: scale(1.03); } }
-
-/* The Start button comes up from the tab bar */
-.td-dock:not(.td-dock-idle) .td-start { animation: m-dock 240ms var(--ease-drawer) 60ms both; }
-@keyframes m-dock { from { transform: translateY(12px); } }
-
-/* ---- Lists unroll row by row ---- */
-.td-list .list > li, .plan-lib > li, .plan-rot > li, .prog-row, .st-list > .st-fold, .ss-card {
-  animation: m-row 220ms var(--ease-out) backwards;
-}
-:is(.td-list .list, .plan-lib, .plan-rot, .st-list) > :nth-child(2) { animation-delay: 20ms; }
-:is(.td-list .list, .plan-lib, .plan-rot, .st-list) > :nth-child(3) { animation-delay: 40ms; }
-:is(.td-list .list, .plan-lib, .plan-rot, .st-list) > :nth-child(4) { animation-delay: 55ms; }
-:is(.td-list .list, .plan-lib, .plan-rot, .st-list) > :nth-child(5) { animation-delay: 65ms; }
-:is(.td-list .list, .plan-lib, .plan-rot, .st-list) > :nth-child(n+6) { animation-delay: 70ms; }
 @keyframes m-row { from { clip-path: inset(0 0 100% 0); transform: translateY(-4px); } to { clip-path: inset(0 0 0 0); transform: none; } }
 
 /* ---- Things that open: height grows, content unrolls inside it ---- */
@@ -64,13 +34,11 @@
 .td-chev, .st-fold-chev, .ss-hint-chev, .prog-more svg, .ss-card .ss-open svg { transition: transform 200ms var(--ease-out); }
 .prog-more[aria-expanded='true'] svg { transform: rotate(180deg); }
 
-/* ---- Selection: colours ease instead of snapping ---- */
-.chip, .seg button, .choice, .plan-btn {
-  transition: transform var(--dur-press) var(--ease-out), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+/* ---- A press shrinks. Colours change at once: text fading between two grounds is unreadable halfway ---- */
+.btn, .icon-btn, .chip, .seg button, .choice, .plan-btn {
+  transition: transform var(--dur-press) var(--ease-out);
 }
-.tab { transition: transform var(--dur-press) var(--ease-out), color 160ms ease; }
-.tab[aria-current='page'] .tab-ic { animation: m-tab 220ms var(--ease-out); }
-@keyframes m-tab { from { transform: translateY(4px) scale(0.88); } }
+.tab { transition: transform var(--dur-press) var(--ease-out); }
 .plan-rot li { transition: background-color 160ms ease; }
 
 /* ---- Finishing a set: the check springs in and a ring goes out ---- */
@@ -92,10 +60,9 @@
 .mm-fig .mm-on { animation: m-fill 250ms var(--ease-out) 60ms both; }
 @keyframes m-fill { from { fill: var(--muscle); } }
 
-/* Reduced motion: nothing moves; the screen still fades in, colours still ease. */
+/* Reduced motion: nothing moves; colours still ease. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-delay: 0s !important; }
-  .main::after { animation-duration: 200ms !important; }
   .st-fold-in { transform: none; }
   .check[aria-pressed='true']::after { display: none; }
 }

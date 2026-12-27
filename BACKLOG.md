@@ -84,3 +84,8 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 Progress does not show the new stretch session count (`src/ui/Progress.tsx`). · seen on T-0120
 - 2026-12-27 `e2e/areas/today.mjs` does not assert the movement card text that says stretch minutes count. · seen on T-0120
 - 2026-12-27 The swap list (`src/lib/swaps.ts`) can still offer a beginner a level 3 move or a too-heavy dumbbell exercise for the user to choose. · seen on T-0117
+- 2026-12-27 No check in `e2e/areas/` drags a sheet down, taps outside it or reads where focus goes; worth adding to `shell.mjs`. · seen on T-0121
+- 2026-12-27 `Sentence` and `Body` from DESIGN.md's parts are not built yet. · seen on T-0121
+- 2026-12-27 `today.css` still names the removed `m-dock` animation, and `today.css`, `pwa.css` hold hex colours outside the tokens. · seen on T-0121
+- 2026-12-27 Today's long start label wraps to two lines beside the tabs; T-0122 or whichever card rebuilds Today can shorten it if the criteria allow. · seen on T-0121
+- 2026-12-27 `overhaul` has moved on since this branch started (T-0116, T-0120); not merged here. · seen on T-0121
