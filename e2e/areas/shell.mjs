@@ -144,6 +144,133 @@ export default async function shell({ base, open, ok, axe, errors }) {
   ok('install: iPhone has its icon and full-screen setting', install.apple !== 'missing' && install.meta.every(c => c === 'yes'), `${install.apple} ${install.meta}`)
   ok('install: the offline worker can be fetched', /^200 .*javascript/.test(install.worker), install.worker)
 
+  // ---- Each tab keeps its place, and a screen is where it will stay as soon as it shows
+  const places = await phone('/?demo')
+  await nav(places).waitFor()
+  await places.goto(`${base}/?noauth`)
+  await nav(places).waitFor()
+  const layout = () => places.evaluate(() => [...document.querySelectorAll('main h1, main h2, main button')]
+    .map(e => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y + scrollY)}` }).join(' '))
+  const scrolled = () => places.evaluate(() => Math.round(window.scrollY))
+  const scrollTo = async y => {
+    await places.evaluate(y => window.scrollTo(0, y), y)
+    await places.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    return scrolled()
+  }
+  const todayAt = await scrollTo(300)
+  await tab(places, 'Progress').click()
+  ok('a tab seen for the first time opens at the top', await scrolled() === 0)
+  const first = await layout()
+  await places.waitForTimeout(700)
+  ok('nothing jumps after a screen shows', await layout() === first)
+  const progressAt = await scrollTo(200)
+  await tab(places, 'Today').click()
+  ok('a tab keeps its place when you come back to it', todayAt > 0 && await scrolled() === todayAt, `${await scrolled()} instead of ${todayAt}`)
+  await tab(places, 'Progress').click()
+  ok('and so does the next one', progressAt > 0 && await scrolled() === progressAt, `${await scrolled()} instead of ${progressAt}`)
+  await press(places, 'Settings')
+  await press(places, 'Back')
+  ok('Back from Settings returns to the same place', await scrolled() === progressAt, `${await scrolled()} instead of ${progressAt}`)
+
+  // ---- A session put away: a bar above the tabs, timers that carry on, and the phone's Back
+  const bar = places.getByRole('button', { name: /^Back to the / })
+  const runner = places.locator('.sh-session')
+  const seconds = text => { const m = /(\d+):(\d\d)/.exec(text); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN }
+  /** Once the bar has risen into place, it ends above where the tabs start. */
+  const above = () => places.waitForFunction(() => document.querySelector('.sh-bar')?.getBoundingClientRect().bottom <= document.querySelector('nav[aria-label="Main"]').getBoundingClientRect().top,
+    null, { timeout: 3000 }).then(() => true, () => false)
+  /** Picks today's kind of session and starts it. */
+  const begin = async (kind, start) => {
+    await tab(places, 'Today').click()
+    await press(places, /^Session:/)
+    await places.getByRole('group', { name: 'Session' }).getByRole('button', { name: kind, exact: true }).click()
+    await press(places, start)
+    await runner.waitFor()
+  }
+  await begin('Lift', /Start workout/)
+  ok('a running session has no tabs under it', await nav(places).count() === 0)
+  const exercise = (await stored(places)).current.exercises[0].name
+  await places.getByRole('button', { name: 'Complete set 1' }).first().click()
+  const rest = places.getByRole('timer').locator('.ss-count')
+  const restBefore = seconds(await rest.innerText())
+  await places.waitForTimeout(900) // the set in hand scrolls into view
+  const workoutAt = await scrolled()
+  await press(places, 'Put the workout away')
+  ok('a workout can be put away', await appears(bar) && await nav(places).isVisible())
+  ok('the bar names the exercise and set in hand', (await bar.innerText()).includes(`${exercise}, set 2`), await bar.innerText())
+  ok('the bar stands above the tabs', await above())
+  const restAway = seconds(await bar.innerText())
+  await places.waitForTimeout(2100)
+  const restLater = seconds(await bar.innerText())
+  ok('the rest time left counts down on the bar', restAway <= restBefore && restAway - restLater >= 1 && restAway - restLater <= 3, `${restBefore}, ${restAway}, ${restLater}`)
+  await tab(places, 'Plan').click()
+  ok('the bar stays on the other tabs', await bar.isVisible())
+  await axe(places, 'a workout put away')
+  await bar.click()
+  await runner.waitFor()
+  ok('the bar goes back to the workout where it was left', await scrolled() === workoutAt, `${await scrolled()} instead of ${workoutAt}`)
+  ok('the rest timer is still right on return', Math.abs(seconds(await rest.innerText()) - restLater) <= 2, `${restLater} then ${await rest.innerText()}`)
+
+  await places.goBack()
+  ok('the phone’s Back puts a workout away', await appears(bar) && places.url().startsWith(`${base}/?noauth`))
+  await tab(places, 'Workout').click()
+  ok('the Workout tab goes back to it', await appears(runner))
+  await press(places, /^Swap /)
+  await places.locator('dialog.sheet[open]').waitFor()
+  await places.goBack()
+  ok('Back on a sheet in a workout only closes the sheet', await gone(places.locator('dialog.sheet[open]')) && await runner.isVisible())
+  await press(places, 'Put the workout away')
+  await bar.waitFor()
+  await places.reload()
+  ok('opening the app with a workout running opens it', await appears(runner) && await bar.count() === 0)
+  await places.goBack()
+  ok('Back then puts it away', await appears(bar))
+
+  /** Throws the running session out of the saved data, as the cases below only need it to run. */
+  const drop = async () => {
+    await places.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), current: null })))
+    await places.reload()
+    await nav(places).waitFor()
+  }
+  for (const [kind, start, noun] of [['Stretch', /Start stretching/, 'stretch'], ['Circuit', /Start circuit/, 'circuit']]) {
+    await drop()
+    await begin(kind, start)
+    const step = await runner.getByRole('heading', { level: 2 }).first().innerText()
+    await press(places, `Put the ${noun} away`)
+    await bar.waitFor()
+    const before = await bar.innerText()
+    ok(`a ${noun} put away names the step in hand and its time`, before.includes(step) && seconds(before) > 0 && await above(), before)
+    await places.waitForTimeout(2100)
+    const after = seconds(await bar.innerText())
+    ok(`a ${noun}’s clock carries on while away`, seconds(before) - after >= 1 && seconds(before) - after <= 3, `${seconds(before)} then ${after}`)
+    await bar.click()
+    const shown = Number(/(\d+) seconds left/.exec(await runner.getByRole('timer').getAttribute('aria-label'))[1])
+    ok(`the ${noun} has the same time on return`, Math.abs(shown - after) <= 2, `${after} then ${shown}`)
+  }
+
+  // ---- Saved data that can't be read
+  await drop()
+  const good = await places.evaluate(() => localStorage.getItem('workstep-v1'))
+  await places.evaluate(() => localStorage.setItem('workstep-v1', '{"history": broken'))
+  await places.reload()
+  const problem = places.getByRole('complementary', { name: 'Saved data problem' })
+  ok('damaged data is reported in plain words', await appears(problem) && (await problem.innerText()).includes('couldn’t be read'))
+  ok('it cannot be dismissed before it is downloaded', await problem.getByRole('button').count() === 1)
+  await axe(places, 'damaged data')
+  await places.evaluate(data => localStorage.setItem('workstep-v1', data), good)
+  await places.reload()
+  await nav(places).waitFor()
+  await tab(places, 'Body').click()
+  ok('the message stays until it is dealt with', await problem.isVisible())
+  const [file] = await Promise.all([places.waitForEvent('download'), problem.getByRole('button', { name: 'Download it' }).click()])
+  let text = ''
+  for await (const chunk of await file.createReadStream()) text += chunk
+  ok('the download holds the data as it was', text === '{"history": broken', text.slice(0, 40))
+  await problem.getByRole('button', { name: 'Remove from this phone' }).click()
+  await places.reload()
+  await nav(places).waitFor()
+  ok('once removed, the message is gone', await problem.count() === 0)
+
   // ---- A new account, for the checks that need a real sign-in
   const signIn = async (p, how) => {
     await press(p, how)

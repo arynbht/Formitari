@@ -93,3 +93,15 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `src/ui/Plan.tsx` search matches names only, so other common names need to be written into the name. · seen on T-0118
 - 2026-12-27 `src/ui/motion.css:60` (`.mm-fig .mm-on`) matches nothing now; the figure's own fill transition is in `figure.css`. Remove it. · seen on T-0133
 - 2026-12-27 `src/ui/plan.css:59,68` and `src/ui/session.css:19` set a radius on thumbnails that no longer have a tile. · seen on T-0133
+- 2026-12-27 `kit.tsx` has no part for the "put away" bar; it is built in `App.tsx` and `shell.css`, and DESIGN.md's parts table doesn't list it. · seen on T-0122
+- 2026-12-27 `e2e/controls.mjs` should name frame controls itself instead of going by `.gear`. · seen on T-0122
+- 2026-12-27 `Stretch.tsx` and `Circuit.tsx` should share their step and clock, so the bar needn't read the page. · seen on T-0122
+- 2026-12-27 `Today.tsx` while a session is away is two lines of text, and says "Open the Workout tab" when the tab is named Stretch or Circuit. · seen on T-0122
+- 2026-12-27 `src/lib/today.ts` passes no tight spots to `generateMobility`, so the Stretch session ignores them (row 22 of `docs/engine-notes.md`). · seen on T-0119
+- 2026-12-27 The message at the 4 tight-spot limit (`src/ui/ProfileFields.tsx`) is not announced to screen readers. · seen on T-0119
+- 2026-12-27 `Row` in `src/ui/kit.tsx` can't set `aria-haspopup`, so library rows no longer say they open a dialog. · seen on T-0125
+- 2026-12-27 DESIGN.md's "Sentence" part isn't in the kit; Plan builds its own in `plan.css`. · seen on T-0125
+- 2026-12-27 `src/ui/motion.css` still has `.plan-btn` and `.plan-rot li` rules that nothing on Plan needs. · seen on T-0125
+- 2026-12-27 `kit.tsx` `Dock`: a workout put away stays in the page, so its dock would narrow the tab bar (`.shell:has(.dock)`) and publish `--dock-h`; the workout has its own `.ss-dock`. · seen on T-0123
+- 2026-12-27 `styles.css` and `motion.css` still hold rules for classes the workout no longer uses (`.set-active`, `.ss-dock[role='timer']`, `.ss-hint-chev`). · seen on T-0123
+- 2026-12-27 DESIGN.md says an exercise with more than six sets shows a count; this shows five bands that scroll, with the count, so every done set can still be undone. · seen on T-0123

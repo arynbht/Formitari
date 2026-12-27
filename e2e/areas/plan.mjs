@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 export const complete = true
 /** The library rows are one kind of row, and the split pill is one control whatever it says. */
-export const same = [/^button "\*(Barbell|Dumbbell|Machine|Cable|Kettlebell|Bodyweight)/, /^button "Split and weekdays: /]
+export const same = [/^button "\*(Barbell|Dumbbell|Machine|Cable|Kettlebell|Bodyweight)/, /^button "Split and weekdays: /, /^button "(Mon|Tue|Wed|Thu|Fri|Sat|Sun): /]
 
 const data = new URL('../../src/data/', import.meta.url)
 // Read from the source: Node can't import the app's TypeScript on every machine.
@@ -29,7 +29,7 @@ export default async function plan({ regular, ok, axe, errors }) {
   const close = () => sheet.getByRole('button', { name: 'Close' }).click()
   const pill = page.getByRole('button', { name: /^Split and weekdays:/ })
   const split = async () => (await pill.getAttribute('aria-label')).replace('Split and weekdays: ', '')
-  const sub = () => page.locator('.k-header-sub').innerText()
+  const sub = () => page.locator('.plan-sub').innerText()
   const rotation = () => page.locator('.plan-rot-name').allInnerTexts()
   const cells = () => page.locator('.plan-day').evaluateAll(els => els.map(e => e.getAttribute('aria-label')))
   /** Which weekdays the strip treats as lifting days, today aside: it has a workout done. */
@@ -41,24 +41,58 @@ export default async function plan({ regular, ok, axe, errors }) {
   is('the week shows seven days from Monday', week.map(c => c.slice(0, 3)), DAYS)
   is('today shows the workout done today', week[today], `${DAYS[today]}: Check Day, done`)
   is('the line under the week reads out today', await page.locator('.plan-selected').innerText(), `${DAYS[today]}: Check Day, done`)
+  const picked = page.locator('.plan-day[aria-pressed="true"]')
+  is('today is the day picked first', await picked.getAttribute('aria-label'), week[today])
+  const other = (today + 1) % 7
+  await page.locator('.plan-day').nth(other).click()
+  is('picking a day reads it out', await page.locator('.plan-selected').innerText(), week[other])
+  await page.locator('.plan-day').nth(today).click()
+  const box = await page.locator('.plan-week').boundingBox()
+  ok('the week is on screen without scrolling', box.y >= 0 && box.y + box.height <= 588, JSON.stringify(box))
   is('the other lifting days are the planned ones', await lifting(), without(['Mon', 'Tue', 'Thu', 'Fri']))
   ok('the header names what is next', (await sub()).includes('next up Lower A'), await sub())
   is('the split lists what is next first', await rotation(), ['Lower A', 'Upper B', 'Lower B', 'Upper A'])
   is('the first of the split is marked next', await page.locator('.plan-rot li', { hasText: 'Next' }).locator('.plan-rot-name').allInnerTexts(), ['Lower A'])
   await axe(page, 'the week')
 
+  // ---- A week that is still ahead: the clock says Monday
+  const early = await regular('plan', { history: [] })
+  await early.clock.setFixedTime(new Date('2030-01-07T09:00:00'))
+  await early.reload()
+  const day = early.locator('.plan-day')
+  await day.first().waitFor()
+  is('the next day is marked on the week', await day.filter({ hasText: 'Next' }).evaluateAll(els => els.map(e => e.getAttribute('aria-label').slice(0, 3))), ['Mon'])
+  for (const [i, name] of [[0, 'today'], [3, 'a later day']]) {
+    await day.nth(i).click()
+    ok(`${name} lists its lifts and names its muscles`, await early.locator('.plan-lifts li').count() > 2 && (await early.locator('.plan-works').innerText()).startsWith('Works '))
+  }
+  await axe(early, 'a day with lifts')
+
   // ---- The split and the weekdays
+  const save = sheet.getByRole('button', { name: 'Save', exact: true })
+  const effect = () => sheet.locator('.plan-effect').innerText()
   await pill.click()
-  for (const [label, first] of [['Full body', 'Full Body A'], ['Upper / Lower', 'Upper A'], ['Auto', 'Upper A'], ['Push / Pull / Legs', 'Push A']]) {
+  await press('Full body')
+  ok('what a new split does to the plan is said before saving', (await effect()).includes('next up will be Full Body A instead of Lower A'), await effect())
+  await close()
+  is('nothing changes without saving', [await split(), (await rotation())[0]], ['Best for my days', 'Lower A'])
+  for (const [label, first] of [['Full body', 'Full Body A'], ['Upper / Lower', 'Upper A'], ['Best for my days', 'Upper A'], ['Push / Pull / Legs', 'Push A']]) {
+    await pill.click()
     await press(label)
+    await save.click()
     is(`${label} can be picked, and starts at day 1`, [await split(), (await rotation())[0]], [label, first])
   }
+  await pill.click()
   ok('a locked program is not offered', await sheet.getByRole('button', { name: 'Special Circumstance' }).count() === 0)
   await press('Mon')
   ok('too few weekdays is said', await sheet.getByText('Pick exactly 4 days').isVisible())
+  ok('too few weekdays cannot be saved', await save.isDisabled())
   for (const day of ['Tue', 'Tue', 'Thu', 'Fri', 'Wed', 'Sat', 'Sun']) await press(day)
   const chosen = ['Tue', 'Wed', 'Sat', 'Sun']
+  ok('what new weekdays do to the plan is said before saving', (await effect()).includes('Next up stays Push A. Lifting days will be Tue, Wed, Sat and Sun.'), await effect())
+  await save.click()
   is('the week follows the new weekdays', await lifting(), without(chosen))
+  await pill.click()
   await sheet.getByText('Have a program code?').click()
   ok('the program code asks someone signed out to sign in', await sheet.getByText('Sign in first').waitFor().then(() => true, () => false))
   await close()
@@ -69,7 +103,7 @@ export default async function plan({ regular, ok, axe, errors }) {
 
   // ---- The library: search, muscles, show all
   await press('Exercises')
-  const names = page.locator('section[aria-label="Exercise library"] li .ex-name')
+  const names = page.locator('section[aria-label="Exercise library"] li .k-row-name')
   const search = page.getByRole('searchbox', { name: 'Search exercises' })
   is('the library starts short', await names.count(), 6)
   await press(/^Show all \d+ exercises$/)
@@ -93,7 +127,7 @@ export default async function plan({ regular, ok, axe, errors }) {
   const open = async name => { await search.fill(name); await row(name).getByRole('button').click(); await sheet.waitFor() }
   const choice = label => sheet.getByRole('button', { name: label, exact: true })
   const pressed = async label => await choice(label).getAttribute('aria-pressed') === 'true'
-  const meta = name => row(name).locator('.ex-meta').textContent()
+  const meta = name => row(name).locator('.k-row-meta').textContent()
   await open(more)
   const about = (await sheet.innerText()).replace(/\s+/g, ' ')
   ok('an exercise’s page says what it works, its gear and how to do it', /Works ?Chest/.test(about) && /Also ?Triceps, Shoulders/.test(about) && /Gear ?Barbell/.test(about) && about.includes('bar to mid-chest'), about)
@@ -151,12 +185,15 @@ export default async function plan({ regular, ok, axe, errors }) {
   await code.fill(CODE)
   await press('Unlock')
   await sheet.getByText('is unlocked and selected').waitFor()
+  await save.click()
   is('the right code unlocks its program and selects it', [await programs(), await split(), await rotation()], [['special'], 'Special Circumstance', ['Foundation A', 'Foundation B']])
   await axe(page, 'a program unlocked')
-  await press('Auto')
-  await press('Special Circumstance')
+  for (const label of ['Best for my days', 'Special Circumstance']) {
+    await pill.click()
+    await press(label)
+    await save.click()
+  }
   is('an unlocked program can be picked again', await split(), 'Special Circumstance')
-  await close()
   await page.evaluate(() => {
     const { unlocks: _, ...rest } = JSON.parse(localStorage.getItem('workstep-v1'))
     localStorage.setItem('workstep-v1', JSON.stringify(rest))
