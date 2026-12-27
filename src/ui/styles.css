@@ -1,61 +1,69 @@
 @import '@fontsource-variable/geist';
 
-/* WorkStep, Studio Dark. One accent (coral), graphite grounds, Geist throughout.
+/* WorkStep, "Body" (DESIGN.md): one deep green room, round shapes, one warm colour. Dark only.
    Loads first (main.tsx); screen files may refine anything here. */
 :root {
   color-scheme: dark;
-  --bg: #0B0C0E;
-  --surface: #16181B;
-  --raised: #1F2125;
-  --sunk: #101114;
-  --field: #24272C;
-  --line: #26292E;
-  --line-strong: #41454D;
-  --ink: #F4F5F6;
-  --muted: #A1A6AE;
-  --accent: #FF6A4D;
-  --accent-ink: #1A0803;
-  --accent-soft: #2B1A16;
-  --accent-text: #FF8A73;
-  --ok: #3DD68C;
-  --ok-ink: #04170D;
-  --ok-bg: #10281C;
-  --warn: #F5B94A;
-  --warn-bg: #2A2211;
-  --bad: #FF7A72;
-  --bad-bg: #2E1716;
-  --body: #262A30;
-  --muscle: #33373F;
-  --elev-1: inset 0 0 0 1px var(--line);
-  --elev-2: 0 -1px 0 var(--line), 0 -16px 40px rgb(0 0 0 / 0.45);
-  --elev-3: 0 -20px 60px rgb(0 0 0 / 0.6);
-  --scrim: rgb(0 0 0 / 0.6);
-  --tabbar: rgb(16 17 20 / 0.86);
 
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-press: 140ms; --dur-ui: 200ms; --dur-sheet: 300ms;
-  --r-tag: 6px; --r-ctl: 10px; --r-card: 12px; --r-hero: 14px; --r-sheet: 16px; --r-pill: 999px; --r-panel: var(--r-card);
+  /* The room and what floats in it */
+  --deep: #10282a; --deep-2: #0b1f21; --float: #1c3d3f; --float-press: #28504f;
+  /* The body. Only --text goes on a muscle or a picked body. */
+  --skin: #1b3f41; --muscle: #2b5758; --skin-on: #2d5a5b; --muscle-on: #3f7070;
+  /* Warm means two things: a muscle this works, and the one thing to do here */
+  --worked: #ffd9a8; --worked-2: #c7966a; --worked-ink: #2b1703;
+  --text: #edf6f2; --text-2: #a9c6c1;
+  --line: #5f8a88;
+  /* Never without a word or an icon */
+  --ok: #8fe3b0; --ok-ink: #05200f; --ok-bg: #173b2f;
+  --warn: #efe27c; --warn-bg: #35371f;
+  --bad: #ffaca6; --bad-bg: #432a2d;
+
+  /* Names the screens not yet rebuilt still use (T-0161 removes them) */
+  --bg: var(--deep); --surface: var(--float); --raised: var(--float); --sunk: var(--deep); --field: var(--float);
+  --line-strong: var(--line); --ink: var(--text); --muted: var(--text-2);
+  --accent: var(--worked); --accent-ink: var(--worked-ink); --accent-soft: var(--float-press); --accent-text: var(--worked);
+  --body: var(--skin);
+
+  /* Type: names are medium and tight, numbers you lift are light and huge */
+  --family: 'Geist Variable', system-ui, sans-serif;
+  --t-huge: 7.25rem; --t-title: 2.375rem; --t-hand: 1.6875rem;
+  --t-xs: 0.75rem; --t-sm: 0.9375rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.5rem; --t-2xl: 1.75rem; --t-3xl: var(--t-title);
+  --w-light: 300; --w-name: 550; --w-strong: 600;
+
+  /* Shape: a body has no corners */
+  --r-pill: 999px; --r-big: 28px;
+  --r-tag: var(--r-pill); --r-ctl: var(--r-pill); --r-card: var(--r-big); --r-hero: var(--r-big); --r-sheet: var(--r-big); --r-panel: var(--r-big);
+  --elev-1: 0 0 0 0 transparent; --elev-2: 0 -16px 40px rgb(0 0 0 / 0.35); --elev-3: 0 -20px 60px rgb(0 0 0 / 0.45);
+  --scrim: color-mix(in srgb, var(--deep-2) 72%, transparent);
+
+  /* Space */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s-screen: 20px;
-  --t-xs: 0.75rem; --t-sm: 0.875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.5rem; --t-2xl: 1.75rem; --t-3xl: 2.125rem;
-  --tabbar-h: 64px;
+  --float-gap: 10px; --sheet-gap: 8px; --float-bottom: 12px;
+  /* The floating tab bar and the room under it; the width of the action beside it */
+  --tabbar-h: 76px; --dock-w: clamp(112px, 33vw, 148px);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --press: 0.95;
+  --dur-press: 150ms; --dur-ui: 200ms; --dur-sheet: 250ms;
 }
+@media (max-width: 380px) { :root { --t-huge: 6.5rem; } }
 @media (max-width: 340px) { :root { --s-screen: 16px; } }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s4) + var(--dock-h, 0px) + var(--kb, 0px)); }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
-  font: 400 var(--t-md)/1.5 'Geist Variable', system-ui, sans-serif;
+  font: 450 var(--t-md)/1.45 var(--family);
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 html { scrollbar-color: var(--line-strong) transparent; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: var(--t-3xl); line-height: 1.08; font-weight: 720; letter-spacing: -0.03em; text-wrap: balance; }
-h2 { font-size: var(--t-lg); line-height: 1.25; font-weight: 660; letter-spacing: -0.015em; text-wrap: balance; }
-h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 620; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: var(--t-title); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; }
+h2 { font-size: var(--t-lg); line-height: 1.2; font-weight: var(--w-name); letter-spacing: -0.025em; text-wrap: balance; }
+h3 { font-size: var(--t-md); line-height: 1.3; font-weight: var(--w-strong); letter-spacing: -0.015em; text-wrap: balance; }
 p { text-wrap: pretty; }
 .muted { color: var(--muted); } .small { font-size: var(--t-sm); } .xs { font-size: var(--t-xs); }
 .num { font-variant-numeric: tabular-nums; }
@@ -65,60 +73,66 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 
 /* ---------- Layout ---------- */
 .shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
-.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom) + var(--dock-h, 0px) + var(--kb, 0px)); }
+.main { min-width: 0; width: 100%; max-width: 680px; margin: 0 auto; padding: var(--s5) var(--s-screen) calc(var(--tabbar-h) + var(--s6) + env(safe-area-inset-bottom) + var(--dock-room, var(--dock-h, 0px)) + var(--kb, 0px)); }
 /* The keyboard takes the tab bar's place */
 :root[data-kb] .tabbar { visibility: hidden; }
+/* The dock: the four tabs in one floating round bar. A screen's one action sits beside it (kit.css). */
 .tabbar {
-  position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--tabbar); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px);
-  border-top: 1px solid var(--line); padding: 0 var(--s1) env(safe-area-inset-bottom);
+  position: fixed; left: var(--float-gap); right: var(--float-gap); bottom: calc(var(--float-bottom) + env(safe-area-inset-bottom)); z-index: 20;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--s1); background: var(--float); border-radius: var(--r-pill);
 }
+.shell:has(.dock) > .tabbar { right: calc(var(--float-gap) + var(--dock-w) + var(--s2)); }
+/* What scrolls under the dock fades into the room, so nothing reads through the gaps */
+.shell:has(> .tabbar)::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: calc(var(--tabbar-h) + var(--s4) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--deep) 60%, transparent); pointer-events: none; }
+:root[data-kb] .shell::after { display: none; }
 .tab {
-  display: grid; place-items: center; align-content: center; gap: 3px; padding: var(--s1) 0; min-height: var(--tabbar-h); min-width: 0;
-  background: none; border: 0; color: var(--muted); font-size: 0.6875rem; line-height: 1.2; font-weight: 560; letter-spacing: 0.01em; cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out), color var(--dur-press) ease;
+  display: grid; place-items: center; align-content: center; gap: 1px; min-height: 56px; min-width: 0; padding: 0;
+  background: none; border: 0; border-radius: var(--r-pill); color: var(--text-2); font-size: 0.71875rem; line-height: 1.3; cursor: pointer;
 }
 .tab > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
-.tab:active { transform: scale(0.96); }
-.tab-ic { display: grid; place-items: center; width: 44px; height: 28px; }
-.tab[aria-current='page'] { color: var(--accent); }
+.tab:active { transform: scale(var(--press)); }
+.tab-ic { display: grid; place-items: center; width: 44px; height: 24px; }
+.tab-ic svg { width: 21px; height: 21px; }
+.tab[aria-current='page'] { background: var(--deep); color: var(--text); font-weight: var(--w-strong); }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .stack-lg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); } .stack-sm { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .row { display: flex; align-items: center; gap: var(--s3); } .row.between { justify-content: space-between; } .row.wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .page-head { display: grid; gap: var(--s1); margin-bottom: var(--s2); }
+/* Beside the tabs the dock needs room only for what stands above the tab bar (large text) */
+:root:not([data-kb]) .shell:has(> .tabbar) { --dock-room: max(0px, var(--dock-h, 0px) - (var(--tabbar-h) - var(--float-bottom))); }
 /* Tab pages and Settings start below the notch. The gear sits level with the title and scrolls away with the page. */
 .main-page { position: relative; padding-top: calc(var(--s5) + env(safe-area-inset-top)); }
-.gear { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + var(--s5) - 4px); right: var(--s-screen); }
+.gear { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + var(--s5) - 4px); right: var(--s3); }
+.icon-btn.gear { background: transparent; color: var(--text-2); }
 .gear ~ * .page-head, .gear ~ * .k-header { padding-right: calc(44px + var(--s3)); }
 
 /* ---------- Controls ---------- */
+/* Main button (.primary) and quiet button (.quiet is text; a plain .btn floats) */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s5);
-  border-radius: var(--r-ctl); border: 0; background: var(--raised); color: var(--ink);
-  font-weight: 620; font-size: var(--t-md); letter-spacing: -0.005em; cursor: pointer; text-decoration: none; text-align: center; line-height: 1.2;
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease, color var(--dur-press) ease, opacity var(--dur-press) ease;
+  border-radius: var(--r-pill); border: 0; background: var(--raised); color: var(--text);
+  font-weight: var(--w-strong); font-size: var(--t-md); cursor: pointer; text-decoration: none; text-align: center; line-height: 1.2;
 }
-.btn:active { transform: scale(0.97); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 660; }
-.btn.quiet { background: transparent; color: var(--muted); box-shadow: none; }
-.btn.danger { background: var(--bad-bg); color: var(--bad); box-shadow: none; }
+.btn.primary { min-height: 56px; background: var(--worked); color: var(--worked-ink); font-size: 1.125rem; }
+.btn.quiet { background: transparent; color: var(--text-2); }
+.btn.danger { background: var(--bad-bg); color: var(--bad); }
 .btn.sm { min-height: 44px; padding: 0 var(--s4); font-size: var(--t-sm); }
 .btn.block { width: 100%; }
-.btn[disabled] { opacity: 0.4; cursor: not-allowed; transform: none; }
-.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-ctl); border: 0; background: var(--raised); color: var(--ink); cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease, color var(--dur-press) ease; }
-.icon-btn:active { transform: scale(0.94); }
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); border: 0; background: var(--raised); color: var(--text); cursor: pointer; }
+.icon-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.btn:active, .icon-btn:active, .chip:active, .seg button:active { transform: scale(var(--press)); }
+.btn[disabled]:active, .icon-btn[disabled]:active, .chip:disabled:active, .seg button:disabled:active { transform: none; }
 
-.seg { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; background: var(--sunk); border-radius: var(--r-ctl); padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.seg::-webkit-scrollbar { display: none; }
-.seg button { min-height: 44px; min-width: 44px; padding: 0 var(--s4); border: 0; background: transparent; border-radius: var(--r-ctl); color: var(--muted); font-weight: 580; font-size: var(--t-sm); cursor: pointer; white-space: nowrap; transition: background-color var(--dur-press) ease, color var(--dur-press) ease, transform var(--dur-press) var(--ease-out); }
-.seg button:active { transform: scale(0.96); }
-.seg button[aria-pressed='true'] { background: var(--ink); color: var(--bg); font-weight: 640; }
-.seg button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-
-.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-ctl); border: 0; background: var(--sunk); color: var(--ink); font-size: var(--t-sm); font-weight: 580; cursor: pointer; text-decoration: none; box-shadow: inset 0 0 0 1px var(--line); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease, color var(--dur-press) ease; }
-.chip:active { transform: scale(0.96); }
-.chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); box-shadow: none; }
+/* Choice: round chips, the picked one warm. A group of them wraps. */
+.seg { justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); max-width: 100%; }
+.chip, .seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 48px; padding: 0 var(--s4);
+  border: 0; border-radius: var(--r-pill); background: var(--field); color: var(--text); font: inherit; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.chip[aria-pressed='true'], .seg button[aria-pressed='true'] { background: var(--worked); color: var(--worked-ink); font-weight: var(--w-strong); }
+.chip:disabled, .seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ss-card .set-active .seg, .ss-wrap .seg { gap: var(--s1); }
 .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--r-tag); font-size: var(--t-xs); font-weight: 620; background: var(--raised); color: var(--muted); line-height: 1.3; }
 .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.warn { background: var(--warn-bg); color: var(--warn); } .tag.bad { background: var(--bad-bg); color: var(--bad); }
 
@@ -128,18 +142,21 @@ input[type='text'], input[type='number'], input[type='search'], input[type='emai
   transition: border-color var(--dur-press) ease, box-shadow var(--dur-press) ease;
 }
 select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
-input::placeholder { color: var(--muted); opacity: 0.85; }
+input:where(:not([type='checkbox'])):focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); }
+input::placeholder { color: var(--muted); opacity: 1; }
 input[type='checkbox'] { accent-color: var(--accent); }
+textarea { border-radius: var(--r-big); padding-block: var(--s3); }
 
-/* ---------- Panels & lists ---------- */
-.panel { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--elev-1); }
-.panel.pad { padding: var(--s4); }
+/* ---------- Cards & lists ---------- */
+/* Inside something that floats, fields go back to the room and raised things step up */
+.panel, .k-card, dialog.sheet { --field: var(--deep); --raised: var(--float-press); }
+.panel, .k-card { background: var(--float); border-radius: var(--r-big); }
+.panel.pad, .k-card { padding: var(--s4) var(--s5); }
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li + li { border-top: 1px solid var(--line); }
+.list > li + li { border-top: 1px solid var(--float-press); }
 .ex-row { display: grid; grid-template-columns: 28px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); width: 100%; text-align: left; background: none; border: 0; color: inherit; cursor: pointer; transition: background-color var(--dur-press) ease; }
 .ex-idx { color: var(--muted); font-size: var(--t-sm); }
-.ex-name { font-weight: 620; } .ex-meta { font-size: var(--t-sm); color: var(--muted); }
+.ex-name { font-weight: var(--w-strong); letter-spacing: -0.015em; } .ex-meta { font-size: var(--t-sm); color: var(--muted); }
 .ex-detail { grid-column: 2 / -1; display: grid; gap: var(--s2); font-size: var(--t-sm); color: var(--muted); padding-bottom: var(--s1); }
 .ex-detail strong { color: var(--ink); font-weight: 620; }
 
@@ -170,24 +187,30 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .rir { min-height: 44px; font-size: max(1rem, 16px); padding: 0 2px; text-align: center; text-align-last: center; }
 .ex-skipped { opacity: 0.5; }
 
-/* ---------- Sheet (native dialog) ---------- */
-dialog.sheet { border: 0; padding: 0; background: var(--surface); color: var(--ink); width: min(560px, 100vw); max-height: 85dvh; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--elev-3); overflow: auto; overscroll-behavior: contain; transition: transform var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; transform: translateY(0); }
-dialog.sheet::backdrop { background: var(--scrim); opacity: 1; transition: opacity var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; }
-dialog.sheet:not([open]) { transform: translateY(100%); opacity: 0; }
+/* ---------- Sheet (native dialog): floats clear of the edges, title left, close right ---------- */
+dialog.sheet {
+  border: 0; padding: 0; background: var(--float); color: var(--text); width: min(560px, calc(100vw - 2 * var(--sheet-gap))); max-height: 88dvh;
+  margin: auto auto max(var(--sheet-gap), env(safe-area-inset-bottom)); border-radius: var(--r-big); box-shadow: var(--elev-3); overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  /* It slides without fading, so its text never passes through low contrast */
+  transform: translateY(0); transition: transform var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete;
+}
+dialog.sheet::backdrop { background: var(--scrim); opacity: 1; transition: opacity var(--dur-sheet) ease, overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; }
+dialog.sheet:not([open]) { transform: translateY(calc(100% + 2 * var(--sheet-gap))); }
 dialog.sheet:not([open])::backdrop { opacity: 0; }
-@starting-style { dialog.sheet[open] { transform: translateY(100%); opacity: 0; } dialog.sheet[open]::backdrop { opacity: 0; } }
-.sheet-in { padding: 0 0 calc(var(--s4) + env(safe-area-inset-bottom)); display: grid; gap: var(--s2); }
-.sheet-in > p { padding: 0 var(--s4); }
-dialog.sheet .k-sheet-handle { width: 36px; height: 5px; margin: var(--s2) auto 0; border-radius: var(--r-pill); background: var(--line-strong); }
-dialog.sheet .k-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); min-height: 56px; }
-dialog.sheet .k-sheet-close { width: 48px; height: 48px; flex: none; }
+@starting-style { dialog.sheet[open] { transform: translateY(calc(100% + 2 * var(--sheet-gap))); } dialog.sheet[open]::backdrop { opacity: 0; } }
+.sheet-in { padding: 0 0 var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.sheet-in > p { padding: 0 var(--s5); }
+/* The head is what you drag down */
+dialog.sheet .k-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 68px; padding: var(--s3) var(--s3) var(--s2) var(--s5); background: var(--float); touch-action: none; }
+dialog.sheet .k-sheet-head h2 { font-size: var(--t-xl); font-weight: 500; }
+dialog.sheet .k-sheet-close { width: 48px; height: 48px; flex: none; background: transparent; }
 /* The page behind a sheet stays put; the sheet scrolls under its own head */
 html:has(dialog.sheet[open]) { overflow: hidden; }
-dialog.sheet .k-sheet-head { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+dialog.sheet .list > li + li { border: 0; }
 dialog.sheet .k-swap-row { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; min-height: 72px; padding: var(--s2) var(--s4); }
 dialog.sheet .k-swap-text { display: grid; gap: 2px; min-width: 0; }
 dialog.sheet .k-swap-text .ex-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: break-word; }
-dialog.sheet .k-swap-tag { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); text-transform: capitalize; }
+dialog.sheet .k-swap-tag { background: transparent; color: var(--muted); text-transform: capitalize; }
 dialog.sheet .k-swap-row:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, dialog.sheet::backdrop { transition-duration: 1ms; } }
 
@@ -205,15 +228,14 @@ svg.chart { width: 100%; height: auto; display: block; }
 
 .steps { display: flex; gap: 6px; } .steps i { flex: 1; height: 4px; border-radius: 99px; background: var(--raised); transition: background-color var(--dur-ui) ease; } .steps i[data-on='true'] { background: var(--accent); }
 .onboard { max-width: 520px; margin: 0 auto; padding: var(--s6) var(--s-screen) var(--s7); display: grid; gap: var(--s5); }
-.choice { display: grid; gap: 2px; text-align: left; padding: var(--s3) var(--s4); border-radius: var(--r-card); border: 0; background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--elev-1), inset 0 0 0 1px var(--line); transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) ease, background-color var(--dur-press) ease; }
-.choice:active { transform: scale(0.985); } .choice[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
-.choice b { font-weight: 640; } .choice > span { font-size: var(--t-sm); color: var(--muted); }
+.choice { display: grid; gap: 2px; text-align: left; padding: var(--s3) var(--s5); border-radius: var(--r-big); border: 0; background: var(--float); color: var(--text); cursor: pointer; }
+.choice:active { transform: scale(0.985); } .choice[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--worked); background: var(--float-press); }
+.choice b { font-weight: var(--w-strong); } .choice > span { font-size: var(--t-sm); color: var(--muted); }
 .sticky-cta { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-top: var(--s3); background: linear-gradient(to top, var(--bg) 70%, transparent); }
 
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s3); margin: 0; }
-.facts > div { padding: var(--s3) var(--s4); background: var(--raised); border-radius: var(--r-ctl); }
-.facts dt { font-size: var(--t-xs); color: var(--muted); font-weight: 580; }
-.facts dd { margin: 2px 0 0; font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.02em; }
+.facts dt { font-size: var(--t-sm); color: var(--muted); }
+.facts dd { margin: 2px 0 0; font-size: var(--t-xl); font-weight: var(--w-light); letter-spacing: -0.02em; }
 .facts small { font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
 .hint { font-size: var(--t-xs); color: var(--muted); padding: 2px var(--s4) 0; }
 .pair-tag { color: var(--accent-text); font-weight: 640; }
@@ -236,20 +258,17 @@ svg.chart { width: 100%; height: auto; display: block; }
 
 /* Photo thumbnails (exercise pattern photos, bundled) */
 .thumb { display: block; flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--raised); }
+/* The hint in the workout is quieter by its colour, not by fading below contrast */
+.ss-card p.set-rir-label span { opacity: 1; }
+/* The knob of an on switch is dark: white would vanish on the warm track */
+.ss-switch input:checked ~ span.ss-track::before { background: var(--worked-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; }
-  /* Opacity and colour fades stay; transforms and slides are dropped. */
-  *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; transition-duration: var(--dur-press) !important; }
+  /* Opacity fades stay; transforms and slides are dropped. */
+  *, *::before, *::after { transition-property: opacity, border-color, box-shadow !important; transition-duration: var(--dur-press) !important; }
   .btn:active, .chip:active, .tab:active, .check:active, .icon-btn:active, .seg button:active, .choice:active { transform: none; }
   dialog.sheet, dialog.sheet:not([open]) { transform: none; }
   .bar > i { transition: none !important; }
   .skeleton { animation: none; }
 }
-.seg button { border-radius: 7px; } .td-ctl .seg, .ss-card .set-active .seg, .ss-wrap .seg { border-radius: var(--r-ctl); }
-.seg button[aria-pressed='true'] { background: #2E3239; color: var(--ink); box-shadow: inset 0 0 0 1px #4A4F58; }
-.chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-/* The sheet slides without fading, so its text never passes through low contrast */
-dialog.sheet { transition: transform var(--dur-sheet) var(--ease-drawer), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete; }
-dialog.sheet:not([open]) { opacity: 1; }
-@starting-style { dialog.sheet[open] { opacity: 1; } }
