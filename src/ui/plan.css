@@ -1,6 +1,8 @@
-/* Plan: two words for a title, the week as seven bodies, the picked day beside the week's sets. */
+/* Plan, as design/look.html draws the week: two words for a title, seven bodies, the picked day beside the week's sets. */
 .plan, .plan-view, .plan-week-view, .plan-library { display: grid; grid-template-columns: minmax(0, 1fr); }
-.plan { gap: var(--s2); }
+.plan { gap: 6px; margin-top: calc(-1 * var(--s4)); }
+/* The gear sits level with the two words, as drawn */
+.gear:has(~ * .plan) { top: calc(env(safe-area-inset-top) + 10px); right: var(--s2); }
 .plan-view { gap: var(--s5); }
 .plan [hidden] { display: none; }
 .plan-gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -12,42 +14,56 @@
 .plan-words .seg button, .plan-words .seg button[aria-pressed='true'] { min-width: 44px; padding: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 1.8125rem; font-weight: 400; letter-spacing: -0.03em; }
 .plan-words .seg button[aria-pressed='true'] { color: var(--text); font-weight: var(--w-strong); text-decoration: underline 3px var(--worked); text-underline-offset: 8px; }
 
-/* The split, read as a sentence */
-.plan-lead { display: grid; margin-bottom: calc(-1 * var(--s3)); }
-.plan-sentence button { min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; text-align: left; cursor: pointer; }
-.plan-sentence span { color: var(--text); font-weight: var(--w-name); text-decoration: underline 1.5px var(--line); text-underline-offset: 5px; }
-.plan-sub { color: var(--text-2); font-size: var(--t-sm); }
-
 /* Seven bodies, edge to edge */
-.plan-week-view { gap: var(--s5); }
+.plan-week-view { gap: 14px; }
 .plan-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 calc(6px - var(--s-screen)); }
-.plan-day { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; min-width: 0; padding: var(--s2) 0; border: 0; border-radius: 20px; background: none; color: var(--text-2); font: inherit; font-size: 0.71875rem; line-height: 1.3; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease; }
+.plan-day { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; min-width: 0; padding: var(--s2) 0; border: 0; border-radius: 20px; background: none; color: var(--text-2); font: inherit; font-size: 0.75rem; line-height: 1.3; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease; }
 .plan-day:active { transform: scale(var(--press)); }
-.plan-day .bf { width: 100%; max-height: 112px; margin-bottom: 5px; }
+.plan-day .bf { width: 100%; height: 112px; margin-bottom: 5px; }
 .plan-day[aria-pressed='true'] { --skin: var(--skin-on); --muscle: var(--muscle-on); background: var(--float); color: var(--text); }
 .plan-day[data-stretch] .bf-skin { fill: none; stroke: var(--line); stroke-width: 2; }
 .plan-day[data-stretch] .bf-m { fill: none; }
-.plan-day[data-today='true'] .plan-dow { color: var(--text); text-decoration: underline 2px var(--line); text-underline-offset: 4px; }
-.plan-name { max-width: 100%; min-height: 1.3em; color: var(--text); font-weight: var(--w-strong); text-align: center; overflow-wrap: anywhere; }
-.plan-mark { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; min-height: 1.3em; }
-.plan-day[data-state='done'] .plan-mark, .plan-extra { color: var(--ok); }
+.plan-dow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
+.plan-dow svg { color: var(--ok); }
+.plan-name { max-width: 100%; font-weight: var(--w-strong); text-align: center; overflow-wrap: anywhere; }
 
-/* The picked day beside the week's sets. They stack when the text no longer fits two columns. */
-.plan-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: var(--s5) var(--s4); align-items: start; }
-.plan-picked, .plan-sets { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); min-width: 0; overflow-wrap: break-word; }
-.plan-picked h3 { font-size: 1.75rem; font-weight: 500; letter-spacing: -0.03em; }
-.plan-selected, .plan-works { color: var(--text-2); font-size: var(--t-sm); }
+/* The picked day beside the week's sets. The body goes under the day when large text leaves no room for both. */
+.plan-halves { display: flex; flex-wrap: wrap; align-items: flex-start; margin-right: calc(-1 * var(--s-screen)); }
+.plan-picked { flex: 999 1 9rem; min-width: 0; overflow-wrap: break-word; }
+.plan-picked h3 { display: flex; align-items: center; min-height: 48px; font-size: 1.75rem; font-weight: 500; letter-spacing: -0.03em; }
+.plan-mins { color: var(--text-2); font-size: var(--t-sm); }
 .plan-lifts, .plan-rot, .plan-lib { list-style: none; margin: 0; padding: 0; }
-.plan-lifts { display: grid; gap: var(--s3); margin-top: var(--s2); }
-.plan-lifts li { display: grid; font-weight: var(--w-name); line-height: 1.2; }
+.plan-lifts li { display: grid; align-content: center; min-height: 54px; padding: var(--s1) 0; font-weight: 550; line-height: 1.2; }
 .plan-dose { color: var(--text-2); font-weight: 450; font-size: var(--t-sm); }
-.plan-sets h3 { color: var(--text-2); font-size: var(--t-sm); text-align: center; }
-.plan-sets .bf { max-width: 96px; justify-self: center; }
-.plan-sets dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: var(--s2); margin: 0; }
-.plan-sets dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; line-height: 1.15; }
-.plan-sets dt { color: var(--text-2); font-size: var(--t-xs); }
-.plan-sets dd { margin: 0; font-size: 1.125rem; font-weight: var(--w-name); letter-spacing: -0.02em; }
-.plan-key { display: flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: var(--t-xs); }
+
+/* One large body, each muscle's sets beside it. SetsMap.tsx says how far down each number sits. */
+.plan-sets { --figure: 228px; flex: 1 0 clamp(196px, 51.3vw, 200px); max-width: 240px; margin-inline: auto; container-type: inline-size; }
+.plan-sets h3 { padding: 14px 4px 4px 0; color: var(--text-2); font-size: 0.875rem; font-weight: 450; text-align: center; }
+.plan-map { position: relative; height: calc(var(--rows) * var(--figure)); }
+.plan-map .bf { position: absolute; top: 0; left: calc(50% - 5px); width: auto; height: var(--figure); transform: translateX(-50%); }
+.plan-map dl { margin: 0; }
+.plan-map dl > div { position: absolute; top: calc(var(--y) * var(--figure)); display: flex; flex-direction: column-reverse; line-height: 1.05; }
+.plan-map dl > [data-side='front'] { left: 0; }
+.plan-map dl > [data-side='back'] { right: 8px; align-items: flex-end; }
+.plan-map dt { color: var(--text-2); font-size: var(--t-xs); }
+.plan-map dd { margin: 0; font-size: 1.125rem; font-weight: 550; letter-spacing: -0.02em; }
+@media (max-width: 380px) { .plan-map dl > [data-side='back'] { right: 2px; } .plan-map .bf { left: calc(50% - 2px); } }
+/* Very large text: there is no room beside the body, so the numbers go under it */
+@container (max-width: 11rem) {
+  .plan-map { height: auto; }
+  .plan-map .bf { position: static; margin: 0 auto var(--s3); transform: none; }
+  .plan-map dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr)); gap: var(--s2); }
+  .plan-map dl > div { position: static; }
+  .plan-map dl > [data-side='back'] { align-items: flex-start; }
+}
+
+/* What the drawing has no room for: the same in words, the split and the weekdays */
+.plan-told { display: grid; gap: var(--s1); color: var(--text-2); font-size: var(--t-sm); }
+.plan-key { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-xs); }
+.plan-lead { display: grid; }
+.plan-sentence button { min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; text-align: left; cursor: pointer; }
+.plan-sentence span { color: var(--text); font-weight: var(--w-name); text-decoration: underline 1.5px var(--line); text-underline-offset: 5px; }
+.plan-sub { color: var(--text-2); font-size: var(--t-sm); }
 
 /* The split in order: plain rows */
 .plan-split { display: grid; gap: var(--s2); }
