@@ -169,3 +169,7 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 [docs] T-0160 merged into `overhaul` while this card was built: the docs don't mention that screens load when first opened or the first-download size limits. `overhaul` is now merged into this branch and the combined tree has been checked (see Evidence); the docs still don't describe those two things. · seen on T-0161
 - 2026-12-27 [test] One of three full `node e2e/check.mjs` runs on the combined tree had 1 failure; its name was cut off from the output, and the next two runs passed. · seen on T-0161
 - 2026-12-27 [bug] `index.html` still has the old theme colour and blue icon, and `scripts/make-icons.mjs` draws blue icons. · seen on T-0161
+- 2026-12-27 In a full `npm run e2e` during review, `shell: Back from Settings returns to the same place` (0 instead of 200) and `shell: no errors in the browser` (`net::ERR_CONNECTION_REFUSED`) failed; `--only shell` then passed (103 passed). The earlier failed runs here and in T-0161 did not capture the failing line. · seen on T-0162
+- 2026-12-27 ci.yml gives the full check 5 minutes; a passing local run took 245 s here and 341 s in T-0161, so CI may time out. · seen on T-0162
+- 2026-12-27 `.gitignore` and `.oxlintrc.json` have no entry for `.claude/worktrees/`, which the old checklist line assumed; whether oxlint would read it is UNTESTED. · seen on T-0162
+- 2026-12-27 [tool] `gh` and `npm audit` are refused by the builder allowlist, so GitHub settings and open PRs were not read. · seen on T-0162
