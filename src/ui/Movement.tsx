@@ -14,7 +14,7 @@ export function Movement({ state }: { state: AppState }) {
   const m = weekMovement(state, today)
   const last = (state.moves ?? []).find(x => x.date === today)
   return (
-    <section className="panel fd-move" aria-label="Movement this week">
+    <section className="fd-move td-move" aria-label="Movement this week">
       <div className="fd-move-head">
         <h2>Movement this week</h2>
         <span className="fd-move-num num"><b>{m.minutes}</b> / {target} min</span>

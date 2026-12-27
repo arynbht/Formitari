@@ -105,3 +105,6 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `kit.tsx` `Dock`: a workout put away stays in the page, so its dock would narrow the tab bar (`.shell:has(.dock)`) and publish `--dock-h`; the workout has its own `.ss-dock`. · seen on T-0123
 - 2026-12-27 `styles.css` and `motion.css` still hold rules for classes the workout no longer uses (`.set-active`, `.ss-dock[role='timer']`, `.ss-hint-chev`). · seen on T-0123
 - 2026-12-27 DESIGN.md says an exercise with more than six sets shows a count; this shows five bands that scroll, with the count, so every done set can still be undone. · seen on T-0123
+- 2026-12-27 `kit.tsx` has no Sentence part yet; Today builds it in `Today.tsx` and `today.css`. · seen on T-0124
+- 2026-12-27 The kit has no non-blocking details panel; `journey.mjs` would need a step change before Today could use `Sheet`. · seen on T-0124
+- 2026-12-27 `e2e/areas/shell.mjs` logged one 409 console error in a full run and passed 54/54 alone. · seen on T-0124
