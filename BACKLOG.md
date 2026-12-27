@@ -152,3 +152,7 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `kit.tsx` has no page head with Back, no switch row and no danger button; this card builds them in its own files. · seen on T-0129
 - 2026-12-27 `node e2e/check.mjs --only settings --shots <dir>` fails "every control is used": the screenshot adds a `style` to the hidden file inputs, and `e2e/controls.mjs` then names them as new controls. · seen on T-0129
 - 2026-12-27 `CustomWeek.tsx`: the hidden "name, N of M" status keeps its last text after another day is picked, so a screen reader browsing the page can still read it. · seen on T-0144
+- 2026-12-27 `src/ui/Chart.tsx` rounds body weight to 1 lb or 0.5 kg on its axis and in its spoken label. · seen on T-0127
+- 2026-12-27 "Edit plan" opens the form with its defaults, not with the saved plan's answers. · seen on T-0127
+- 2026-12-27 The kit has no danger button and no large view words; Plan, Progress and Body each style `Seg` for the words. · seen on T-0127
+- 2026-12-27 The kit's `Stepper` doesn't round decimal steps; Body rounds to a tenth itself. · seen on T-0127
