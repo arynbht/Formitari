@@ -1,2 +1,0 @@
-// Unsplash photographs (see docs/photo-credits.md), used only where no specific exercise is claimed.
-export { default as setupPhoto } from '../assets/photos/setup.webp'
