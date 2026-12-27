@@ -112,7 +112,7 @@ export function Week({ state, profile, week, today }: { state: AppState; profile
         {sets.length > 0 && (
           <div className="plan-sets">
             <h3>Sets this week</h3>
-            <BodyFigure load={loadOf(sets.filter(([, n]) => n >= 10).map(([m]) => m), sets.filter(([, n]) => n < 10).map(([m]) => m))} />
+            <BodyFigure load={loadOf(sets.filter(([, n]) => n >= 10).map(([m]) => m), sets.filter(([, n]) => n < 10).map(([m]) => m))} crop="full" />
             <dl>{sets.map(([m, n]) => <div key={m}><dt>{m}</dt><dd>{n}</dd></div>)}</dl>
           </div>
         )}
