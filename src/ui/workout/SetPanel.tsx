@@ -31,7 +31,7 @@ function Gauge({ we, ex, at, unit, onUndo }: { we: WorkoutExercise; ex?: Exercis
     <div className="ss-gauge" style={{ '--x': `${near?.x ?? 64}px` } as CSSProperties}>
       {ex && near && (
         <div className="ss-limb">
-          <BodyFigure fill={{ muscle: ex.muscle, sets: shown, done: risen, box: near.box, level: near.levels[risen] }} />
+          <BodyFigure fill={{ muscle: ex.muscle, sets: shown, done: risen, box: near.box, level: near.levels[risen], fade: near.fade }} />
         </div>
       )}
       <ol ref={list} className="ss-bands ss-later" style={span} aria-label="Sets, from the bottom up" tabIndex={scrolls ? 0 : undefined} onScroll={e => setFirst(Math.round(-e.currentTarget.scrollTop / band))}>

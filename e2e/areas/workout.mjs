@@ -490,6 +490,31 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   const wanted = { name: [158, 60], plus: [58, 52], weight: 100, rest: 56, complete: [10, 588, 370, 64] }
   ok('the name, numbers, round buttons and dock are where the drawing has them @390x664', JSON.stringify(places) === JSON.stringify(wanted), JSON.stringify(places))
 
+  // TMPSHOT
+  for (const [w, h] of [[390, 664], [360, 640]]) {
+    const t = await begin()
+    await t.setViewportSize({ width: w, height: h })
+    const shot = async name => {
+      await t.waitForTimeout(500)
+      await t.screenshot({ path: `.shots/${name}-${w}.png` })
+    }
+    for (const [exerciseId, name, sets] of [['barbell-bench-press', 'Bench Five', 5], ['romanian-deadlift', 'Romanian Deadlift', 5],['back-squat', 'Back Squat', 5], ['barbell-bench-press', 'Barbell Bench Press', 4], ['barbell-row', 'Barbell Row', 4], ['barbell-curl', 'Barbell Curl', 3], ['triceps-pushdown', 'Triceps Pushdown', 3], ['barbell-hip-thrust', 'Barbell Hip Thrust', 4], ['standing-calf-raise', 'Standing Calf Raise', 8]]) {
+      await t.evaluate(([exerciseId, name, n]) => {
+        const s = JSON.parse(localStorage.getItem('workstep-v1'))
+        const set = { weight: 125 * 0.45359237, reps: 4 }
+        s.current.exercises[0] = { ...s.current.exercises[0], exerciseId, name, planned: Array(n).fill(set), performed: Array.from({ length: n }, (_, i) => ({ ...set, done: i < 2 })) }
+        localStorage.setItem('workstep-v1', JSON.stringify(s))
+      }, [exerciseId, name, sets])
+      await t.reload()
+      await t.getByRole('progressbar').waitFor()
+      await shot(exerciseId)
+    }
+    await t.locator('.set-go').click()
+    await shot('resting')
+    await t.getByRole('button', { name: 'More', exact: true }).click()
+    await shot('more')
+  }
+
   // A superset runs one set of each in turn
   const pair = await begin()
   for (const name of ['Barbell Bench Press', 'Machine Chest Press', 'Lat Pulldown']) {

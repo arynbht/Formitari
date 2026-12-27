@@ -26,11 +26,11 @@
 .ss-pm { display: flex; gap: var(--s2); }
 .ss-pm .icon-btn { width: 58px; height: 52px; }
 
-/* The muscle: from the top of the screen down to the Next line, faded at both ends and on its right. It fills from
+/* The muscle: from the top of the screen down to the Next line, faded at both ends (and on its right, in the drawing). It fills from
    the bottom, one band a set, and each set is written on its band with nothing behind it. */
-.ss-gauge { --nudge: 0px; position: absolute; left: calc(-1 * var(--s-screen)); top: calc(-54px - env(safe-area-inset-top) - var(--badge)); width: 160px; height: max(420px, calc(100dvh - var(--ss-dock-h, 169px) + 11px)); }
-.ss-limb { position: absolute; inset: 0; overflow: hidden; mask-image: linear-gradient(transparent 20px, #000 110px calc(100% - 106px), transparent), linear-gradient(90deg, #000 68%, transparent); mask-composite: intersect; }
-.ss-limb .bf { width: 160px; height: 700px; margin-left: var(--nudge); }
+.ss-gauge { --nudge: 0px; position: absolute; left: calc(-1 * var(--s-screen)); top: calc(-54px - env(safe-area-inset-top) - var(--badge)); width: 170px; height: max(420px, calc(100dvh - var(--ss-dock-h, 169px) + 11px)); }
+.ss-limb { position: absolute; inset: 0; overflow: hidden; mask-image: linear-gradient(transparent 20px, #000 110px calc(100% - 106px), transparent); }
+.ss-limb .bf { width: 170px; height: 700px; margin-left: var(--nudge); }
 .ss-bands { position: absolute; left: 0; width: calc(2 * (var(--x) + var(--nudge))); display: flex; flex-direction: column-reverse; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory; }
 .ss-bands li { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: safe center; font-size: 0.875rem; white-space: nowrap; scroll-snap-align: end; }
 .ss-bands li[aria-current='step'] { font-weight: 650; }
