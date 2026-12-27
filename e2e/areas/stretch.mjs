@@ -122,23 +122,26 @@ export default async function stretch({ regular, ok, axe }) {
   await press('Keep it')
   ok('keeping it leaves the session unsaved and on screen', await button('Save stretch').isVisible() && await button('Discard stretch').isVisible())
   await press('Save stretch')
+  await press('Strength')
+  await press('History')
   await history.first().waitFor()
   const row = async () => (await history.first().innerText()).replace(/\s+/g, ' ')
   ok('saving puts the session in History', await history.count() === 1 && /Stretch Today · 1 stretch\b/.test(await row()), await row())
   await history.first().getByRole('button').click()
   ok('History names the stretch that was held', (await row()).includes(list[1]), await row())
-  await press(/^Sets per muscle/)
+  await press('Week')
   const sets = await page.locator('.prog-val').allInnerTexts()
   ok('a stretch adds no lifting sets', sets.length > 0 && sets.every(v => /^0\b/.test(v)), sets.join(', '))
-  await press(/^Hide sets per muscle/)
   await page.reload()
   await press('Progress')
+  await press('History')
   await history.first().waitFor()
   ok('the session is still in History after a reload', await history.count() === 1 && /1 stretch\b/.test(await row()), await row())
 
   // ---- Discard, and finishing with nothing done
   const saved = async () => {
     await press('Progress')
+    await press('History')
     await history.first().waitFor()
     return history.count()
   }

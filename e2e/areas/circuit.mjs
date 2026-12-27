@@ -129,6 +129,8 @@ export default async function circuit({ regular, ok, axe }) {
   await press('Keep it')
   ok('keeping it leaves the circuit unsaved and on screen', await button('Save circuit').isVisible() && await button('Discard circuit').isVisible())
   await press('Save circuit')
+  await press('Strength')
+  await press('History')
   await history.first().waitFor()
   const row = async () => (await history.first().innerText()).replace(/\s+/g, ' ')
   const inRow = new RegExp(`Circuit Today · ${all} of ${all} stations`)
@@ -136,18 +138,19 @@ export default async function circuit({ regular, ok, axe }) {
   await history.first().getByRole('button').click()
   const detail = await row()
   ok('History lists each station with its rounds', list.every(n => detail.includes(n)) && detail.split(`${total} of ${total} rounds`).length - 1 === list.length, detail)
-  await press(/^Sets per muscle/)
+  await press('Week')
   const sets = await page.locator('.prog-val').allInnerTexts()
   ok('a circuit adds no lifting sets', sets.length > 0 && sets.every(v => /^0\b/.test(v)), sets.join(', '))
-  await press(/^Hide sets per muscle/)
   await page.reload()
   await press('Progress')
+  await press('History')
   await history.first().waitFor()
   ok('the circuit is still in History after a reload', await history.count() === 1 && inRow.test(await row()), await row())
 
   // ---- Discard, and finishing with nothing done
   const saved = async () => {
     await press('Progress')
+    await press('History')
     await history.first().waitFor()
     return history.count()
   }

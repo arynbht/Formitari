@@ -256,6 +256,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     const lines = logged.exercises.map(e => [e.name, e.performed.filter(s => s.done)]).filter(([, sets]) => sets.length)
       .map(([name, sets]) => `${name} · ${sets.map(s => `${s.weight > 0 ? `${Math.round(s.weight / 0.45359237 * 10) / 10}×` : ''}${s.reps}`).join(', ')}`)
     const inHistory = async () => {
+      await reader.getByRole('button', { name: 'History', exact: true }).click()
       await reader.locator('section[aria-label="History"] .prog-row').filter({ hasText: 'Check day' }).click()
       const shown = await reader.locator('section[aria-label="History"] .ex-detail > span').allInnerTexts()
       return [shown.join(' | ') === lines.join(' | ') && shown[0].includes('155×8'), shown.join(' | ')]
