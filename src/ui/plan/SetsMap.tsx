@@ -9,7 +9,7 @@ const SHORT: Partial<Record<Muscle, string>> = { Shoulders: 'Delts', Hamstrings:
 /** The three the drawing writes as one number, and what each is called apart. */
 const DELTS: Partial<Record<Muscle, string>> = { Shoulders: 'front', 'Side Delts': 'side', 'Rear Delts': 'rear' }
 /** The figure's height and the step from one number to the next, in px. plan.css draws the figure this tall. */
-const FIGURE = 290, ROW = 35
+const FIGURE = 282, ROW = 34
 /** Where a number is centred, in figure heights, for muscles whose own spots are too close together for
     their numbers to stay level with them. */
 const LEVEL: Partial<Record<Muscle, number>> = { Shoulders: 0.147, Chest: 0.267, Biceps: 0.388, Core: 0.509, Adductors: 0.629, Quads: 0.75, Back: 0.16, Triceps: 0.27 }
