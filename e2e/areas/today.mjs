@@ -1,9 +1,9 @@
 // What a person does on Today: chooses time, gear, emphasis, focus and kind of session, reads why, logs a walk,
 // skips a day and starts.
 export const complete = true
-// Exercise rows (numbered or not) and their close buttons are alike, and a word of the sentence is one control whose
-// name carries its value.
-export const same = [/^button "#?\*# × /, /^button "Close \*/, /^button "(Time|Gear|Focus|Session): /]
+// Exercise rows (numbered or not) and their close buttons are alike, as is the offer of each day, and a word of the
+// sentence is one control whose name carries its value.
+export const same = [/^button "#?\*# × /, /^button "Close \*/, /^button "Do .+ instead"$/, /^button "(Time|Gear|Focus|Session): /]
 
 export default async function today({ regular, ok, axe }) {
   const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('workstep-v1')))
@@ -206,6 +206,34 @@ export default async function today({ regular, ok, axe }) {
   await patch(rester, { equipment: ['Bodyweight'], support: [], split: 'ppl' })
   const short = rester.getByText(/Limited session|Not enough equipment|Nothing to build yet/).first()
   ok('a day with too little gear says so', await short.isVisible())
+
+  // A long day on a small phone is numbered, and every number can be read
+  const small = await regular('today')
+  await small.setViewportSize({ width: 360, height: 640 })
+  await choose(small, 'Session', 'Lift')
+  await choose(small, 'Time', '90 min')
+  const hidden = []
+  let tallest = 0
+  for (const split of ['ppl', 'upper-lower']) for (const cursor of [0, 1, 2, 3]) for (const focus of ['None', 'Back']) {
+    await small.evaluate(c => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), cursor: c })), cursor)
+    await patch(small, { split })
+    await pill(small, 'Focus').click()
+    await sheet(small).getByRole('button', { name: new RegExp(`^${focus}`) }).click()
+    await close(small)
+    const seen = await small.evaluate(() => {
+      const chart = document.querySelector('.td-numbered')
+      if (!chart) return null
+      const all = [...chart.querySelectorAll('.td-badge')].map(b => ({ n: b.textContent, ...b.getBoundingClientRect().toJSON() }))
+      const bad = all.flatMap((a, i) => all.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.n} on ${b.n}`))
+      bad.push(...all.filter(a => a.left < 0 || a.right > innerWidth).map(a => `${a.n} off the screen`))
+      if (all.length !== chart.querySelectorAll('.ex-row').length) bad.push('a number is missing')
+      return { bad, side: Math.max(0, ...all.map(a => all.filter(b => b.left === a.left).length)) }
+    })
+    if (!seen) continue
+    tallest = Math.max(tallest, seen.side)
+    if (seen.bad.length) hidden.push(`${split} ${cursor} ${focus}: ${seen.bad.join(', ')}`)
+  }
+  ok('every number beside the small body can be read', tallest >= 5 && !hidden.length, hidden.join(' | ') || `up to ${tallest} on a side`)
 
   // Logging cardio, which the program with a movement target shows on Today
   const walker = await regular('today')

@@ -146,10 +146,11 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
   const at = map && fit?.key === key ? fit.at : null
 
   // Under a numbered list the body is small, and tall enough for the numbers on its busier side to stack.
-  const busiest = Math.max(...['front', 'back'].map(v => spots.filter(s => s?.view === v).length))
+  const front = spots.filter(s => s?.view === 'front').length
+  const busiest = Math.max(front, spots.length - front)
   const figureWidth = map
     ? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
-    : Math.max(Math.min(200, (box?.screen ?? 664) * 0.27), busiest * (2 * BADGE + 4) + BADGE) * ratio
+    : Math.max(Math.min(200, (box?.screen ?? 664) * 0.27), busiest * (2 * BADGE + GAP) + BADGE) * ratio
   const figureHeight = figureWidth / ratio
   const figureLeft = (width - figureWidth) / 2
   const figureTop = map ? Math.max(0, height - 20 - figureHeight) / 3 : 0
@@ -167,7 +168,7 @@ export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
     if (!s) return null
     const on = figureLeft + s.x * figureWidth
     if (map) return { x: on, on, y: at ? at[i] : figureTop + s.y * figureHeight }
-    return { x: s.view === 'front' ? figureLeft - 2 * BADGE : figureLeft + figureWidth + 2 * BADGE, on, y: small?.[i] ?? s.y * figureHeight }
+    return small && { x: s.view === 'front' ? figureLeft - 2 * BADGE : figureLeft + figureWidth + 2 * BADGE, on, y: small[i] }
   })
 
   const warm = gen.extras.filter(x => x.kind === 'warmup')
