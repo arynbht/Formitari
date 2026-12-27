@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronDown, Dumbbell, Minus, Pencil, Plus, RotateCcw, SkipForward, X } from 'lucide-react'
 import type { AppState, Profile, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
-import { rankedReplacements } from '../lib/generator'
+import { rankedReplacements } from '../lib/swaps'
 import { freeWeightOptions, isMachineLike, withLoad, type FreeWeightOption } from '../lib/freeweight'
 import { actions } from '../lib/store'
 import { describePlates } from '../lib/plates'
 import { bestSet, beats } from '../lib/pr'
-import { doneSets, lastNote } from '../lib/stats'
-import { SWITCH_SEC } from '../lib/supersets'
+import { addRest, clearRest, restView, startRest, useRest } from '../lib/rest'
+import { laterSets, positionOf, progressOf, restAfter, setInHand } from '../lib/session'
+import { lastNote } from '../lib/stats'
 import { describeRamp, rampSets } from '../lib/warmup'
 import { extraTime } from '../lib/mobility'
 import { displayWeight, fmtWeight, toKg } from '../lib/units'
@@ -39,7 +40,6 @@ function useNow(active: boolean) {
 
 export function Session({ state, profile, onDone }: { state: AppState; profile: Profile; onDone: (saved: boolean) => void }) {
   const cur = state.current as WorkoutRecord
-  const [rest, setRest] = useState<{ end: number; total: number } | null>(null)
   const [swapIdx, setSwapIdx] = useState<number | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [feedback, setFeedback] = useState<WorkoutRecord['feedback']>('about-right')
@@ -50,13 +50,11 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const now = useNow(true)
   useWakeLock(true)
 
-  const totalSets = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.performed.length), 0)
-  const done = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : doneSets(e).length), 0)
+  const { done, total: totalSets, percent } = progressOf(cur.exercises)
   const elapsed = Math.floor((now - cur.startedAt) / 1000)
-  const remaining = rest ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0
-  useEffect(() => { if (rest && now >= rest.end + 4000) setRest(null) }, [now, rest])
+  const rest = restView(useRest(), now)
   // A short buzz when rest ends (phones that support it), so the timer works with the screen face-down.
-  const restOver = !!rest && remaining === 0
+  const restOver = rest?.remaining === 0
   useEffect(() => { if (restOver) navigator.vibrate?.([200, 100, 200]) }, [restOver])
 
   const swapList = useMemo(
@@ -94,13 +92,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     else { setNoMatch(ei); setSwapIdx(ei) }
   }
 
-  // The active exercise is the first one that is not skipped and still has an undone set; its first undone set is the active set.
-  // In a superset, when the partner has fewer done sets the partner's next set is active, so A1, B1, A2, B2 run in order.
-  const firstOpen = cur.exercises.findIndex(e => !e.skipped && e.performed.some(x => !x.done))
-  const partnerIdx = firstOpen < 0 || cur.exercises[firstOpen].pair === undefined ? -1
-    : cur.exercises.findIndex((e, i) => i !== firstOpen && e.pair === cur.exercises[firstOpen].pair && !e.skipped && e.performed.some(x => !x.done))
-  const activeEx = partnerIdx >= 0 && doneSets(cur.exercises[partnerIdx]).length < doneSets(cur.exercises[firstOpen]).length ? partnerIdx : firstOpen
-  const activeSet = activeEx < 0 ? -1 : cur.exercises[activeEx].performed.findIndex(x => !x.done)
+  const hand = setInHand(cur.exercises)
+  const { first: firstOpen, exercise: activeEx, set: activeSet } = hand
   // After a tick, bring the next active set to the lower third (the rest dock sits below it).
   useEffect(() => {
     if (!pendingScroll.current) return
@@ -116,8 +109,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     const tall = el.getBoundingClientRect().height > bottom - top
     el.scrollIntoView({ block: tall ? 'end' : 'center', behavior: calm ? 'auto' : 'smooth' })
   }, [activeEx, activeSet, done])
-  const liveEx = cur.exercises.filter(e => !e.skipped)
-  const where = activeEx < 0 ? 'All sets done' : `Exercise ${liveEx.indexOf(cur.exercises[activeEx]) + 1} of ${liveEx.length} · set ${activeSet + 1} of ${cur.exercises[activeEx].performed.length}`
+  const at = positionOf(cur.exercises, hand)
+  const where = at ? `Exercise ${at.exercise} of ${at.exercises} · set ${at.set} of ${at.sets}` : 'All sets done'
   const nextSet = activeEx < 0 ? null : cur.exercises[activeEx].performed[activeSet]
 
   // Warm-up drills sit above the first lift. They fold to one row once ticked off, skipped, or the lifting has started;
@@ -148,7 +141,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
             <button className="btn ss-finish" onClick={() => document.getElementById('wrap-up')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Finish</button>
           </div>
           <div className="ss-progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed">
-            <i style={{ width: `${totalSets ? Math.round((done / totalSets) * 100) : 0}%` }} />
+            <i style={{ width: `${percent}%` }} />
           </div>
         </div>
       </div>
@@ -204,7 +197,6 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           plates,
           best && first ? `Best so far ${fmtWeight(best.weight, unit)} × ${best.reps}` : null,
         ].filter((t): t is string => !!t)
-        const isPairFirst = we.pair !== undefined && cur.exercises[ei + 1]?.pair === we.pair
         const finished = !we.skipped && we.performed.length > 0 && we.performed.every(x => x.done)
         // Only the exercise in hand is open; finished and upcoming ones fold to one row until tapped.
         const upcoming = !we.skipped && !finished && ei !== firstOpen && ei !== activeEx
@@ -215,8 +207,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         const tickSet = (si: number) => {
           const wasDone = we.performed[si].done
           actions.toggleDone(ei, si)
-          if (!wasDone) { pendingScroll.current = true; const sec = isPairFirst ? SWITCH_SEC : we.restSec; setRest({ end: Date.now() + sec * 1000, total: sec }) }
-          else setRest(null)
+          if (!wasDone) { pendingScroll.current = true; startRest(restAfter(cur.exercises, ei)) }
+          else clearRest()
         }
         const bwJump = !!we.swappedFrom && ex?.equipment === 'Bodyweight' && isMachineLike(BY_ID[we.swappedFrom])
         const offer = busy && isMachineLike(ex) && !we.skipped && !doneFold && we.performed.every(x => !x.done)
@@ -335,7 +327,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
                   )
                 })}
                 {ei === activeEx && !reopened[ei] && (() => {
-                  const later = we.performed.filter((x, i) => !x.done && i !== activeSet)
+                  const later = laterSets(we, activeSet)
                   if (!later.length) return null
                   const same = later.every(x => x.weight === later[0].weight && x.reps === later[0].reps)
                   const one = (x: (typeof later)[number]) => `${x.weight > 0 ? `${fmtWeight(x.weight, unit)} × ` : ''}${x.reps}${hold ? ' s' : ''}`
@@ -389,13 +381,13 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
       {rest && (
         <div className="ss-dock" role="timer" aria-label="Rest timer">
           <div className="ss-dock-row">
-            <span className="ss-dock-main"><span className="ss-count num">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>{nextSet && <span className="ss-next">Next · {nextSet.weight > 0 ? `${fmtWeight(nextSet.weight, unit)} × ` : ''}{nextSet.reps}{cur.exercises[activeEx]?.name ? ` ${cur.exercises[activeEx].name}` : ''}</span>}</span>
+            <span className="ss-dock-main"><span className="ss-count num">{rest.remaining > 0 ? fmtDuration(rest.remaining) : 'Go'}</span>{nextSet && <span className="ss-next">Next · {nextSet.weight > 0 ? `${fmtWeight(nextSet.weight, unit)} × ` : ''}{nextSet.reps}{cur.exercises[activeEx]?.name ? ` ${cur.exercises[activeEx].name}` : ''}</span>}</span>
             <span className="ss-dock-btns">
-              <button className="btn" onClick={() => setRest({ end: rest.end + 30000, total: rest.total + 30 })}>+30s</button>
-              <button className="btn ss-dismiss" onClick={() => setRest(null)} aria-label="Dismiss rest timer"><X size={20} /></button>
+              <button className="btn" onClick={() => addRest(30)}>+30s</button>
+              <button className="btn ss-dismiss" onClick={clearRest} aria-label="Dismiss rest timer"><X size={20} /></button>
             </span>
           </div>
-          <div className="ss-dock-bar"><i style={{ width: `${Math.min(100, (1 - remaining / Math.max(1, rest.total)) * 100)}%` }} /></div>
+          <div className="ss-dock-bar"><i style={{ width: `${rest.percent}%` }} /></div>
         </div>
       )}
 

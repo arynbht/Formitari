@@ -68,3 +68,11 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `e2e/controls.mjs` has no way for an area to name the screens it answers for; welcome and setup each filter `window.__control` themselves. · seen on T-0100
 - 2026-12-27 `e2e/measure.mjs`: the parts of a screen share a browser context, so earlier pages stay open and share saved data and `page.clock`; `openOn` in `e2e/screens/stretch.mjs` closes them for these two screens. · seen on T-0102
 - 2026-12-27 A check running across midnight can fail: the day picked for Today stops being today (seen once while building, at 00:00 UTC). · seen on T-0102
+- 2026-12-27 A check that runs across local midnight fails: the app closes a workout left open from the day before. It happened once while building, at 00:00 UTC. · seen on T-0101
+- 2026-12-27 `e2e/areas/workout.mjs` checks the +30s button, so T-0123 changes that line when it replaces the button. · seen on T-0101
+- 2026-12-27 App bug, for T-0125: the weekday chips in "Split and weekdays" can't change the training days. Each toggle starts from `trainingDays()`, which returns the default days unless exactly the right number is saved, so one tap snaps back. · seen on T-0103
+- 2026-12-27 A card that means to change workouts has to record `src/lib/golden.json` again (`npx vitest run src/lib/golden.test.ts -u`), so `golden.json` needs to be in its files in scope. · seen on T-0110
+- 2026-12-27 "Too much" feedback followed by a comeback or deload week takes two steps down, though the old comment said never more than one. Behaviour kept and recorded in a test; the comment is gone. · seen on T-0111
+- 2026-12-27 bestSetE1RM in src/lib/progression.ts takes an exercise it never uses (void ex). · seen on T-0111
+- 2026-12-27 The rest countdown can show one second more than the rest (2:01 for 120 s) until the screen's once-a-second clock ticks. It did before this card too. · seen on T-0114
+- 2026-12-27 `days/2026-12-26.md` also asks `docs/engine-changes.md` to say why a workout changed. This card does not ask for it, and the test writes the whole page, so a reason typed in by hand would be overwritten. The engine cards (T-0116 to T-0119) have the page in scope but not `src/lib/ten-people.ts`. · seen on T-0115
