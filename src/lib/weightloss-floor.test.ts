@@ -31,13 +31,20 @@ describe('the calorie floor', () => {
     expect(held).toBeGreaterThan(100)
   })
 
-  it('does not advise eating less when the plan is already at the floor', () => {
+  it('advises eating less only when 100 calories less is still at or above the floor', () => {
     const plan: WeightPlan = { sex: 'female', age: 60, heightCm: 155, activity: 'low', startKg: 70, targetKg: 55, weeklyPct: 1, startDate: '2026-01-01' }
-    const today = addDays(plan.startDate, 28)
-    const nums = planNumbers(plan, 70, today)
+    const today = addDays(plan.startDate, 28), nums = planNumbers(plan, 70, today)
     expect(nums.calories).toBe(FLOOR_KCAL.female)
-    // The same weight for four weeks, so the check-in finds the pace slow.
-    const log = range(0, 27, 1).map(i => ({ date: addDays(today, -i), kg: 70 }))
-    for (const slowIsNormal of [false, true]) expect(checkIn(plan, nums, log, today, slowIsNormal).body).not.toMatch(/trim/i)
+    // The same weight for four weeks, then one that drops too slowly: both make the check-in find the pace slow.
+    const flat = range(0, 27, 1).map(i => ({ date: addDays(today, -i), kg: 70 }))
+    const slow = range(0, 27, 1).map(i => ({ date: addDays(today, -i), kg: 70 + i * 0.005 }))
+    for (const [calories, trims] of [[1200, false], [1290, false], [1300, true], [1800, true]] as const)
+      for (const log of [flat, slow])
+        for (const slowIsNormal of [false, true]) {
+          const { title, body } = checkIn(plan, { ...nums, calories }, log, today, slowIsNormal)
+          expect(title).toMatch(/^Slower than planned/)
+          expect(/trim/i.test(body), `${calories}: ${body}`).toBe(trims)
+          expect(body).toMatch(/add (2,000 steps|a 20-minute walk)/i)
+        }
   })
 })
