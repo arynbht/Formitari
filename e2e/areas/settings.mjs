@@ -82,7 +82,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   const reload = async () => { await page.reload(); await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor() }
 
   await press('Back')
-  ok('back leaves Settings', await page.getByRole('heading', { name: 'Settings', exact: true }).count() === 0)
+  ok('back leaves Settings', await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor({ state: 'detached' }).then(() => true, () => false))
   await tab('Plan')
   await toSettings()
   await press('Back')

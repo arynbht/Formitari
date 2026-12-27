@@ -52,6 +52,21 @@ function record(area, name, pass, detail = '') {
   console.log(`${verdict.padEnd(5)}  ${area}: ${name}${why ? `  ${why}` : ''}`)
 }
 
+/**
+ * The page's load event comes before its first screen, which is fetched by itself. Opening or reloading a page also
+ * waits for that screen, so a check can read it at once. A page kept from loading its screen is handed over as it is.
+ */
+function waitForScreen(page) {
+  const arrived = () => page.waitForFunction(() => {
+    const root = document.getElementById('root')
+    return !root || (root.childElementCount > 0 && !root.querySelector('.k-state-loading'))
+  }, null, { timeout: 3000 }).catch(() => {})
+  for (const how of ['goto', 'reload']) {
+    const go = page[how].bind(page)
+    page[how] = async (...args) => { const response = await go(...args); if (response?.headers()['content-type']?.includes('text/html')) await arrived(); return response }
+  }
+}
+
 /** What an area's function is given. */
 function tools(browser, base, area, watched) {
   const errors = []
@@ -59,14 +74,15 @@ function tools(browser, base, area, watched) {
   const ok = (name, pass, detail) => record(area, name, !!pass, detail)
   const t = {
     base, ok, errors, contexts,
-    /** A page in a new browser profile (or in `context`), at `path`, as a touch phone. */
-    async open(path = '/', { context, ...options } = {}) {
+    /** A page in a new browser profile (or in `context`), at `path`, as a touch phone. `wait: false` doesn't wait for a screen. */
+    async open(path = '/', { context, wait = true, ...options } = {}) {
       const ctx = context ?? await browser.newContext({ ...PHONE, ...options })
       if (!context) { contexts.push(ctx); await watched.follow(ctx) }
       const page = await ctx.newPage()
       page.setDefaultTimeout(10_000)
       page.on('pageerror', e => errors.push(`page error: ${e.message}`))
       page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
+      if (wait) waitForScreen(page)
       await page.goto(base + path)
       return page
     },
