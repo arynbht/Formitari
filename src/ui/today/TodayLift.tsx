@@ -1,0 +1,234 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronDown, Link2, X } from 'lucide-react'
+import type { AppState, Basis, Muscle, Profile, WorkoutExercise } from '../../types'
+import { BY_ID } from '../../data/exercises'
+import { cropFor, FRAMES, spot } from '../../lib/figure'
+import { extraTime } from '../../lib/mobility'
+import { beats } from '../../lib/pr'
+import type { generateWorkout } from '../../lib/generator'
+import { exerciseDetail } from '../../lib/today'
+import { fmtWeight } from '../../lib/units'
+import { describeRamp } from '../../lib/warmup'
+import { closeOnBack } from '../backclose'
+import { BodyFigure } from '../BodyFigure'
+import { muscleLoad } from '../MuscleMap'
+import { PlateStack, platesText } from '../plate'
+
+// Only bases that tell the lifter something are shown; Estimated, Repeat, Hold and the like stay quiet.
+const BASIS_LABEL: Partial<Record<Basis, string>> = {
+  'rep-increase': '+1 rep', 'load-increase': 'Heavier', 'easy-jump': 'Heavier', stalled: 'Reset', deload: 'Deload', comeback: 'Comeback', 'first-time': 'First time',
+}
+/** More lifts than this never sit around the body. */
+const MOST_CALLS = 6
+/** Room kept under the chart for the dock. */
+const UNDER = 88
+const BADGE = 13
+const GAP = 8
+
+type Lift = { e: WorkoutExercise; muscle: Muscle; loadText: string; basis?: string }
+type Box = { width: number; height: number; large: boolean; screen: number }
+
+/** Where each line sits, top to bottom on its side, as near its muscle as the labels allow. Nothing when they can't all fit. */
+function place(calls: { left: boolean; at: number; tall: number }[], height: number, stray: number): number[] | null {
+  const out = calls.map(c => c.at)
+  for (const side of [true, false]) {
+    const order = calls.map((c, i) => ({ ...c, i })).filter(c => c.left === side).sort((a, b) => a.at - b.at)
+    let floor = BADGE
+    for (const c of order) { out[c.i] = Math.max(c.at, floor); floor = out[c.i] + c.tall + GAP }
+    let ceiling = height
+    for (const c of [...order].reverse()) { out[c.i] = Math.min(out[c.i], ceiling - c.tall); ceiling = out[c.i] - GAP }
+    if (order.length && out[order[0].i] < BADGE) return null
+  }
+  return out.some((y, i) => Math.abs(y - calls[i].at) > stray) ? null : out
+}
+
+/** The space the chart has: its width, what is left of the screen above the dock, and whether text is enlarged. */
+function useBox() {
+  const ref = useRef<HTMLElement>(null)
+  const [box, setBox] = useState<Box | null>(null)
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const again = () => setTick(t => t + 1)
+    const watch = new ResizeObserver(again)
+    if (ref.current) watch.observe(ref.current)
+    window.addEventListener('resize', again)
+    return () => { watch.disconnect(); window.removeEventListener('resize', again) }
+  }, [])
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const top = el.getBoundingClientRect().top + window.scrollY
+    const next = {
+      width: el.clientWidth,
+      height: Math.round(Math.max(300, Math.min(500, window.innerHeight - top - UNDER))),
+      large: parseFloat(getComputedStyle(document.documentElement).fontSize) > 19,
+      screen: window.innerHeight,
+    }
+    setBox(b => (b && b.width === next.width && b.height === next.height && b.large === next.large && b.screen === next.screen ? b : next))
+  })
+  return [ref, box] as const
+}
+
+function Detail({ lift, history, profile, onClose }: { lift: Lift; history: AppState['history']; profile: Profile; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null
+    ref.current?.focus({ preventScroll: true })
+    const off = closeOnBack(() => close.current())
+    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') close.current() }
+    // A tap elsewhere closes it; a tap on an exercise is that row's own business.
+    const outside = (ev: PointerEvent) => { if (!(ev.target as Element).closest('.td-pop, .ex-row')) close.current() }
+    document.addEventListener('keydown', key)
+    document.addEventListener('pointerdown', outside, true)
+    return () => {
+      off()
+      document.removeEventListener('keydown', key)
+      document.removeEventListener('pointerdown', outside, true)
+      if (document.activeElement === document.body) from?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  const { e } = lift
+  const ex = BY_ID[e.exerciseId]
+  const first = e.planned[0]
+  const detail = exerciseDetail(e, history, profile)
+  const rest = Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`
+  return createPortal(
+    <div ref={ref} className="td-pop" role="dialog" aria-label={e.name} tabIndex={-1}>
+      <div className="td-pop-head">
+        <h2>{e.name}</h2>
+        <button type="button" className="icon-btn" aria-label={`Close ${e.name}`} onClick={onClose}><X size={22} aria-hidden="true" /></button>
+      </div>
+      <dl className="td-detail">
+        <div><dt>Why this number</dt><dd>{e.why}</dd></div>
+        <div><dt>How</dt><dd>{ex.cue}</dd></div>
+        {detail.ramp.length > 0 && <div><dt>Warm up</dt><dd>{describeRamp(detail.ramp, profile)}, then your working sets.</dd></div>}
+        {detail.barbell && <div><dt>Plates</dt><dd className="td-plates"><PlateStack totalKg={first.weight} unit={profile.unit} /><span>{platesText(first.weight, profile.unit)}</span></dd></div>}
+        {detail.best && first.weight > 0 && <div><dt>{beats(detail.best, first.weight, first.reps) ? 'New best target' : 'Best so far'}</dt><dd className="num">{fmtWeight(detail.best.weight, profile.unit)} × {detail.best.reps}</dd></div>}
+        {detail.note && <div><dt>Your note</dt><dd>{detail.note}</dd></div>}
+        <div><dt>Rest and tier</dt><dd>{rest} · {ex.tier}</dd></div>
+      </dl>
+    </div>,
+    document.body,
+  )
+}
+
+/** The lifting day: the part of the body it works, with each lift on its muscle, or numbered under a smaller body. */
+export function TodayLift({ gen, history, profile, quiet, open, setOpen }: {
+  gen: ReturnType<typeof generateWorkout>; history: AppState['history']; profile: Profile; quiet: boolean; open: string | null; setOpen: (id: string | null) => void
+}) {
+  const [ref, box] = useBox()
+  const list = useRef<HTMLUListElement>(null)
+  const [fit, setFit] = useState<{ key: string; at: number[] | null } | null>(null)
+
+  const lifts: Lift[] = gen.exercises.map(e => {
+    const ex = BY_ID[e.exerciseId]
+    const { weight } = e.planned[0]
+    return { e, muscle: ex.muscle, basis: BASIS_LABEL[e.basis], loadText: weight > 0 ? fmtWeight(weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load' }
+  })
+  const load = muscleLoad(gen.exercises.map(e => ({ muscle: BY_ID[e.exerciseId].muscle, secondary: BY_ID[e.exerciseId].secondary, sets: e.planned.length })))
+  const worked = (Object.entries(load) as [Muscle, number][]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([m]) => m).slice(0, 6)
+  const crop = cropFor(lifts.map(l => l.muscle))
+  const [, , boxWidth, boxHeight] = FRAMES[crop].box
+  const ratio = boxWidth / boxHeight
+  const spots = lifts.map(l => spot(l.muscle, crop))
+
+  const width = box?.width ?? 350
+  const height = box?.height ?? 420
+  const column = width < 340 ? 92 : 104
+  // How far the silhouette stands in from the figure's box, which the labels may use.
+  const inset = crop === 'legs' ? 0.08 : 0.05
+  const key = [width, height, crop, ...lifts.map(l => `${l.e.name}|${l.loadText}|${l.basis}|${l.e.pair}`)].join()
+  const crowded = !!box?.large || lifts.length > MOST_CALLS || spots.some(s => !s)
+  const map = !crowded && !(fit?.key === key && fit.at === null)
+  const at = map && fit?.key === key ? fit.at : null
+
+  const figureWidth = map
+    ? Math.min((height - 20) * ratio, (width - 2 * column) / (1 - 2 * inset))
+    : Math.min(190, (box?.screen ?? 664) * 0.26) * ratio
+  const figureHeight = figureWidth / ratio
+  const figureLeft = (width - figureWidth) / 2
+  const figureTop = map ? Math.max(0, height - 20 - figureHeight) / 3 : 0
+
+  useLayoutEffect(() => {
+    if (!box || !map || fit?.key === key) return
+    const items = [...list.current?.querySelectorAll<HTMLElement>('.td-call') ?? []]
+    const calls = items.map((li, i) => ({ left: spots[i]!.view === 'front', at: figureTop + spots[i]!.y * figureHeight, tall: li.offsetHeight }))
+    setFit({ key, at: place(calls, height, Math.max(72, figureHeight * 0.25)) })
+  })
+
+  // Two lifts on one spot of the small body stand side by side.
+  const badges = spots.map((s, i) => {
+    if (!s) return null
+    const before = spots.slice(0, i).filter(o => o && o.view === s.view && o.x === s.x && o.y === s.y).length
+    return { x: figureLeft + s.x * figureWidth + (map ? 0 : before * 22), y: at ? at[i] : figureTop + s.y * figureHeight }
+  })
+
+  const warm = gen.extras.filter(x => x.kind === 'warmup')
+  const warmOpen = open === 'warm-up'
+  const shown = lifts.find(l => l.e.exerciseId === open)
+
+  return (
+    <>
+      <section ref={ref} className={`td-chart ${map ? 'td-map' : 'td-numbered'}`} aria-label="Today's exercises" style={{ '--chart': `${height}px`, '--column': `${column}px` } as CSSProperties}>
+        <div className="td-figure" style={{ height: map ? height : figureHeight + 20 }}>
+          <div className="td-body-at" style={{ left: figureLeft, top: figureTop, width: figureWidth }}>
+            <BodyFigure load={quiet ? {} : load} crop={crop} />
+            {crop !== 'upper' && <p className="td-sides" aria-hidden="true"><span>Front</span><span>Back</span></p>}
+          </div>
+          {badges.map((b, i) => b && <span key={lifts[i].e.exerciseId} className="td-badge" style={{ left: b.x, top: b.y }} aria-hidden="true">{i + 1}</span>)}
+        </div>
+        <ul ref={list} className="td-lifts">
+          {warm.length > 0 && (
+            <li className="td-warm-item">
+              <button type="button" className="td-row td-warm" onClick={() => setOpen(warmOpen ? null : 'warm-up')} aria-expanded={warmOpen}>
+                <span className="td-row-main">
+                  <span className="td-name">Warm-up</span>
+                  <span className="td-row-meta">
+                    <span className="num">{warm.length} drills</span>
+                    <span className="num">about {Math.max(1, Math.round(warm.reduce((t, x) => t + x.seconds, 0) / 60))} min</span>
+                  </span>
+                </span>
+                <ChevronDown className="td-chev" size={20} aria-hidden="true" />
+              </button>
+              {warmOpen && (
+                <div className="m-open"><div><ul className="td-warm-list">
+                  {warm.map(x => <li key={x.id}><span>{x.name}</span><span className="num">{extraTime(x)}</span></li>)}
+                </ul></div></div>
+              )}
+            </li>
+          )}
+          {lifts.map((l, i): ReactNode => {
+            const { e } = l
+            const left = spots[i]?.view === 'front'
+            const badge = badges[i]
+            const style = map && badge ? { top: badge.y, '--reach': `${left ? badge.x : width - badge.x}px` } as CSSProperties : undefined
+            return (
+              <li key={e.exerciseId} className={map ? `td-call ${left ? 'td-left' : 'td-right'}` : 'td-item'} style={style}>
+                <button type="button" className="ex-row td-row" onClick={() => setOpen(open === e.exerciseId ? null : e.exerciseId)} aria-expanded={open === e.exerciseId}>
+                  {!map && <span className="td-number" aria-hidden="true">{i + 1}</span>}
+                  <span className="td-row-main">
+                    <span className="ex-name td-name">{e.name}</span>
+                    <span className="td-row-meta">
+                      <span className="num td-sets">{e.planned.length} × {e.planned[0].reps}{BY_ID[e.exerciseId].hold ? ' s' : ''}</span>
+                      <span className="num td-load">{l.loadText}</span>
+                      {l.basis && <span className="td-basis">{l.basis}</span>}
+                      {e.pair && <span className="td-pair"><Link2 size={13} aria-hidden="true" /> Superset</span>}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <section className="td-muscles" aria-label="Muscles worked today">
+        <h2>Works</h2>
+        <ul>{worked.map(m => <li key={m}>{m}</li>)}</ul>
+      </section>
+      {shown && <Detail key={shown.e.exerciseId} lift={shown} history={history} profile={profile} onClose={() => setOpen(null)} />}
+    </>
+  )
+}
