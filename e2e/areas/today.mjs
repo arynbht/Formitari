@@ -1,8 +1,9 @@
 // What a person does on Today: chooses time, gear, emphasis, focus and kind of session, reads why, logs a walk,
 // skips a day and starts.
 export const complete = true
-// Exercise rows are alike, and a pill is one control whose name carries its value.
-export const same = [/^button "\*# × /, /^button "(Time|Gear|Focus|Session): /]
+// Exercise rows (numbered or not) and their close buttons are alike, and a word of the sentence is one control whose
+// name carries its value.
+export const same = [/^button "#?\*# × /, /^button "Close \*/, /^button "(Time|Gear|Focus|Session): /]
 
 export default async function today({ regular, ok, axe }) {
   const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('workstep-v1')))
@@ -17,7 +18,7 @@ export default async function today({ regular, ok, axe }) {
   const heading = page => page.locator('h1').innerText()
   const sheet = page => page.locator('dialog.sheet[open]')
   const pill = (page, name) => page.getByRole('button', { name: new RegExp(`^${name}: `) })
-  const pillText = (page, name) => pill(page, name).innerText()
+  const pillText = (page, name) => pill(page, name).getAttribute('aria-label')
   const choose = async (page, name, option) => {
     await pill(page, name).click()
     await sheet(page).getByRole('button', { name: option, exact: true }).click()
@@ -79,8 +80,14 @@ export default async function today({ regular, ok, axe }) {
   await row.click()
   const why = await page.locator('.td-detail div').filter({ hasText: 'Why this number' }).locator('dd').innerText()
   ok('an exercise says why that weight', why.trim().length > 10, why)
-  await row.click()
+  await page.locator('.td-pop').getByRole('button', { name: /^Close / }).click()
   ok('the reason closes again', await page.locator('.td-detail').count() === 0)
+
+  const facts = await page.locator('.td-meta').innerText()
+  ok('the day says its length', /\d+ min/.test(facts), facts)
+  for (const name of ['Time', 'Gear', 'Focus', 'Session']) {
+    ok(`${name} is one tap away and shows its value`, await pill(page, name).isVisible() && (await pill(page, name).innerText()).trim().length > 2, await pillText(page, name))
+  }
 
   // Muscles worked
   const muscles = await page.locator('section[aria-label="Muscles worked today"] li').allInnerTexts()
@@ -98,7 +105,9 @@ export default async function today({ regular, ok, axe }) {
     const used = await equipment(await rows(page))
     if (allowed) ok(`gear: ${gear} only lists what that gear can do`, used.length > 0 && used.every(e => allowed.includes(e)), used.join(', '))
   }
-  // Emphasis, in the same sheet
+  await close(page)
+  // Emphasis, behind Focus
+  await pill(page, 'Focus').click()
   for (const label of ['Arms', 'Shoulders', 'Chest', 'Back', 'Glutes', 'Legs', 'Core', 'Grip', 'None']) {
     const option = sheet(page).getByRole('button', { name: new RegExp(`^${label}`) })
     await option.click()
@@ -170,6 +179,19 @@ export default async function today({ regular, ok, axe }) {
   await drop(page)
   await choose(page, 'Session', 'Lift')
   ok('kind of session: back to Lift', await page.getByRole('button', { name: /^Start workout/ }).isVisible())
+
+  // A day off the plan says it is one, and the next lift is still there
+  const rester = await regular('today')
+  const off = (new Date().getDay() + 6) % 7
+  await rester.evaluate(() => localStorage.setItem('workstep-v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('workstep-v1')), todayMinutes: undefined, history: [] })))
+  await patch(rester, { weekdays: [1, 3, 5].map(n => (off + n) % 7), daysPerWeek: 3, stretchDays: [] })
+  ok('a rest day says so and can still be trained', await rester.getByText('Rest day.').isVisible() && await rester.getByRole('button', { name: /^Start workout/ }).isVisible())
+  await axe(rester, 'rest day')
+
+  // Too little gear
+  await patch(rester, { equipment: ['Bodyweight'], support: [] })
+  const short = rester.getByText(/^(Limited session|Not enough equipment|Nothing to build yet)$/).first()
+  ok('a day with too little gear says so', await short.isVisible())
 
   // Logging cardio, which the program with a movement target shows on Today
   const walker = await regular('today')
