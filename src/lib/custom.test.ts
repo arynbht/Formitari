@@ -60,6 +60,30 @@ describe('a custom day as a workout (A1)', () => {
     expect(why(8, [unfinished])).toBe("You didn't finish every set last time, so don't add load yet: complete them all.")
   })
 
+  it('works the load out again for far-off reps, even after unfinished or mixed-load sets', () => {
+    const bench = (reps: number) => day('Push', ['barbell-bench-press', 3, reps])
+    const next = (reps: number, history: WorkoutRecord[], today = TODAY) =>
+      customWorkout({ profile: base, history, day: bench(reps), today }).exercises[0]
+    const fives = logged('2026-01-19', bench(5), 100)
+    const unfinished = structuredClone(fives)
+    unfinished.exercises[0].performed[2].done = false
+    const mixed = structuredClone(fives)
+    mixed.exercises[0].performed[2].weight = 90
+    for (const before of [unfinished, mixed]) {
+      expect(next(15, [before])).toMatchObject({
+        basis: 'transfer', why: 'Worked out from your last session of this lift, for your target of 15.',
+        planned: next(15, [fives]).planned,
+      })
+      expect(next(15, [before]).planned[0]).toEqual({ weight: 75, reps: 15 })
+    }
+    expect(next(15, [unfinished, structuredClone(unfinished)]).planned[0]).toEqual({ weight: 75, reps: 15 })
+    expect(next(15, [unfinished], '2026-03-04')).toMatchObject({ basis: 'comeback' })
+    const light = logged('2026-01-19', bench(15), 50)
+    light.exercises[0].performed[2].done = false
+    expect(next(5, [light]).planned[0]).toEqual(next(5, [logged('2026-01-19', bench(15), 50)]).planned[0])
+    expect(next(5, [light]).planned[0].weight).toBeGreaterThan(50)
+  })
+
   it('leaves out an exercise this app does not know', () => {
     const w = customWorkout({ profile: base, history: [], day: day('New', ['from-a-newer-app', 3, 8], ['plank', 1, 30]), today: TODAY })
     expect(w.exercises.map(e => e.exerciseId)).toEqual(['plank'])

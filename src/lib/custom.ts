@@ -1,12 +1,12 @@
 // The rules of a week the user built (Profile.custom). Nothing they chose is added, dropped or trimmed: only the weight is suggested.
-import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
+import type { CustomDay, CustomExercise, CustomWeek, Exercise, Muscle, PerformedSet, Profile, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { generateWorkout, isDeloadWeek, type Generated } from './generator'
 import { paramsFor, roleOf } from './goals'
 import { canPerform, capabilities, effectiveProfile } from './kit'
 import { prescribe, type Prescription } from './progression'
 import { stretchDays, trainingDays } from './schedule'
-import { lastSessionOf } from './stats'
+import { doneSets, lastSessionOf } from './stats'
 import { plannedSeconds } from './supersets'
 import { rankedReplacements } from './swaps'
 import { dow, todayISO } from './units'
@@ -74,11 +74,26 @@ export interface CustomInput {
   today?: string
 }
 
+/**
+ * progression reads unfinished and mixed-load sessions before it asks whether the reps changed, and would keep the load
+ * of the old reps. When the last best set is far from the chosen reps, it is given that set alone, as a finished session.
+ */
+function historyForReps(history: WorkoutRecord[], id: string, setup: Setup, reps: number): WorkoutRecord[] {
+  const last = lastSessionOf(history, id, setup)
+  if (!last) return history
+  const e1rm = (s: PerformedSet) => s.weight * (1 + s.reps / 30)
+  const [best] = doneSets(last.we).filter(s => s.weight > 0 && s.reps > 0).sort((a, b) => e1rm(b) - e1rm(a))
+  // The same distance at which progression calls a rep range changed.
+  if (!best || (best.reps <= reps && best.reps >= reps - 2)) return history
+  const we = { ...last.we, planned: [{ weight: best.weight, reps: best.reps }], performed: [best] }
+  return history.map(r => (r === last.record ? { ...r, exercises: r.exercises.map(e => (e === last.we ? we : e)) } : r))
+}
+
 function exerciseFor(chosen: CustomExercise, ex: Exercise, { profile, history, setup = 'home', today = todayISO() }: CustomInput): WorkoutExercise {
   const role = roleOf(ex, false)
   const { rest } = paramsFor(profile.goal, profile.experience, ex, role, profile.sessionMinutes)
   const rx = prescribe(ex, chosen.sets, { sets: chosen.sets, range: [chosen.reps, chosen.reps], rest }, {
-    profile: effectiveProfile(profile, setup), history, setup, today, deload: isDeloadWeek(profile, today), gentle: profile.split === 'special',
+    profile: effectiveProfile(profile, setup), history: historyForReps(history, ex.id, setup, chosen.reps), setup, today, deload: isDeloadWeek(profile, today), gentle: profile.split === 'special',
   })
   return {
     exerciseId: ex.id, name: ex.name, role, planned: rx.planned, performed: rx.planned.map(s => ({ ...s, done: false })),
