@@ -215,6 +215,67 @@ export default async function custom({ regular, ok, axe }) {
   await closed()
   const order = ['Barbell Bench Press', 'Plank', 'Back Squat', curl]
   is('exercises move up and down', await lifts(), order)
+
+  // ---- Dragging, with a finger: the row follows it, the others make room, and one save lands the new order
+  const touch = await page.context().newCDPSession(page)
+  const finger = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  const grip = name => button(`Move ${name}`)
+  const row = name => week.locator('.cw-row', { hasText: name })
+  const top = name => row(name).evaluate(e => e.getBoundingClientRect().top)
+  /** Puts a finger down in the middle of something and slides it, a little at a time. Lift it with `finger('touchEnd')`. */
+  const slide = async (target, by) => {
+    const { x, y, width, height } = await target.boundingBox()
+    const at = [x + width / 2, y + height / 2]
+    await finger('touchStart', ...at)
+    for (let i = 1; i <= 10; i++) await finger('touchMove', at[0], at[1] + (by * i) / 10)
+    await page.waitForTimeout(300)
+  }
+  await grip('Barbell Bench Press').evaluate(e => scrollBy(0, e.getBoundingClientRect().top - 250))
+  const [from, saves] = [await top('Barbell Bench Press'), await stamp()]
+  // As far as the next row is tall, and a little more.
+  const far = (await row('Plank').boundingBox()).height + 10
+  await slide(grip('Barbell Bench Press'), far)
+  const [now, room] = [await top('Barbell Bench Press'), await top('Plank')]
+  ok('a dragged exercise follows the finger', Math.abs(now - from - far) <= 2, `${now - from} px for ${far}`)
+  ok('and the next one makes room', Math.abs(room - from) <= 2, `${room} px, the gap is at ${from}`)
+  is('nothing is saved until it is let go', await stamp(), saves)
+  await finger('touchEnd')
+  const dropped = ['Plank', 'Barbell Bench Press', 'Back Squat', curl]
+  is('it lands where it was let go', await lifts(), dropped)
+  is('the new order is saved', (await saved()).custom.days[3].exercises.map(x => x.exerciseId).slice(0, 2), ['plank', 'barbell-bench-press'])
+  is('and said', await week.locator('.plan-picked [role="status"]').innerText(), 'Barbell Bench Press, 2 of 4')
+  ok('nothing is left out of place', await week.locator('.cw-row').evaluateAll(els => els.every(e => !e.style.transform && !('lifted' in e.dataset))))
+  ok('and no sheet opened', !await sheet.count())
+  await page.waitForTimeout(300)
+  await slide(grip('Barbell Bench Press'), -500)
+  await finger('touchEnd')
+  is('dragged past the first, it is the first', await lifts(), order)
+  await page.waitForTimeout(300)
+  await slide(grip('Plank'), 10)
+  await finger('touchEnd')
+  is('a small slip moves nothing', await lifts(), order)
+
+  // ---- The page scrolls from anywhere else on the row
+  await page.evaluate(() => scrollTo(0, 0))
+  await slide(row('Back Squat').locator('.cw-lift'), -120)
+  await finger('touchEnd')
+  ok('off the handle the page scrolls', await page.evaluate(() => scrollY) > 50, `${await page.evaluate(() => scrollY)} px`)
+  is('and the order stays', await lifts(), order)
+
+  // ---- Without dragging: the arrow keys on a handle, and a tap on it opens the buttons
+  await grip('Plank').focus()
+  await page.keyboard.press('ArrowDown')
+  is('the down key moves it down', await lifts(), ['Barbell Bench Press', 'Back Squat', 'Plank', curl])
+  ok('its handle keeps the focus', await grip('Plank').evaluate(e => e === document.activeElement))
+  await page.keyboard.press('ArrowUp')
+  is('the up key moves it back', await lifts(), order)
+  await grip('Plank').tap()
+  await press('Move up', sheet)
+  is('the buttons say the new place', await sheet.getByRole('status').innerText(), 'Exercise 1 of 4')
+  await press('Move down', sheet)
+  await press('Close', sheet)
+  await closed()
+  is('and do the same as dragging', await lifts(), order)
   await open('Plank')
   await press('Remove from Workout', sheet)
   await closed()
@@ -244,10 +305,8 @@ export default async function custom({ regular, ok, axe }) {
   await pick('Thu')
   const squat = week.locator('.cw-lift').nth(2)
   ok('it is marked', (await squat.innerText()).includes('Needs gear you don’t have'))
-  await page.screenshot({ path: '.shots/gear-week.png' })
   await squat.click()
   await page.waitForTimeout(500)
-  await page.screenshot({ path: '.shots/gear-sheet.png' })
   await axe(page, 'the swap offer')
   await press('Keep it', sheet)
   await closed()

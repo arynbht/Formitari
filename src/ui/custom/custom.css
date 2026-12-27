@@ -17,6 +17,13 @@ section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-
 /* Each exercise of the day is a button to its sets, reps and place */
 .cw-lift { display: grid; align-content: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .cw-lift:active { transform: scale(var(--press)); }
+.cw-row.cw-row { position: relative; grid-template-columns: 44px minmax(0, 1fr); align-items: center; border-radius: 16px; }
+.plan-lifts:has(.cw-row) { margin-left: -16px; }
+/* The handle takes the finger from the page; anywhere else on the row still scrolls */
+.cw-grip { display: grid; place-items: center; align-self: stretch; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--line); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+[data-dragging] .cw-row { transition: transform var(--dur-ui) var(--ease-out); }
+[data-dragging] .cw-row[data-lifted] { z-index: 3; background: var(--float); transition: none; }
+.cw-row[data-lifted] .cw-grip { color: var(--text); cursor: grabbing; }
 .cw-gear { display: flex; align-items: flex-start; gap: 4px; color: var(--warn); font-size: var(--t-xs); font-weight: 450; }
 .cw-gear svg { flex: none; margin-top: 2px; }
 .cw-limit { color: var(--text-2); font-size: var(--t-sm); }
@@ -45,4 +52,4 @@ section[aria-label='Your week'] .plan-picked:last-child { margin-right: var(--s-
 /* Under the week: the way to the exercise library */
 .plan-more { display: grid; justify-items: start; }
 
-@media (prefers-reduced-motion: reduce) { .cw-name, .cw-lift { transition: none; } .cw-name:active, .cw-lift:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cw-name, .cw-lift, [data-dragging] .cw-row { transition: none; } .cw-name:active, .cw-lift:active { transform: none; } }
