@@ -1,4 +1,6 @@
 const more = page => page.locator('.ss-more').first().click()
+const finish = page => page.getByRole('button', { name: 'Finish', exact: true }).click()
+const back = page => page.getByRole('button', { name: 'Back to sets' }).click()
 
 /** Opens every folded exercise. */
 async function openAll(page) {
@@ -16,6 +18,7 @@ export default {
     ['plates and why', async page => { await more(page); await page.locator('dialog.sheet[open] .ss-why').scrollIntoViewIfNeeded() }],
     ['reps in reserve', async page => { await more(page); await page.getByRole('group', { name: /reps in reserve$/ }).scrollIntoViewIfNeeded() }],
     ['next exercises open', openAll],
+    ['wrap up', finish],
   ],
   beforeNames: openAll,
   names: [
@@ -30,7 +33,7 @@ export default {
     ['button Add set', p => p.getByRole('button', { name: 'Add set' }), 1, Infinity],
     ['button /^Swap /', p => p.getByRole('button', { name: /^Swap / }), 2, Infinity],
     ['button /^Skip /', p => p.getByRole('button', { name: /^Skip / }), 3, Infinity],
-    ['button Save workout', p => p.getByRole('button', { name: 'Save workout' }), 1, 1],
+    ['button Save workout', p => p.getByRole('button', { name: 'Save workout' }), 1, 1, { before: finish, after: back }],
     ['h3 exercise names', p => p.locator('h3'), 2, Infinity],
     ['.check aria-pressed', p => p.locator('.check[aria-pressed]'), 3, Infinity],
     ['.check without aria-pressed', p => p.locator('.check:not([aria-pressed])'), 0, 0],
