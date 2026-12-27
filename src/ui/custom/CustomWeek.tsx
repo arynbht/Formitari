@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, TriangleAlert, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, ChevronDown, Copy, Plus, Trash2, TriangleAlert, Undo2 } from 'lucide-react'
 import { BY_ID } from '../../data/exercises'
-import { addExercise, copyDay, dayInfo, MAX_EXERCISES, MAX_SETS, setDay, weekSets } from '../../lib/custom'
+import { addExercise, copyDay, count, dayInfo, fromSaved, MAX_EXERCISES, MAX_SETS, setDay, weekSets } from '../../lib/custom'
 import { DOW } from '../../lib/schedule'
 import { actions } from '../../lib/store'
 import { dow, todayISO } from '../../lib/units'
-import type { CustomDay, CustomExercise, CustomWeek as Week, Exercise, Muscle, Profile } from '../../types'
+import type { CustomDay, CustomExercise, CustomWeek as Week, Exercise, Muscle, Profile, SavedDay } from '../../types'
 import { BodyFigure } from '../BodyFigure'
 import { Chip, Dock, MainButton, Notice, QuietButton, Sheet, Stepper } from '../kit'
 import { Library } from '../plan/Library'
 import { SetsMap } from '../plan/SetsMap'
+import { SavedForm, SavedList } from './SavedDays'
 import './custom.css'
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -20,7 +21,6 @@ const MAX_SECONDS = 600
 type Workout = Extract<CustomDay, { kind: 'workout' }>
 
 const dayName = (d: CustomDay) => (d.kind === 'workout' ? d.name : d.kind === 'stretch' ? 'Stretch' : 'Rest')
-const count = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`
 const save = (week: Week) => actions.patchProfile({ custom: week })
 
 /** The user's own week: seven bodies, then the picked day beside the sets the week adds up to. */
@@ -245,6 +245,9 @@ function LiftSheet({ profile, day, at, swap, onChange, onPlace, onRemove, onDone
 function DaySheet({ week, at, onDone }: { week: Week; at: number; onDone: () => void }) {
   const day = week.days[at]
   const [asking, setAsking] = useState<{ next: CustomDay; clear: boolean } | null>(null)
+  // The day being saved under a name, or the saved one being changed.
+  const [keeping, setKeeping] = useState<SavedDay | Workout | null>(null)
+  const [said, setSaid] = useState('')
   // The other days' workouts, one of each: two days that hold the same are one choice.
   const others = [...new Map(week.days.flatMap(d => (d.kind === 'workout' && JSON.stringify(d) !== JSON.stringify(day) ? [[JSON.stringify(d), d] as const] : []))).values()]
 
@@ -260,27 +263,46 @@ function DaySheet({ week, at, onDone }: { week: Week; at: number; onDone: () => 
     else apply(next)
   }
 
-  if (asking) {
-    const lost = day.kind === 'workout' && day.exercises.length > 0 ? `${day.name} and its ${count(day.exercises.length)}` : dayName(day)
+  const put = (s: SavedDay) => {
+    const next = fromSaved(s)
+    if (JSON.stringify(next) === JSON.stringify(day)) onDone()
+    else choose(next)
+  }
+
+  const body = () => {
+    if (asking) {
+      const lost = day.kind === 'workout' && day.exercises.length > 0 ? `${day.name} and its ${count(day.exercises.length)}` : dayName(day)
+      return (
+        <>
+          <p role="alert">{asking.clear ? 'Clear' : 'Change'} {DAY_NAMES[at]}? {lost} will be removed from it.</p>
+          <button type="button" className="btn danger" onClick={() => apply(asking.next)}>{asking.clear ? 'Clear day' : 'Change day'}</button>
+          <QuietButton onClick={() => setAsking(null)}>Keep it</QuietButton>
+        </>
+      )
+    }
+    if (keeping) return <SavedForm week={week} target={keeping} onDone={text => { setSaid(text); setKeeping(null) }} />
     return (
-      <div className="plan-sheet">
-        <p role="alert">{asking.clear ? 'Clear' : 'Change'} {DAY_NAMES[at]}? {lost} will be removed from it.</p>
-        <button type="button" className="btn danger" onClick={() => apply(asking.next)}>{asking.clear ? 'Clear day' : 'Change day'}</button>
-        <QuietButton onClick={() => setAsking(null)}>Keep it</QuietButton>
-      </div>
+      <>
+        <div className="plan-styles" role="group" aria-label="What this day is">
+          <Chip on={day.kind === 'rest'} onClick={() => choose(REST)}>Rest</Chip>
+          <Chip on={day.kind === 'stretch'} onClick={() => choose({ kind: 'stretch' })}>Stretch</Chip>
+          <Chip on={false} onClick={() => choose({ kind: 'workout', name: 'Workout', exercises: [] })}>New workout</Chip>
+          {others.map(d => <Chip key={JSON.stringify(d)} on={false} onClick={() => choose(structuredClone(d))}>{d.name}, {count(d.exercises.length)}</Chip>)}
+        </div>
+        {day.kind === 'workout' && <NameField day={day} onName={name => save(setDay(week, at, { ...day, name }))} />}
+        {day.kind === 'workout' && day.exercises.length > 0 && (
+          <QuietButton float onClick={() => setKeeping(day)}><BookmarkPlus size={18} aria-hidden="true" />Save this day</QuietButton>
+        )}
+        {!!week.saved?.length && <SavedList saved={week.saved} onPut={put} onEdit={setKeeping} />}
+        {day.kind !== 'rest' && <QuietButton onClick={() => setAsking({ next: REST, clear: true })}>Clear day</QuietButton>}
+      </>
     )
   }
 
   return (
     <div className="plan-sheet">
-      <div className="plan-styles" role="group" aria-label="What this day is">
-        <Chip on={day.kind === 'rest'} onClick={() => choose(REST)}>Rest</Chip>
-        <Chip on={day.kind === 'stretch'} onClick={() => choose({ kind: 'stretch' })}>Stretch</Chip>
-        <Chip on={false} onClick={() => choose({ kind: 'workout', name: 'Workout', exercises: [] })}>New workout</Chip>
-        {others.map(d => <Chip key={JSON.stringify(d)} on={false} onClick={() => choose(structuredClone(d))}>{d.name}, {count(d.exercises.length)}</Chip>)}
-      </div>
-      {day.kind === 'workout' && <NameField day={day} onName={name => save(setDay(week, at, { ...day, name }))} />}
-      {day.kind !== 'rest' && <QuietButton onClick={() => setAsking({ next: REST, clear: true })}>Clear day</QuietButton>}
+      <p className="plan-gone" role="status">{said}</p>
+      {body()}
     </div>
   )
 }
