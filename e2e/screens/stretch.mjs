@@ -66,7 +66,7 @@ export async function atAGlanceThroughout(page) {
     try { await atAGlance(page) } catch (e) {
       wrong.push(`${await page.locator('.str-title h2').innerText()} (${await page.locator('.str-label').innerText()}): ${e.message}`)
     }
-    if (/^Last /.test(await page.locator('.str-up p').innerText())) break
+    if ((await page.locator('.str-up p').innerText()).startsWith('Last ')) break
     await page.locator('.str-up button').click()
   }
   if (wrong.length) throw new Error(wrong.join('; '))
