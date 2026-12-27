@@ -1,5 +1,5 @@
 import { gear, press, tabs } from './shared.mjs'
-import { openOn, start } from './stretch.mjs'
+import { atAGlance, atAGlanceThroughout, openOn, start } from './stretch.mjs'
 
 export default {
   route: '/icon-192.png',
@@ -8,8 +8,19 @@ export default {
   parts: [
     ['time', page => press(page, /^Time:/)],
     ['gear', page => press(page, /^Gear:/)],
-    ['runner', start],
-    ['finished', async page => {
+    ['runner', async page => {
+      await start(page)
+      await atAGlance(page)
+      await press(page, 'Skip lead-in')
+      await page.getByRole('timer', { name: /^Work,/ }).waitFor()
+      await atAGlance(page)
+    }],
+    ['large-text', async page => {
+      await start(page)
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+      await atAGlanceThroughout(page)
+    }],
+    ['finished',async page => {
       await start(page)
       await press(page, 'Skip lead-in')
       await page.clock.fastForward(100_000)

@@ -100,7 +100,7 @@ export default async function settings({ base, regular, ok, axe, errors }) {
   ok('the schedule is still set after a reload', await pressed('5', section('schedule')) && await pressed('45 min', section('schedule')) && await pressed(DAYS[stretchDay], stretchChips))
   await tab('Plan')
   await shows('days per week show on Plan', page.getByText(/^5 days a week/))
-  await shows('a stretch day shows on Plan', page.getByRole('img', { name: `${DAYS[stretchDay]}: stretch day` }))
+  await shows('a stretch day shows on Plan', page.getByRole('button',{ name: `${DAYS[stretchDay]}: stretch day` }))
   await toSettings()
   let before = await today()
   ok('the session length shows on Today', before.time === 'Time: 45 min', before.time)

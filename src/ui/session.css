@@ -1,77 +1,76 @@
-/* A workout: the set in hand fills the screen, over one dock. The rest of the workout is below the fold. */
-.main.sh-session[data-kind='lift'] { padding-top: 0; padding-bottom: calc(var(--ss-dock-h, 128px) + var(--s5)); }
+/* A workout: the set in hand fills the screen, over one dock. The rest of the workout is below the fold.
+   The first view's sizes and places are design/look.html's. */
+.main.sh-session[data-kind='lift'] { padding-top: 0; padding-bottom: calc(var(--ss-dock-h, 169px) + var(--s5)); }
 
-.ss-head { position: sticky; top: 0; z-index: 15; margin-inline: calc(-1 * var(--s-screen)); background: var(--deep); }
-.sh-session[data-kind='lift'] .ss-head { margin-bottom: 0; padding-bottom: var(--s1); }
-.ss-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 48px; }
-.ss-head-text { display: grid; min-width: 0; }
-.sh-session[data-kind='lift'] .ss-head-text h2 { font-size: var(--t-md); font-weight: var(--w-strong); letter-spacing: -0.015em; }
-.ss-meta { font-size: var(--t-xs); color: var(--text-2); }
-.sh-session .ss-head .ss-finish { flex: none; min-height: 48px; }
-.ss-progress { height: 3px; margin-top: var(--s1); border-radius: var(--r-pill); background: var(--float); overflow: hidden; }
-.ss-progress > i { display: block; height: 100%; background: var(--ok); border-radius: inherit; transition: width 200ms var(--ease-out); }
+.ss-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The stage: muscle on the left to the screen's edge, what to lift on the right */
-.ss-stage { display: flex; flex-direction: column; gap: var(--s1); min-height: calc(100dvh - 68px - var(--ss-dock-h, 128px)); margin-bottom: var(--ss-dock-h, 128px); }
-.ss-hand { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: var(--s2); align-items: start; margin: var(--s1) calc(-1 * var(--s1)) 0 calc(-1 * var(--s-screen)); }
-.ss-numbers { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; min-width: 0; }
-.ss-numbers h3 { font-size: var(--t-hand); font-weight: var(--w-name); line-height: 1.08; letter-spacing: -0.028em; overflow-wrap: break-word; }
-.ss-muscles { display: flex; align-items: center; gap: var(--s2); margin-top: 2px; min-width: 0; font-size: var(--t-xs); color: var(--text-2); }
-.ss-muscle-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ss-muscles .tag { flex: none; padding-block: 0; }
-.ss-acts { display: flex; flex-wrap: wrap; column-gap: var(--s4); }
-.ss-acts .btn { padding: 0; gap: 6px; }
+/* The head holds Finish, across from the shell's arrow, and both sit on the muscle. */
+.sh-session[data-kind='lift'] .ss-head { position: sticky; top: 0; z-index: 15; display: flex; justify-content: flex-end; margin: 0 calc(-1 * var(--s-screen)); padding: calc(6px + env(safe-area-inset-top) + var(--badge)) 6px 0; background: transparent; transition: background-color 150ms ease; }
+.sh-session[data-kind='lift'] .ss-head[data-scrolled] { background: var(--deep); }
+.sh-session[data-kind='lift'] .ss-head .ss-finish { min-height: 48px; padding: 0 14px; color: var(--text); font-size: var(--t-sm); font-weight: 600; }
+.sh-session[data-kind='lift'] .sh-away { left: 6px; top: calc(6px + env(safe-area-inset-top) + var(--badge)); }
+
+/* The stage: the muscle down the left edge, what to lift on the right */
+.ss-stage { position: relative; min-height: calc(100dvh - 54px - env(safe-area-inset-top) - var(--badge) - var(--ss-dock-h, 169px)); margin-bottom: var(--ss-dock-h, 169px); }
+.ss-numbers { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; min-width: 0; margin: 0 calc(18px - var(--s-screen)) 0 calc(158px - var(--s-screen)); padding-top: 6px; }
+.ss-numbers h3 { font-size: var(--t-hand); font-weight: 550; line-height: 1.08; letter-spacing: -0.028em; overflow-wrap: break-word; }
+.ss-numbers h3[data-long] { font-size: 1.375rem; }
+.ss-acts { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.ss-acts .btn { min-height: 48px; padding: 0; gap: 7px; color: var(--text-2); font-size: var(--t-sm); font-weight: 550; }
+.ss-acts .ss-more { min-width: 48px; }
 
 .ss-lift { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); }
-.ss-lift + .ss-lift { margin-top: var(--s1); }
-.ss-lift input[type='text'] { grid-column: 1 / -1; min-height: 0; height: 1em; padding: 0; border-radius: var(--r-big); background: transparent; font-size: min(var(--t-huge), 12.5dvh, calc(100cqi / (var(--len) * 0.6))); font-weight: var(--w-light); line-height: 1; letter-spacing: -0.06em; }
+.ss-lift + .ss-lift { margin-top: 22px; }
+.ss-lift input[type='text'] { grid-column: 1 / -1; min-height: 0; height: 100px; margin-left: -6px; padding: 0; border-radius: var(--r-big); background: transparent; font-size: min(var(--t-huge), calc(100cqi / (var(--len) * 0.6))); font-weight: var(--w-light); line-height: 1; letter-spacing: -0.06em; }
 .ss-unit { font-size: 1.125rem; color: var(--text-2); }
 .ss-pm { display: flex; gap: var(--s2); }
-.ss-pm .icon-btn { width: 56px; height: 48px; }
+.ss-pm .icon-btn { width: 58px; height: 52px; }
 
-/* The muscle fills from the bottom, one band a set */
-.ss-gauge { position: relative; min-width: 0; overflow: hidden; }
-.ss-limb { position: absolute; top: 0; left: 50%; translate: -50% 0; }
-.ss-bands { position: absolute; left: var(--s2); right: var(--s2); display: flex; flex-direction: column-reverse; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: none; }
-.ss-bands li { flex: 0 0 auto; min-height: 52px; display: grid; place-items: center; font-size: var(--t-sm); white-space: nowrap; }
-.ss-bands li[aria-current='step'] { font-weight: 700; }
-.ss-bands li > span { display: grid; justify-items: center; line-height: 1.25; }
-.ss-bands li > span > small { font-size: var(--t-xs); }
-.ss-bands li > span.ss-on-lit { padding: 2px var(--s2); border-radius: var(--r-pill); background: var(--deep); }
-.ss-set-done { width: 100%; height: 52px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; cursor: pointer; }
-.ss-set-done > span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px; max-width: 100%; padding: 2px var(--s2); border-radius: var(--r-pill); background: var(--worked); color: var(--worked-ink); font-weight: 650; line-height: 1.2; }
-.ss-set-done small { width: 100%; font-size: var(--t-xs); font-weight: 500; text-align: center; }
+/* The muscle: from the top of the screen down to the Next line, faded at both ends (and on its right, in the drawing). It fills from
+   the bottom, one band a set, and each set is written on its band with nothing behind it. */
+.ss-gauge { --nudge: 0px; position: absolute; left: calc(-1 * var(--s-screen)); top: calc(-54px - env(safe-area-inset-top) - var(--badge)); width: 170px; height: max(420px, calc(100dvh - var(--ss-dock-h, 169px) + 11px)); }
+.ss-limb { position: absolute; inset: 0; overflow: hidden; mask-image: linear-gradient(transparent 20px, #000 110px calc(100% - 106px), transparent); }
+.ss-limb .bf { width: 170px; height: 700px; margin-left: var(--nudge); }
+.ss-bands { position: absolute; left: 0; width: calc(2 * (var(--x) + var(--nudge))); display: flex; flex-direction: column-reverse; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory; }
+.ss-bands li { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: safe center; font-size: 0.875rem; white-space: nowrap; scroll-snap-align: end; }
+.ss-bands li[aria-current='step'] { font-weight: 650; }
+.ss-set-done { display: flex; align-items: center; justify-content: safe center; width: 100%; height: 100%; min-height: 48px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
+.ss-set-done > span { display: inline-flex; align-items: center; gap: 4px; }
 .ss-set-done:active > span { transform: scale(var(--press)); }
-.ss-count-sets { position: absolute; bottom: 0; left: 0; right: 0; font-size: var(--t-xs); color: var(--text-2); text-align: center; }
+/* A label on the risen colour takes its ink. */
+.ss-bands .ss-on-lit { color: var(--worked-ink); }
+.ss-count-sets { position: absolute; left: 0; width: calc(2 * (var(--x) + var(--nudge))); padding-top: 2px; font-size: var(--t-xs); text-align: center; }
 
-.ss-tools { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: auto; }
-.ss-tools .btn { padding: 0 var(--s3); }
-.ss-tools .btn[aria-expanded='true'] { background: var(--float); color: var(--text); }
-.ss-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); color: var(--text-2); font-size: var(--t-sm); scroll-margin-bottom: var(--ss-dock-h, 140px); scroll-margin-top: 80px; }
+/* More: the rest of the exercise in hand */
+.ss-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding: 0 var(--s5) var(--s5); color: var(--text-2); font-size: var(--t-sm); }
 .ss-panel .seg { justify-self: stretch; }
-.ss-panel .seg button { flex: 1 1 48px; padding: 0; }
+.ss-panel .seg button { flex: 1 1 48px; min-height: 48px; padding: 0; }
+.ss-panel .note { width: 100%; }
+.ss-panel .btn { min-height: 48px; }
+.ss-panel .pair-tag { margin-left: var(--s2); }
 .ss-panel-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ss-aim { color: var(--ok); font-weight: var(--w-strong); }
+.ss-why { display: grid; gap: var(--s2); }
 .ss-why .set-plates { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 
-/* The dock: the warm-up, the rest or what is next, over Complete set. Its foot never moves. */
-.ss-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(680px, 100%); margin: 0 auto; display: grid; gap: 6px; padding: var(--s1) var(--float-gap) max(calc(var(--kb, 0px) + var(--s2)), calc(var(--s2) + env(safe-area-inset-bottom))); background: linear-gradient(to top, var(--deep) 92%, transparent); }
-.ss-dock .set-go, .ss-dock .ss-wrap-go { width: 100%; height: auto; min-height: 60px; }
-.ss-slot { display: grid; align-items: center; min-height: 48px; }
-:root[data-kb] .ss-slot { display: none; }
-.ss-next { font-size: var(--t-sm); color: var(--text-2); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* The dock: what is next, then the rest or the warm-up, over Complete set. Its foot never moves. */
+.ss-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(680px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: 0 var(--float-gap) max(calc(var(--kb, 0px) + var(--s2)), calc(var(--float-bottom) + env(safe-area-inset-bottom))); background: var(--deep); }
+.ss-dock .set-go, .ss-dock .ss-wrap-go { width: 100%; height: auto; min-height: 64px; font-weight: 600; }
+.ss-slot { display: grid; align-items: center; min-height: 56px; }
+:root[data-kb] :is(.ss-slot, .ss-next) { display: none; }
+.ss-next { font-size: 0.875rem; line-height: 1.5; color: var(--text-2); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
-.ss-rest { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-height: 48px; padding: 0 var(--s1) 0 var(--s4); overflow: hidden; border-radius: var(--r-big); background: var(--float); animation: ss-rise 240ms var(--ease-drawer); }
-.ss-rest-time { flex: 1; display: flex; align-items: baseline; gap: 4px; }
+.ss-rest { display: flex; flex-wrap: wrap; align-items: center; min-height: 56px; padding: 0 6px 0 22px; border-radius: var(--r-big); background: var(--float); animation: ss-rise 240ms var(--ease-drawer); }
+.ss-rest-time { flex: 1; display: flex; align-items: baseline; gap: 6px; }
 .ss-count { font-size: var(--t-hand); line-height: 1; letter-spacing: -0.02em; }
-.ss-rest-time small { font-size: var(--t-xs); color: var(--text-2); }
-.ss-rest button { min-width: 48px; min-height: 48px; padding: 0 var(--s1); border: 0; border-radius: var(--r-pill); background: transparent; font-weight: var(--w-strong); font-size: var(--t-sm); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.ss-rest-time small { font-size: 0.875rem; color: var(--text-2); }
+.ss-rest button { min-width: 56px; min-height: 48px; padding: 0 var(--s1); border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 600; font-size: 0.875rem; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .ss-rest button:active { transform: scale(var(--press)); background: var(--float-press); }
-.ss-rest-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--line); transition: width 1s linear; }
 @keyframes ss-rise { from { transform: translateY(12px); } }
 
 /* The warm-up: in the dock before the first set, then a quiet row under the stage */
 .ss-warm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
-.ss-dock .ss-warm { padding: 0 var(--s1) 0 var(--s4); min-height: 48px; border-radius: var(--r-big); background: var(--float); }
+.ss-dock .ss-warm { padding: 0 var(--s1) 0 var(--s4); min-height: 56px; border-radius: var(--r-big); background: var(--float); }
 .ss-warm-title { flex: 1; display: grid; min-width: 0; }
 .ss-warm-title h2 { font-size: var(--t-md); }
 .ss-warm-meta { font-size: var(--t-xs); color: var(--text-2); }
@@ -125,13 +124,14 @@ dialog.sheet .ss-taken-row .ex-name { overflow-wrap: break-word; }
 dialog.sheet .ss-taken-row:focus-visible { outline-offset: -2px; }
 dialog.sheet .k-swap-tag { justify-self: end; align-self: center; white-space: nowrap; }
 
-/* Narrow phones */
-@media (max-width: 380px) { .ss-hand { grid-template-columns: minmax(0, 35%) minmax(0, 1fr); } .ss-pm .icon-btn { width: 48px; } .ss-acts { column-gap: var(--s3); } }
-/* A tall screen: the numbers take the room */
-@media (min-height: 700px) { .ss-lift input[type='text'] { font-size: min(var(--t-huge), 15dvh, calc(100cqi / (var(--len) * 0.6))); } }
-/* A short screen: the name takes less */
-@media (max-height: 700px) { .ss-numbers h3 { font-size: var(--t-xl); } }
-/* A landscape phone: the head scrolls away */
-@media (max-height: 500px) { .ss-head { position: static; } }
+/* More has a field: the sheet stands on the keyboard. */
+dialog.sheet:has(.ss-panel) { margin-bottom: max(calc(var(--kb, 0px) + var(--sheet-gap)), env(safe-area-inset-bottom)); max-height: calc(88dvh - var(--kb, 0px)); }
 
-@media (prefers-reduced-motion: reduce) { .ss-rest { animation: none; } .ss-rest button, .ss-rest-bar, .ss-progress > i { transition: none; } }
+/* Narrow phones: the muscle sits further off the edge, and the numbers move over */
+@media (max-width: 380px) { .ss-numbers { margin-inline: calc(146px - var(--s-screen)) calc(14px - var(--s-screen)); } .ss-gauge { --nudge: -12px; } .ss-acts { column-gap: var(--s3); } }
+/* A short screen: the numbers close up */
+@media (max-height: 650px) { .ss-lift input[type='text'] { height: 88px; } .ss-lift + .ss-lift { margin-top: var(--s2); } }
+/* A landscape phone: the head scrolls away */
+@media (max-height: 500px) { .sh-session[data-kind='lift'] .ss-head { position: static; } }
+
+@media (prefers-reduced-motion: reduce) { .ss-rest { animation: none; } .ss-set-done:active > span { transform: none; }.ss-rest button, .sh-session[data-kind='lift'] .ss-head { transition: none; } }

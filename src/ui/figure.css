@@ -6,12 +6,15 @@
 .bf-m { fill: var(--muscle); transition: fill 200ms ease; }
 .bf-cut { fill: none; stroke: var(--deep); stroke-width: 1.2; stroke-linecap: round; opacity: 0.55; }
 .bf-fill { fill: var(--worked); transition: transform 240ms var(--ease-out); }
-.bf-band { fill: none; stroke: var(--deep); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+/* The muscle's own seams over the filling */
+.bf-seam { opacity: 0.22; }
 
 .bf[data-crop='upper'] { mask-image: linear-gradient(#000 84%, transparent); }
 .bf[data-crop='legs'] { mask-image: linear-gradient(transparent, #000 9%); }
 .bf[data-crop='thighs'], .bf[data-crop='shins'] { mask-image: linear-gradient(transparent, #000 12% 88%, transparent); }
+/* The workout's close-up is drawn far larger than the rest, and its seams stay as fine. */
+.bf[data-crop='closeup'] .bf-cut { vector-effect: non-scaling-stroke; stroke-width: 2.4px; }
 /* A close-up is cut on all four sides. */
-.bf[data-crop='fill'] { mask-image: linear-gradient(transparent, #000 12% 88%, transparent), linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask-composite: intersect; }
+.bf[data-crop='fill'] { mask-image: linear-gradient(transparent, #000 8% 92%, transparent), linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask-composite: intersect; }
 
 @media (prefers-reduced-motion: reduce) { .bf-m, .bf-fill { transition: none; } }

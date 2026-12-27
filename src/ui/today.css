@@ -1,13 +1,16 @@
 /* Today: the day's name, one sentence of choices, then the body it works with each lift on its muscle. */
 .td { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 
-/* The gear sits level with the title */
-.td-head { display: grid; gap: 2px; }
+/* The name, the line and the sentence sit where the drawing has them: 12px down, the sentence at 78, the body at 122 */
+.td { margin-top: calc(-1 * var(--s3)); }
+.shell .main-page:has(> .td) > .gear { top: calc(env(safe-area-inset-top) + 10px + var(--badge)); right: 10px; }
+.td-head { display: grid; }
 .td-head h1 { padding-right: calc(44px + var(--s2)); overflow-wrap: anywhere; }
-.td-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s2); color: var(--text-2); font-size: var(--t-sm); }
-.td-streak { display: inline-flex; align-items: center; gap: 4px; }
+.td-meta { color: var(--text-2); font-size: var(--t-sm); line-height: 1.4; }
+.td-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.td-sentence { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; margin-top: calc(-1 * var(--s2)); color: var(--text-2); }
+.td-sentence { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; margin-top: -9px; color: var(--text-2); }
+.td-sentence + .td-chart { margin-top: calc(-1 * var(--s3)); }
 /* The word after a choice (for, a comma) is part of its button, so the tap target is wide and the sentence stays tight */
 .td-word { max-width: 100%; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; text-align: left; white-space: pre-wrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .td-word span { color: var(--text); font-weight: var(--w-name); border-bottom: 1.5px solid var(--line); padding-bottom: 2px; }
@@ -23,10 +26,14 @@
 .td-map .td-figure { position: absolute; inset: 0 0 auto; }
 .td-body-at { position: absolute; }
 .td-sides { display: flex; justify-content: space-around; color: var(--text-2); font-size: var(--t-xs); line-height: 20px; }
-.td-badge { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); background: var(--deep); box-shadow: 0 0 0 1.5px var(--line); color: var(--text); font-size: 0.75rem; font-weight: var(--w-strong); pointer-events: none; }
-.td-leader { position: absolute; height: 1px; background: var(--line); }
+.td-map .td-sides { justify-content: center; gap: 52px; margin-top: 10px; line-height: 18px; }
+.td-chart .bf[data-crop='legs'] { mask-image: linear-gradient(transparent, #000 48px); }
+/* The drawing's size; its digits don't grow with the text */
+.td-badge { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-pill); background: var(--deep); box-shadow: 0 0 0 0.75px var(--line), inset 0 0 0 0.75px var(--line); color: var(--text); font-size: 12px; font-weight: 650; pointer-events: none; }
 .td-lifts { list-style: none; margin: 0; padding: 0; }
 .td-map .td-lifts { min-height: var(--chart); padding-top: var(--chart); }
+/* Nothing of the warm-up shows beside the dock on the first view */
+.td-map .td-warm-item { margin-top: var(--s5); }
 
 .td-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s1) 0; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .td-row:active { transform: scale(var(--press)); }
@@ -45,16 +52,23 @@
 .td-left::before { left: 0; }
 .td-right { right: 0; }
 .td-right::before { right: 0; }
-.td-call .ex-row.td-row { align-items: flex-start; min-height: 64px; padding: 6px 0 0; }
+.td-call .ex-row.td-row { align-items: flex-start; min-height: 76px; padding: 10px 0 0; }
 .td-call .td-row-main { overflow-wrap: anywhere; }
-.td-call .td-row-meta { column-gap: 4px; font-size: 0.8125rem; }
-.td-call .td-sets { flex: 0 0 100%; font-size: 1.375rem; line-height: 1.2; font-weight: var(--w-light); letter-spacing: -0.02em; }
+.td-call .td-name { font-size: var(--t-md); line-height: 1.14; text-wrap: balance; }
+.td-call .td-row-meta { column-gap: 4px; font-size: 0.875rem; }
+.td-call .td-sets { flex: 0 0 100%; font-size: 1.4375rem; line-height: 1.25; font-weight: 350; letter-spacing: -0.02em; }
 .td-right .td-row { text-align: right; }
 .td-right .td-row-meta { justify-content: flex-end; }
 
-/* Numbered under a smaller body */
+/* Numbered under the body, in two columns; one when text is large */
+.td-numbered .td-lifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: var(--s3); margin-top: var(--s2); }
+.td-one .td-lifts { grid-template-columns: minmax(0, 1fr); }
+.td-warm-item { grid-column: 1 / -1; }
+.td-item .ex-row.td-row { align-items: flex-start; gap: var(--s2); min-height: 48px; }
+.td-item .td-name { font-size: 0.9375rem; }
+.td-item .td-row-meta { column-gap: 4px; font-size: 0.8125rem; }
 .td-item .td-sets { font-size: var(--t-md); }
-.td-number { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 0.75rem; font-weight: var(--w-strong); }
+.td-number { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 0.75rem; font-weight: var(--w-strong); }
 
 .td-chev { flex: none; color: var(--text-2); }
 .td-row[aria-expanded='true'] .td-chev { transform: rotate(180deg); }
@@ -99,6 +113,8 @@
 
 .td-end { display: grid; justify-items: center; gap: var(--s1); margin-top: var(--s4); }
 .td-plan { font-size: var(--t-sm); color: var(--text-2); text-align: center; }
+/* The drawing's Start, a size up from the other docks' */
+.dock .btn.td-start { font-size: 1.125rem; }
 /* With nothing to start, the button sits in the page and covers nothing */
 .td-idle { padding: var(--s3) 0; }
 
@@ -109,6 +125,12 @@
 .td-gear .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .td-ctl-note { font-size: var(--t-sm); color: var(--text-2); }
 .td-areas { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+@media (max-width: 380px) {
+  .td-sentence { font-size: var(--t-sm); }
+  .td-call .td-name { font-size: var(--t-sm); }
+  .td-call .td-row-meta { font-size: 0.8125rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .td-word, .td-row, .td-chev, .td-pop { transition: none; }

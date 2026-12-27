@@ -22,7 +22,7 @@ export function MuscleThumb({ muscle, secondary = [], className = '' }: { muscle
 export function MuscleMap({ load }: { load: Partial<Record<Muscle, number>> }) {
   return (
     <figure className="mm">
-      <BodyFigure load={load} />
+      <BodyFigure load={load} crop="full" />
       <figcaption><span>Front</span><span>Back</span></figcaption>
     </figure>
   )
