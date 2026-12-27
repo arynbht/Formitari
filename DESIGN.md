@@ -113,6 +113,12 @@ anything tapped on a body is also a button.
 
 ## Screens
 
+**Match the drawing.** The first view of a screen holds what its drawing holds and nothing more:
+no extra line, tag, bar or button. For a screen that isn't drawn, that means its main thing and one
+action. Whatever else the screen can do goes one tap away or further down. Sizes and places come
+from `design/look.html` and `design/body.png`. Before a card is done, put a screenshot at 390x664
+beside the drawing and list under the card's "Decisions" each difference left, and why.
+
 Drawn:
 
 - **Today.** The part of the body today works, large, with a line from each lift to its
