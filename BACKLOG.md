@@ -78,3 +78,5 @@ A `[checklist]` line proposes a line for `CHECKLIST.md`.
 - 2026-12-27 `days/2026-12-26.md` also asks `docs/engine-changes.md` to say why a workout changed. This card does not ask for it, and the test writes the whole page, so a reason typed in by hand would be overwritten. The engine cards (T-0116 to T-0119) have the page in scope but not `src/lib/ten-people.ts`. · seen on T-0115
 - 2026-12-27 App bug: loads carried over from history aren't snapped to the owned dumbbells (`src/lib/progression.ts`): with 12, 27 and 41 lb owned, Today asks for 35, 15 and 10 lb. A visual rebuild of Today alone won't fix it. · seen on T-0104
 - 2026-12-27 After a full reset, setup offers no way to import a backup; it has to be finished first. · seen on T-0104
+- 2026-12-27 The registration of the offline worker in the built app (src/main.tsx) has no automated check; it is on the by-hand list in docs/system-check.md. · seen on T-0105
+- 2026-12-27 Only the time, gear, kind of session and split sheets are checked with Back; the others share the same Sheet part but are not tried one by one. · seen on T-0105
