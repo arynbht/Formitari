@@ -55,7 +55,7 @@ const A3_DIGESTS: Record<string, string> = {
   'gym 4d 60 int hotel': '1b84d9eacef97e86',
   'gym 4d 60 int bodyweight': '787b4bf87ce2fbbd',
   'gym 3d 45 beg fat home': '2f62438280e35179',
-  'gym 3d 45 beg fat hotel': '9302968a90b08497',
+  'gym 3d 45 beg fat hotel': 'bae4a5d2a82efa2d',
   'gym 3d 45 beg fat bodyweight': 'cf6666cc9955d2bc',
   'gym ppl 75 adv strong home': '1b27b4b4d10d34be',
   'gym ppl 75 adv strong hotel': '77f9d88a80065e53',
