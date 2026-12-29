@@ -537,6 +537,13 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await button(card(pair, 'Leg Extension'), 'Edit Leg Extension').click()
   ok('a finished exercise can be opened again', await card(pair, 'Leg Extension').getByLabel('Set 1 weight').isVisible())
 
+  // Remove last, tapped twice when one set is left: the second tap reaches neither the next exercise nor the page behind
+  const twice = await begin()
+  for (let i = 0; i < 2; i++) await completeInHand(twice)
+  await button(card(twice, 'Barbell Bench Press'), 'More').click()
+  await button(sheet(twice), 'Remove last').dblclick()
+  ok('Remove last tapped twice stays on its exercise and leaves the next one alone', (await current(twice)).exercises.slice(0, 2).map(e => e.performed.length).join() === '2,3' && await sheet(twice).getByLabel('Note for Barbell Bench Press').count() === 1)
+
   // Cancel
   const unwanted = await begin()
   const history = (await saved(unwanted)).history.length

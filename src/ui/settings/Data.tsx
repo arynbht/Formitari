@@ -3,6 +3,7 @@ import { Download, FileUp, Upload } from 'lucide-react'
 import type { Profile } from '../../types'
 import { importCsv } from '../../lib/importCsv'
 import { actions, useAppState } from '../../lib/store'
+import { useSyncStatus } from '../../lib/sync'
 import { MainButton, Notice, QuietButton, Sheet } from '../kit'
 
 export function download(name: string, mime: string, text: string) {
@@ -62,16 +63,19 @@ export function DangerPage() {
   const [asking, setAsking] = useState(false)
   const [exported, setExported] = useState(false)
   const saved = useSaved()
+  const synced = useSyncStatus().phase === 'synced'
   const close = () => { setAsking(false); setExported(false) }
   return (
     <>
       <button type="button" className="btn danger" onClick={() => setAsking(true)}>Reset everything</button>
       <Sheet open={asking} onClose={close} title="Reset everything?">
         <div className="st-sheet">
-          <Notice tone="bad"><b>This deletes your profile and all history.</b><span>You will lose {saved}. Export a backup first if you might want it back.</span></Notice>
+          {synced
+            ? <Notice tone="bad"><b>This clears your profile and all history from this phone.</b><span>It holds {saved}. Your synced copy is kept, and comes back when you set up again.</span></Notice>
+            : <Notice tone="bad"><b>This deletes your profile and all history.</b><span>You will lose {saved}. Export a backup first if you might want it back.</span></Notice>}
           {exported && <Notice tone="ok"><span>Backup downloaded.</span></Notice>}
           <QuietButton float onClick={() => { exportBackup(); setExported(true) }}><Download size={18} aria-hidden="true" /> Export backup</QuietButton>
-          <button type="button" className="btn danger" onClick={() => actions.reset()}>Delete everything</button>
+          <button type="button" className="btn danger" onClick={() => actions.reset()}>{synced ? 'Clear this phone' : 'Delete everything'}</button>
           <QuietButton onClick={close}>Keep my data</QuietButton>
         </div>
       </Sheet>

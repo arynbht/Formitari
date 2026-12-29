@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppState, Exercise, Profile, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
 import { freeWeightOptions, isMachineLike, withLoad, type FreeWeightOption } from '../lib/freeweight'
-import { actions } from '../lib/store'
+import { actions, getState } from '../lib/store'
 import { clearRest, restView, startRest, useRest } from '../lib/rest'
 import { positionOf, progressOf, restAfter, setInHand } from '../lib/session'
 import { lastNote } from '../lib/stats'
@@ -56,7 +56,8 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const [swapIdx, setSwapIdx] = useState<number | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [feedback, setFeedback] = useState<NonNullable<WorkoutRecord['feedback']>>('about-right')
-  const [moreOpen, setMoreOpen] = useState(false)
+  // The exercise More was opened for. It stays on that one when the set in hand moves on, so a second tap never reaches the next exercise.
+  const [moreFor, setMoreFor] = useState<number | null>(null)
   // Kept here so the rows stay as they were after a look at the wrap up.
   const [opened, setOpened] = useState<Record<number, boolean>>({})
   // The head is bare over the muscle, and takes the room's colour once the page moves under it.
@@ -96,14 +97,14 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     })
     setAskBusyId(o.exercise.id)
     // For the exercise in hand, the question that follows is in More.
-    if (ei === activeEx && !busy) setMoreOpen(true)
+    if (ei === activeEx && !busy) setMoreFor(setInHand(getState().current?.exercises ?? []).exercise)
     closeSwap()
   }
   const busy = useMachinesBusy(cur.id)
   const machineTaken = (ei: number) => {
     const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
     if (r.kind === 'options') applyOption(ei, r.options[0])
-    else { setMoreOpen(false); setNoMatch(ei); setSwapIdx(ei) }
+    else { setMoreFor(null); setNoMatch(ei); setSwapIdx(ei) }
   }
   const pick = (ei: number, exercise: Exercise) => { actions.swap(ei, exercise); closeSwap() }
 
@@ -146,21 +147,23 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
     const we = cur.exercises[activeEx]
     return (
       <SetPanel key={we.exerciseId + activeEx} we={we} ex={BY_ID[we.exerciseId]} ei={activeEx} si={activeSet} unit={unit}
-        onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)} onMore={() => setMoreOpen(true)} dock={dock} />
+        onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)} onMore={() => setMoreFor(activeEx)} dock={dock} />
     )
   }
 
   const more = () => {
-    if (activeEx < 0) return null
-    const we = cur.exercises[activeEx]
+    const we = moreFor === null ? undefined : cur.exercises[moreFor]
+    if (moreFor === null || !we) return null
+    const left = we.performed.findIndex(s => !s.done), finished = left < 0
+    const place = positionOf(cur.exercises, { ...hand, exercise: moreFor })
     const { ex, first, ramp, best, prTarget } = factsFor(we, state, profile)
     return (
-      <MorePanel we={we} ex={ex} ei={activeEx} si={activeSet} unit={unit}
-        meta={`${cur.name} · ${fmtDuration(elapsed)} so far · ${done} of ${totalSets} sets done · ${where}`}
+      <MorePanel we={we} ex={ex} ei={moreFor} si={finished ? we.performed.length - 1 : left} unit={unit}
+        meta={`${cur.name} · ${fmtDuration(elapsed)} so far · ${done} of ${totalSets} sets done · exercise ${place?.exercise} of ${place?.exercises}`}
         ramp={ramp} best={best} aim={prTarget ? `${fmtWeight(first.weight, unit)} × ${first.reps}` : null}
         prevNote={lastNote(state.history, we.exerciseId)} resting={!!rest}
-        notices={<Notices we={we} cur={cur} profile={profile} busy={busy} ask={askBusyId === we.exerciseId} onAnswered={() => setAskBusyId(null)} open finished={false} onUse={o => applyOption(activeEx, o)} />}
-        onTaken={isMachineLike(ex) ? () => machineTaken(activeEx) : undefined} />
+        notices={<Notices we={we} cur={cur} profile={profile} busy={busy} ask={askBusyId === we.exerciseId} onAnswered={() => setAskBusyId(null)} open finished={finished} onUse={o => applyOption(moreFor, o)} />}
+        onTaken={isMachineLike(ex) && !finished ? () => machineTaken(moreFor) : undefined} />
     )
   }
 
@@ -189,7 +192,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
           </>
         )}
 
-      <Sheet open={moreOpen && activeEx >= 0} onClose={() => setMoreOpen(false)} title="More">{more()}</Sheet>
+      <Sheet open={moreFor !== null} onClose={() => setMoreFor(null)} title="More">{more()}</Sheet>
       {warm.sheet}
       <SwapSheet index={swapIdx} cur={cur} profile={profile} noMatch={swapIdx !== null && noMatch === swapIdx} onOption={applyOption} onPick={pick} onClose={closeSwap} />
     </div>

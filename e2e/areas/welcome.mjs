@@ -212,6 +212,31 @@ export default async function welcome({ open, ok, axe, errors }) {
   await press(six, 'Sign out')
   ok('a slow load can be left by signing out', await landing(six).waitFor().then(() => true, () => false))
 
+  // ---- Reset everything while signed in, then set up again
+  const seven = await phone()
+  await signIn(seven)
+  await seven.locator('nav[aria-label="Main"]').waitFor()
+  await press(seven, 'Settings')
+  await press(seven, /^Danger zone/)
+  await press(seven, 'Reset everything')
+  await says(seven, 'signed in, resetting says the synced copy is kept', /Your synced copy is kept, and comes back when you set up again/)
+  await axe(seven, 'reset, signed in')
+  await press(seven, 'Clear this phone')
+  await setup(seven).waitFor()
+  ok('resetting clears the phone', (await stored(seven)).history.length === 0)
+  await seven.getByRole('textbox', { name: /name/i }).fill('Robin again')
+  for (let i = 0; i < 3; i++) await press(seven, 'Continue')
+  await press(seven, 'Build my plan')
+  await seven.waitForFunction(() => JSON.parse(localStorage.getItem('workstep-v1')).history.length > 0, null, { timeout: 8000 }).catch(() => {})
+  const back = await stored(seven)
+  ok('setting up again brings the workout and the weigh-in back', kept({ ...back, profile: null }) === kept({ ...saved, profile: null }), kept({ ...back, profile: null }))
+  ok('with the new answers', back.profile.name === 'Robin again', back.profile.name)
+  const onServer = await seven.waitForFunction(async () => {
+    const { data } = await (await fetch('/api/state')).json()
+    return data.profile.name === 'Robin again' && data
+  }, null, { timeout: 8000 }).then(h => h.jsonValue(), () => null)
+  ok('and the server still has them', onServer?.history.length === 1 && onServer.bodyLog?.length === 1)
+
   // The browser logs each refusal and each request cut off above; anything beyond them still fails the run.
   for (let i = errors.length - 1; i >= 0; i--) if (errors[i].includes('net::ERR_FAILED')) errors.splice(i, 1)
   for (const status of [400, 422, 401, 500, 500]) {
