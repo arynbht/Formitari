@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "kit": "0.1.0",
+  "kit": "0.2.0",
   "reviewBudget": {
-    "linesPerRun": 400,
-    "cardsPerRun": 3,
-    "minutesPerDay": 45
+    "linesPerRun": 3000,
+    "cardsPerRun": 12,
+    "minutesPerDay": 135
   },
   "riskPaths": {
     "auth": [
@@ -95,5 +95,69 @@
   "branches": {
     "staging": true
   },
-  "notes": "Day-run project. No night runs until sandboxing exists. Everything under riskPaths is needs-you. Review budget set small by the owner."
+  "notes": "Day-run project. No night runs until sandboxing exists. Everything under riskPaths is needs-you. Review budget set small by the owner.",
+  "userOwned": [
+    "reviewBudget.linesPerRun",
+    "reviewBudget.cardsPerRun",
+    "reviewBudget.minutesPerDay"
+  ],
+  "agentPermissions": {
+    "mode": "acceptEdits",
+    "builder": {
+      "allowedTools": [
+        "Edit",
+        "Write",
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git add:*)",
+        "Bash(git commit:*)",
+        "Bash(git log:*)",
+        "Bash(node:*)",
+        "Bash(npx tsc:*)",
+        "Bash(npx vitest:*)",
+        "Bash(npm run:*)",
+        "Bash(npm test:*)",
+        "Bash(npm ci:*)"
+      ]
+    },
+    "reviewer": {
+      "allowedTools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git log:*)",
+        "Bash(node:*)",
+        "Bash(npx tsc:*)",
+        "Bash(npx vitest:*)",
+        "Bash(npm run:*)",
+        "Bash(npm test:*)"
+      ]
+    }
+  },
+  "commands": {
+    "lint": [
+      "npm.cmd",
+      "run",
+      "lint"
+    ],
+    "typecheck": [
+      "npm.cmd",
+      "run",
+      "typecheck"
+    ],
+    "tests": [
+      "npm.cmd",
+      "test",
+      "--",
+      "--changed",
+      "overhaul",
+      "--passWithNoTests"
+    ]
+  },
+  "integration": "overhaul"
 }

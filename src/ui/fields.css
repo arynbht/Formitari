@@ -1,0 +1,36 @@
+/* The profile fields Setup and Settings share. pf- */
+.pf-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+.pf-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.pf-label { font-size: var(--t-sm); font-weight: var(--w-strong); color: var(--text-2); }
+.pf-note { color: var(--text-2); font-size: var(--t-sm); }
+.pf-chips, .pf-presets { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pf-presets .btn { flex: 1 1 auto; min-height: 56px; }
+
+/* One of a few, with what each means: round, the picked one warm */
+.pf-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.pf-choice { display: grid; align-content: center; gap: 2px; min-height: 56px; padding: 10px var(--s5); border: 0; border-radius: var(--r-big); background: var(--field); color: var(--text); text-align: left; cursor: pointer; }
+.pf-choice b { font-weight: var(--w-strong); letter-spacing: -0.015em; }
+.pf-choice span { color: var(--text-2); font-size: var(--t-sm); line-height: 1.35; }
+.pf-choice[aria-pressed='true'] { background: var(--worked); color: var(--worked-ink); }
+.pf-choice[aria-pressed='true'] span { color: var(--worked-ink); }
+.pf-choice:active { transform: scale(0.98); }
+
+/* Equal round targets; fewer to a row as the text grows */
+.pf-per-week .seg, .pf-length .seg { display: grid; justify-self: stretch; }
+.pf-per-week .seg { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); }
+.pf-per-week .seg button { min-height: 56px; padding: 0; font-size: var(--t-xl); font-weight: var(--w-light); }
+.pf-length .seg { grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); }
+
+/* The week on one row where seven 44px days fit, else two */
+.pf-days-field { container-type: inline-size; }
+.pf-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); }
+@container (min-width: 332px) { .pf-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.pf-days .chip { padding: 0; min-width: 0; }
+
+/* A choice that is off has no ground at all, so it can't be taken for one that is waiting */
+.pf .chip:disabled { background: transparent; color: var(--text-2); opacity: 0.5; }
+
+/* In Settings the fields sit on something that floats, so their grounds step off it */
+.st-list .pf { --field: var(--deep); --raised: var(--float-press); }
+
+@media (prefers-reduced-motion: reduce) { .pf-choice:active { transform: none; } }

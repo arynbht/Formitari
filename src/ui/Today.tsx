@@ -1,40 +1,66 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Play, SkipForward, TriangleAlert, Zap } from 'lucide-react'
-import type { AppState, Basis, Profile, Setup } from '../types'
-import { BY_ID } from '../data/exercises'
-import { generateWorkout } from '../lib/generator'
-import { describePlates } from '../lib/plates'
-import { bestSet, beats } from '../lib/pr'
-import { freshnessOffer } from '../lib/recovery'
-import { describeRamp, rampSets } from '../lib/warmup'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Moon, TriangleAlert } from 'lucide-react'
+import type { AppState, CustomDay, Profile, Setup, WorkoutRecord } from '../types'
+import { CIRCUIT_MINUTES } from '../lib/circuit'
+import { EMPHASES } from '../lib/emphasis'
+import { AREAS, extraTime, STRETCH_MINUTES, stretchTotal, type Area } from '../lib/mobility'
+import { DOW, trainingDays } from '../lib/schedule'
 import { actions } from '../lib/store'
-import { slotAt } from '../lib/plan'
-import { lastNote, weekStreak } from '../lib/stats'
-import { fmtWeight, todayISO } from '../lib/units'
-import { minutesLabel, Notice, Seg } from './kit'
+import { planToday, startingStretchMinutes } from '../lib/today'
+import { dow, todayISO } from '../lib/units'
+import './today.css'
+import { EmphasisPick } from './EmphasisPick'
+import { Chip, Dock, minutesLabel, Notice, Seg, Sheet, State } from './kit'
+import { Movement } from './Movement'
+import { TodayLift } from './today/TodayLift'
+import { TodayCircuit, TodayStretch } from './today/TodayTimed'
 
-const BASIS_LABEL: Partial<Record<Basis, string>> = {
-  estimate: 'Estimated', transfer: 'From a similar lift', 'rep-increase': '+1 rep', 'load-increase': 'Heavier', 'easy-jump': 'Heavier', repeat: 'Repeat',
-  stalled: 'Reset', 'mixed-load': 'Hold', hold: 'Hold', deload: 'Deload', comeback: 'Comeback', 'added-load': 'Add load', 'first-time': 'First time',
-}
 const MINUTES = [20, 30, 45, 60, 90]
-const SETUPS: { value: Setup; label: string }[] = [{ value: 'home', label: 'My gear' }, { value: 'hotel', label: 'Hotel' }, { value: 'bodyweight', label: 'Bodyweight' }]
+const SETUPS: { value: Setup; label: string }[] = [
+  { value: 'home', label: 'My gear' }, { value: 'dumbbells', label: 'Dumbbells only' }, { value: 'hotel', label: 'Hotel' }, { value: 'bodyweight', label: 'Bodyweight' },
+]
+// Each kind of session the day can be; a stretch session is a 'mobility' record.
+const SESSIONS: { value: NonNullable<WorkoutRecord['kind']>; label: string }[] = [
+  { value: 'lift', label: 'Lift' }, { value: 'mobility', label: 'Stretch' }, { value: 'circuit', label: 'Circuit' },
+]
+
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const dayName = (d: CustomDay) => (d.kind === 'workout' ? d.name : d.kind === 'stretch' ? 'Stretch' : 'Rest')
+
+type Choice = 'day' | 'time' | 'gear' | 'focus' | 'kind'
 
 export function Today({ state, profile }: { state: AppState; profile: Profile }) {
   const today = todayISO()
-  const ov = state.todayMinutes?.date === today ? state.todayMinutes : undefined
-  const minutes = ov?.minutes ?? profile.sessionMinutes
-  const setup: Setup = ov?.setup ?? 'home'
   const [open, setOpen] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<Choice | null>(null)
+  // A day of the user's own week picked by hand; it lasts as long as the screen does.
+  const [picked, setPicked] = useState<number>()
+  const [stretchMinutes, setStretchMinutes] = useState(() => startingStretchMinutes(state.history, profile, today))
+  const [areas, setAreas] = useState<Area[]>([])
+  const [circuitMinutes, setCircuitMinutes] = useState<number>(20)
 
-  const gen = useMemo(
-    () => generateWorkout({ profile, history: state.history, seq: state.cursor, setup, minutes, today, weightPlan: state.weightPlan }),
-    [profile, state.history, state.cursor, setup, minutes, today, state.weightPlan],
+  const { history, cursor, todayMinutes, weightPlan } = state
+  const plan = useMemo(
+    () => planToday({ state: { history, cursor, todayMinutes, weightPlan }, profile, today, now: Date.now(), stretchMinutes, areas, circuitMinutes, weekday: picked }),
+    [history, cursor, todayMinutes, weightPlan, profile, today, stretchMinutes, areas, circuitMinutes, picked],
   )
-  const slotNo = (state.cursor % (profile.daysPerWeek)) + 1
-  const streak = weekStreak(state.history, profile.daysPerWeek, today)
-  const next = slotAt(profile, state.cursor + 1)
-  const offer = useMemo(() => freshnessOffer(profile, state.cursor, state.history), [profile, state.cursor, state.history])
+  const { kind, weekday: ownDay, rest, stretchDay, minutes, setup, hasDumbbells, dumbbellsHelp, emphasis, workout: gen, stretches, circuit: circuitPlan, offer } = plan
+  // Following Custom, the day is the user's own: only the day and the gear are chosen here.
+  const own = ownDay !== null
+  const stretch = kind === 'mobility'
+  const circuit = kind === 'circuit'
+  const lift = !stretch && !circuit && !rest
+  const todayKind = todayMinutes?.date === today ? todayMinutes.kind : undefined
+  // A day off the plan, with nothing picked or trained today. The next lift is still there to start.
+  const restDay = !own && lift && !todayKind && !trainingDays(profile).includes(dow(today)) &&
+    !history.some(h => h.date === today && h.status === 'completed')
+  // Warm-up drills lead the exercise list; the finisher and cool-down stay under "After the lifting".
+  const after = gen.extras.filter(x => x.kind !== 'warmup')
+  const weekday = new Date().toLocaleDateString([], { weekday: 'long' })
+  const date = new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })
+  const setCount = gen.exercises.reduce((n, e) => n + e.planned.length, 0)
+  const warmMoves = stretches.filter(x => x.kind === 'warmup').length
+  const toggleArea = (a: Area) => setAreas(list => (list.includes(a) ? list.filter(x => x !== a) : [...list, a]))
 
   if (state.current) {
     const c = state.current
@@ -46,95 +72,169 @@ export function Today({ state, profile }: { state: AppState; profile: Profile })
     )
   }
 
+  const start = stretch ? (
+    <button type="button" className="btn primary block td-start" aria-label={`Start stretching · ${minutesLabel(stretchTotal(stretches))}`} onClick={() => actions.startStretch(stretches, plan.stretchMinutes, setup)}>
+      Start · {minutesLabel(stretchTotal(stretches))}
+    </button>
+  ) : circuitPlan ? (
+    <button type="button" className="btn primary block td-start" aria-label={`Start circuit · ${minutesLabel(circuitPlan.seconds)}`} disabled={!circuitPlan.stations.length} onClick={() => actions.startCircuit(circuitPlan, circuitMinutes, setup)}>
+      Start
+    </button>
+  ) : (
+    <button type="button" className="btn primary block td-start" aria-label={`Start workout · ${minutesLabel(gen.seconds)}`} disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, own ? Math.round(gen.seconds / 60) : minutes)}>
+      Start
+    </button>
+  )
+
+  const closeSheet = () => setSheet(null)
+  const choose = (next: Choice) => { setOpen(null); setSheet(next) }
+  const gearLabel = SETUPS.find(o => o.value === setup)?.label ?? 'My gear'
+  const emphasisLabel = emphasis !== 'none' ? EMPHASES.find(e => e.id === emphasis)?.label : undefined
+  // Gentle days, circuits and the user's own days take no emphasis, so they offer none.
+  const canFocus = !own && lift && !gen.day.gentle
+  // Changing the gear on an own day leaves the kind of session picked for Auto as it was.
+  const setGear = (next: Setup) => actions.setToday(minutes, next, own ? todayKind : kind)
+  /** A word of the sentence: it shows today's value and opens the sheet that changes it. `tail` is what follows it. */
+  const word = (id: Choice, name: string, value: string, tail = '', shown = value.toLowerCase()): ReactNode => (
+    <button type="button" className="td-word" aria-haspopup="dialog" aria-label={`${name}: ${value}`} onClick={() => choose(id)}><span>{shown}</span>{tail}</button>
+  )
+  const time = `${stretch ? stretchMinutes : circuit ? circuitMinutes : minutes} min`
+  const kindLabel = SESSIONS.find(o => o.value === kind)?.label ?? 'Lift'
+  // The line under the name, as drawn: how long, and how many. The rest is for screen readers.
+  const facts = stretch
+    ? [`${Math.round(stretchTotal(stretches) / 60)} min`, `${stretches.length - warmMoves - 1} stretches`]
+    : rest ? [] : circuitPlan
+      ? circuitPlan.stations.length ? [`${Math.round(circuitPlan.seconds / 60)} min`, `${circuitPlan.stations.length} stations`] : []
+      : gen.exercises.length ? [`${Math.round(gen.seconds / 60)} min`, `${gen.exercises.length} exercises`] : []
+  const unseen = [date, ...(circuitPlan?.stations.length ? [`${circuitPlan.rounds} rounds`] : []),
+    ...(lift && gen.exercises.length ? [`${setCount} sets`, ...(gen.trimmed ? [`fitted to ${minutes} min`] : [])] : [])]
+
   return (
-    <div className="stack-lg">
-      <div className="page-head">
-        <h1>{gen.day.name}</h1>
-        <p className="muted">Day {slotNo} of {profile.daysPerWeek}{streak > 0 ? ` · ${streak}-week streak` : ''} · then {next.name}</p>
+    <div className="td">
+      <header className="td-head">
+        <h1>{stretch ? (stretchDay ? 'Stretch day' : 'Stretch') : circuit ? 'Circuit' : rest ? 'Rest day' : gen.day.name}</h1>
+        <p className="td-meta">{[weekday, ...facts].join(', ')}<span className="td-sr">, {unseen.join(', ')}</span></p>
+      </header>
+
+      <div className="td-sentence">
+        {own ? (<>
+          {word('day', 'Day', DAY_NAMES[ownDay], rest ? '' : ',', `${DAY_NAMES[ownDay]}’s plan`)}
+          {!rest && word('gear', 'Gear', gearLabel)}
+        </>) : (<>
+          {word('kind', 'Session', kindLabel, ' for', kindLabel)}
+          {word('time', 'Time', time, ',')}
+          {!stretch && word('gear', 'Gear', gearLabel, canFocus ? ',' : '')}
+          {stretch && word('focus', 'Focus', areas.length ? areas.join(', ') : 'Any focus')}
+          {canFocus && word('focus', 'Focus', emphasisLabel ?? 'Any focus', '', emphasisLabel ? `${emphasisLabel.toLowerCase()} focus` : 'any focus')}
+        </>)}
       </div>
 
-      <div className="stack-sm">
-        <div className="row wrap" style={{ gap: 'var(--s3)' }}>
-          <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => actions.setToday(m, setup)} />
+      {restDay && <p className="td-rest"><Moon size={18} aria-hidden="true" /> <span><b>Rest day.</b> {gen.day.name} is next, if you want it today.</span></p>}
+
+      {rest ? (
+        <p className="td-rest"><Moon size={18} aria-hidden="true" /> <span>Nothing planned. Another day can be picked above.</span></p>
+      ) : stretch ? (
+        <TodayStretch stretches={stretches} areas={areas} seconds={stretchTotal(stretches)} warmMoves={warmMoves} />
+      ) : circuitPlan ? (
+        <TodayCircuit circuit={circuitPlan} unit={profile.unit} />
+      ) : (<>
+        {gen.feasibility.status === 'infeasible' && (
+          <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>
+            {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
+        )}
+        {gen.feasibility.status === 'limited' && (
+          <Notice tone="warn"><b className="row" style={{ gap: 6 }}><TriangleAlert size={16} /> Limited session</b><span>{gen.feasibility.reason}</span>
+            {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}
+            {dumbbellsHelp && <span><button type="button" className="btn sm" onClick={() => actions.setToday(minutes, 'dumbbells', kind)}>Use dumbbells only</button></span>}</Notice>
+        )}
+        {gen.exercises.length > 0
+          ? <TodayLift gen={gen} history={history} profile={profile} quiet={restDay} open={open} setOpen={setOpen} />
+          : own ? <State kind="empty" title="No exercises yet">Add them to this day in Plan, or pick another day above.</State> : (
+            <State
+              kind="empty"
+              title="Nothing to build yet"
+              action={<>
+                {dumbbellsHelp && <button type="button" className="btn" onClick={() => actions.setToday(minutes, 'dumbbells', kind)}>Use dumbbells only</button>}
+                {setup !== 'hotel' && <button type="button" className="btn" onClick={() => actions.setToday(minutes, 'hotel', kind)}>Use hotel gear</button>}
+                {setup !== 'bodyweight' && <button type="button" className="btn" onClick={() => actions.setToday(minutes, 'bodyweight', kind)}>Use bodyweight</button>}
+              </>}
+            >This day needs gear you haven’t added. Add equipment in Settings, or switch today’s gear.</State>
+          )}
+        {offer && (
+          <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
+            <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
+            <span><button type="button" className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
+        )}
+        {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter{own ? '' : ' and each lift has one set fewer'}. You’ll come back stronger.</span></Notice>}
+
+        {gen.exercises.length > 0 && after.length > 0 && (
+          <section className="td-block">
+            <div className="td-block-head"><h2>After the lifting</h2></div>
+            <section aria-label="Finisher and cool-down">
+              <ul className="td-plain">{after.map(x => (
+                <li key={x.id} className="td-extra">
+                  <span className="td-extra-text"><span className="td-name">{x.name}</span><span className="td-extra-cue">{x.cue}</span></span>
+                  <span className="td-extra-time num">{extraTime(x)}</span>
+                </li>))}</ul>
+            </section>
+          </section>
+        )}
+      </>)}
+
+      {profile.split === 'special' && <Movement state={state} />}
+
+      {!own && (
+        <div className="td-end">
+          <p className="td-plan">{lift ? `Day ${plan.slot} of ${profile.daysPerWeek} · then ${plan.nextName}` : `Your plan stays on ${gen.day.name}`}</p>
+          <button type="button" className="btn quiet" onClick={() => actions.skipDay()}>Skip this day</button>
         </div>
-        <Seg label="Gear today" value={setup} options={SETUPS} onChange={s => actions.setToday(minutes, s)} />
-      </div>
-
-      {gen.feasibility.status === 'infeasible' && (
-        <Notice tone="bad"><b>Not enough equipment</b><span>{gen.feasibility.reason} Change your gear in Settings, or switch today’s gear above.</span>
-          {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
-      )}
-      {gen.feasibility.status === 'limited' && (
-        <Notice tone="warn"><b className="row" style={{ gap: 6 }}><TriangleAlert size={16} /> Limited session</b><span>{gen.feasibility.reason}</span>
-          {gen.feasibility.alternatives.map(a => <span key={a}>· {a}</span>)}</Notice>
-      )}
-      {offer && (
-        <Notice tone="info"><b>{offer.because.join(' and ')} {offer.because.length > 1 ? 'are' : 'is'} still recovering</b>
-          <span>You trained {offer.because.length > 1 ? 'them' : 'it'} in the last 48 hours. {offer.name} is fresher today.</span>
-          <span><button className="btn sm" onClick={() => actions.jumpTo(offer.ahead)}>Do {offer.name} instead</button></span></Notice>
-      )}
-      {gen.deload && <Notice tone="info"><b>Deload week</b><span>Loads are about 10% lighter and each lift has one set fewer. You’ll come back stronger.</span></Notice>}
-
-      {gen.exercises.length > 0 ? (
-        <section className="panel" aria-label="Today's exercises">
-          <ul className="list">
-            {gen.exercises.map((e, i) => {
-              const ex = BY_ID[e.exerciseId]; const first = e.planned[0]
-              const isOpen = open === e.exerciseId
-              return (
-                <li key={e.exerciseId}>
-                  <button className="ex-row" onClick={() => setOpen(isOpen ? null : e.exerciseId)} aria-expanded={isOpen}>
-                    <span className="ex-idx">{i + 1}</span>
-                    <span>
-                      <span className="ex-name">{e.name}</span>
-                      <span className="ex-meta" style={{ display: 'block' }}>
-                        {e.planned.length} × {first.reps}{ex.hold ? ' s' : ''} · {first.weight > 0 ? fmtWeight(first.weight, profile.unit) : ex.equipment === 'Bodyweight' ? 'Bodyweight' : 'Pick a load'}
-                      </span>
-                    </span>
-                    <span className="row" style={{ gap: 6 }}>
-                      {e.pair && <span className="tag pair-tag">Superset</span>}
-                      {BASIS_LABEL[e.basis] && <span className="tag">{BASIS_LABEL[e.basis]}</span>}
-                      <ChevronDown size={16} style={{ transform: isOpen ? 'rotate(180deg)' : undefined, transition: 'transform 160ms var(--ease-out)' }} />
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <div className="ex-detail" style={{ padding: '0 var(--s4) var(--s3) calc(28px + var(--s3) + var(--s4))' }}>
-                      <span><strong>Why this number.</strong> {e.why}</span>
-                      <span><strong>How.</strong> {ex.cue}</span>
-                      {(e.role === 'lead' || e.role === 'compound') && ex.equipment !== 'Bodyweight' && rampSets(ex, first.weight, profile).length > 0 && (
-                        <span><strong>Warm up.</strong> {describeRamp(rampSets(ex, first.weight, profile), profile)}, then your working sets.</span>)}
-                      {ex.equipment === 'Barbell' && first.weight > 0 && describePlates(first.weight, profile.unit) && <span><strong>Plates.</strong> {describePlates(first.weight, profile.unit)}</span>}
-                      {(() => { const b = bestSet(state.history, e.exerciseId); return b && first.weight > 0 ? <span><strong>{beats(b, first.weight, first.reps) ? 'New best target.' : 'Best so far.'}</strong> {fmtWeight(b.weight, profile.unit)} × {b.reps}</span> : null })()}
-                      {lastNote(state.history, e.exerciseId) && <span><strong>Your note.</strong> {lastNote(state.history, e.exerciseId)}</span>}
-                      <span>Rest {Math.round(e.restSec / 60 * 10) / 10 >= 1 ? `${Math.round(e.restSec / 6) / 10} min` : `${e.restSec}s`} · {ex.tier}</span>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ) : null}
-      {gen.exercises.length > 0 && gen.extras.length > 0 && (
-        <section className="panel" aria-label="Finisher and cool-down">
-          <div style={{ padding: 'var(--s3) var(--s4) 0' }}><h2>After the lifting</h2></div>
-          <ul className="list">{gen.extras.map(x => (
-            <li key={x.id} className="ex-row" style={{ cursor: 'default' }}><span className="ex-idx" /><span><span className="ex-name">{x.name}</span><span className="ex-meta" style={{ display: 'block' }}>{x.cue}</span></span><span className="tag">{x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span></li>))}</ul>
-        </section>
-      )}
-      {gen.exercises.length === 0 && (
-        <div className="panel empty"><Dumbbell size={24} /><h2>Nothing to build yet</h2><p>This day needs gear you haven’t added. Add equipment in Settings or pick “Hotel” or “Bodyweight” above.</p></div>
       )}
 
-      <div className="stack-sm sticky-cta">
-        <button className="btn primary block" disabled={!gen.exercises.length} onClick={() => actions.start(gen, setup, minutes)}>
-          <Play size={18} fill="currentColor" /> Start workout · {minutesLabel(gen.seconds)}
-        </button>
-        <div className="row between">
-          <span className="muted xs row" style={{ gap: 4 }}><Zap size={12} /> {gen.exercises.length} exercises{gen.trimmed ? ` · fitted to ${minutes} min` : ''}</span>
-          <button className="btn quiet sm" onClick={() => actions.skipDay()}><SkipForward size={16} /> Skip this day</button>
+      {own && (
+        <Sheet open={sheet === 'day'} onClose={closeSheet} title="Day">
+          <div className="td-sheet">
+            <div className="td-areas" role="group" aria-label="Day of your week">
+              {profile.custom!.days.map((d, i) => (
+                <Chip key={DOW[i]} on={i === ownDay} onClick={() => { setPicked(i); closeSheet() }}>{DOW[i]}, {dayName(d)}</Chip>
+              ))}
+            </div>
+          </div>
+        </Sheet>
+      )}
+
+      <Sheet open={sheet === 'time'} onClose={closeSheet} title="Time">
+        <div className="td-sheet">
+          {stretch
+            ? <Seg label="Stretch length" value={stretchMinutes} options={STRETCH_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={m => { setStretchMinutes(m); closeSheet() }} />
+            : circuit
+              ? <Seg label="Circuit length" value={circuitMinutes} options={CIRCUIT_MINUTES.map(m => ({ value: m as number, label: `${m} min` }))} onChange={m => { setCircuitMinutes(m); closeSheet() }} />
+              : <Seg label="Time available" value={minutes} options={MINUTES.map(m => ({ value: m, label: `${m} min` }))} onChange={m => { actions.setToday(m, setup, kind); closeSheet() }} />}
         </div>
-      </div>
+      </Sheet>
+      <Sheet open={sheet === 'gear'} onClose={closeSheet} title="Gear">
+        <div className="td-sheet td-gear">
+          <Seg label="Gear today" value={setup} options={SETUPS.map(o => (o.value === 'dumbbells' && !hasDumbbells ? { ...o, disabled: true, reasonId: 'td-no-dumbbells' } : o))} onChange={setGear} />
+          {!hasDumbbells && <p className="td-ctl-note" id="td-no-dumbbells">Your gear has no dumbbells, so Dumbbells only is off.</p>}
+        </div>
+      </Sheet>
+      <Sheet open={sheet === 'focus'} onClose={closeSheet} title="Focus">
+        {stretch ? (
+          <div className="td-sheet">
+            <div className="td-areas" role="group" aria-label="Areas to focus on">
+              {(Object.keys(AREAS) as Area[]).map(a => <Chip key={a} on={areas.includes(a)} onClick={() => toggleArea(a)}>{a}</Chip>)}
+            </div>
+            <p className="td-ctl-note">Optional. With nothing picked, it follows what you trained in the last two days.</p>
+          </div>
+        ) : <EmphasisPick value={emphasis} note={gen.emphasisNote} onChange={e => actions.setToday(minutes, setup, kind, e)} />}
+      </Sheet>
+      <Sheet open={sheet === 'kind'} onClose={closeSheet} title="Kind of session">
+        <div className="td-sheet">
+          <Seg label="Session" value={kind} options={SESSIONS} onChange={k => { actions.setToday(minutes, setup, k); closeSheet() }} />
+        </div>
+      </Sheet>
+
+      {/* A day with nothing to start has only the tabs; Auto's short-of-gear day keeps its button in the page. */}
+      {stretch || circuit || gen.exercises.length ? <Dock>{start}</Dock> : !own && <div className="td-idle">{start}</div>}
     </div>
   )
 }

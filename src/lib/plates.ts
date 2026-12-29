@@ -1,5 +1,5 @@
 import type { Unit } from '../types'
-import { displayWeight, toKg } from './units'
+import { displayWeight } from './units'
 
 const PLATES: Record<Unit, number[]> = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] }
 export const BAR: Record<Unit, number> = { kg: 20, lb: 45 }
@@ -19,4 +19,3 @@ export function describePlates(totalKg: number, unit: Unit): string | null {
   if (!r.plates.length) return `Bar only (${BAR[unit]} ${unit})`
   return `Per side: ${r.plates.join(' + ')}${r.exact ? '' : ' (closest)'}`
 }
-export const kgFromDisplay = toKg

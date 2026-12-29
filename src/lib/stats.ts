@@ -1,8 +1,11 @@
 import type { Exercise, Muscle, Setup, WorkoutExercise, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
-import { addDays, daysBetween, epley, todayISO } from './units'
+import { sameKit } from './kit'
+import { addDays, daysBetween, dow, epley, todayISO } from './units'
 
 export const completed = (h: WorkoutRecord[]) => h.filter(r => r.status === 'completed')
+/** A lifting session: not a stretch session or a circuit, which add to a day without being its training. */
+export const isLift = (r: WorkoutRecord) => !r.kind || r.kind === 'lift'
 export const doneSets = (we: WorkoutExercise) => we.performed.filter(s => s.done && s.reps > 0)
 
 /** Best estimated 1RM-equivalent for one exercise in one session. */
@@ -19,7 +22,7 @@ export interface Last { record: WorkoutRecord; we: WorkoutExercise }
 export function lastSessionOf(history: WorkoutRecord[], id: string, setup?: Setup): Last | null {
   for (const r of history) {
     if (r.status !== 'completed') continue
-    if (setup && r.setup !== setup) continue
+    if (setup && !sameKit(r.setup, setup)) continue
     const we = r.exercises.find(e => e.exerciseId === id && !e.skipped && doneSets(e).length > 0)
     if (we) return { record: r, we }
   }
@@ -28,7 +31,7 @@ export function lastSessionOf(history: WorkoutRecord[], id: string, setup?: Setu
 export function recentSessionsOf(history: WorkoutRecord[], id: string, setup: Setup, n: number): Last[] {
   const out: Last[] = []
   for (const r of history) {
-    if (r.status !== 'completed' || r.setup !== setup) continue
+    if (r.status !== 'completed' || !sameKit(r.setup, setup)) continue
     const we = r.exercises.find(e => e.exerciseId === id && !e.skipped && doneSets(e).length > 0)
     if (we) { out.push({ record: r, we }); if (out.length >= n) break }
   }
@@ -65,8 +68,14 @@ export function weeklyVolume(history: WorkoutRecord[], today = todayISO(), days 
   return out
 }
 export const WEEKLY_TARGET: Record<string, number> = { Beginner: 8, Intermediate: 12, Advanced: 14 }
+/** Muscles with no weekly set target: their work counts toward volume but never pulls picks toward them. */
+export const UNTARGETED: ReadonlySet<Muscle> = new Set<Muscle>(['Traps', 'Forearms', 'Adductors', 'Abductors'])
+/** Weekly hard-set target for a muscle; 0 means it has none. */
+export const weeklyTarget = (muscle: Muscle, exp: string): number =>
+  (UNTARGETED.has(muscle) ? 0 : muscle === 'Core' ? 6 : WEEKLY_TARGET[exp] ?? 12)
 export function deficit(muscle: Muscle, vol: Record<string, number>, exp: string): number {
-  const target = (muscle === 'Core' ? 6 : WEEKLY_TARGET[exp] ?? 12)
+  const target = weeklyTarget(muscle, exp)
+  if (target === 0) return 0
   return Math.max(0, (target - (vol[muscle] ?? 0)) / target)
 }
 
@@ -77,10 +86,12 @@ export function medianGap(dates: string[]): number | null {
   return gaps[Math.floor(gaps.length / 2)]
 }
 
+export const mondayOf = (iso: string) => addDays(iso, -dow(iso))
+
+/** Training weeks in a row. Stretch sessions and circuits don't count toward a week. */
 export function weekStreak(history: WorkoutRecord[], daysPerWeek: number, today = todayISO()): number {
-  const done = completed(history)
-  const monday = (iso: string) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayISO(d) }
-  let weekStart = monday(today), streak = 0
+  const done = completed(history).filter(isLift)
+  let weekStart = mondayOf(today), streak = 0
   for (let i = 0; i < 52; i++) {
     const end = addDays(weekStart, 7)
     const n = done.filter(r => r.date >= weekStart && r.date < end).length
