@@ -113,7 +113,7 @@ describe('building a week (A2)', () => {
     expect(emptyWeek(5)).toEqual({ days: Array.from({ length: 7 }, () => ({ kind: 'rest' })), editedAt: 5 })
   })
 
-  it('starts from the week WorkStep would have given', () => {
+  it('starts from the week Formitari would have given', () => {
     const profile: Profile = { ...base, stretchDays: [2] }
     const week = autoWeek(profile, [], 0, TODAY, 7)
     expect(week.editedAt).toBe(7)

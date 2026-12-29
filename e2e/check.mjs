@@ -140,7 +140,9 @@ const app = given ? { url: given, stop: async () => {} } : await startApp()
 const browser = await chromium.launch({ executablePath: browserPath(), headless: true })
 try {
   const queue = [...wanted]
-  const lanes = Math.min(queue.length, Math.max(2, Math.min(6, Math.floor(availableParallelism() / 2))))
+  // Half the processors, but all of them on a small machine (CI has four), where half would take too long.
+  const cores = availableParallelism()
+  const lanes = Math.min(queue.length, Math.max(2, Math.min(4, cores), Math.min(6, Math.floor(cores / 2))))
   await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) await runArea(browser, app.url, queue.shift()) }))
 } finally {
   await browser.close()

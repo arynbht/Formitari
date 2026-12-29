@@ -95,7 +95,7 @@ describe('calendar export', () => {
     const ics = trainingCalendar(withStretch, '18:30', '2026-01-20')
     const ev = events(ics)
     expect(ev.length).toBe(6)
-    const str = ev.filter(e => e.includes('SUMMARY:WorkStep stretch day'))
+    const str = ev.filter(e => e.includes('SUMMARY:Formitari stretch day'))
     expect(str.length).toBe(2)
     expect(str[0]).toContain('UID:workstep-stretch-2@workstep.local')
     expect(str[0]).toContain('RRULE:FREQ=WEEKLY;BYDAY=WE')
@@ -104,7 +104,7 @@ describe('calendar export', () => {
     expect(str[0]).toContain('DESCRIPTION:Time to stretch')
   })
   it('lifting reminders are the same with or without stretch days', () => {
-    const lifts = (p: Profile) => events(trainingCalendar(p, '18:30', '2026-01-20')).filter(e => e.includes('SUMMARY:WorkStep training day'))
+    const lifts = (p: Profile) => events(trainingCalendar(p, '18:30', '2026-01-20')).filter(e => e.includes('SUMMARY:Formitari training day'))
     expect(lifts(withStretch)).toEqual(lifts(base))
     expect(events(trainingCalendar(base, '18:30', '2026-01-20')).length).toBe(4)
   })

@@ -106,7 +106,7 @@ export function Onboarding() {
       </div>
 
       <div className="ob-ask">
-        {step === 0 && <h2 className="ob-hello">Set up WorkStep</h2>}
+        {step === 0 && <h2 className="ob-hello">Set up Formitari</h2>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>

@@ -30,7 +30,7 @@ export function Privacy() {
 
       <section>
         <h2>What is kept on this phone</h2>
-        <p>This browser keeps it, so WorkStep works without a connection:</p>
+        <p>This browser keeps it, so Formitari works without a connection:</p>
         <ul>
           <li>Your plan: name, goal, experience, schedule, units, body weight, equipment, tight spots and exercise choices.</li>
           <li>Your workouts, weigh-ins, waist measurements, cardio minutes and weight plan.</li>
@@ -75,7 +75,7 @@ export function Privacy() {
       <section>
         <h2>How to delete it</h2>
         <p>Settings, then Danger zone, then Reset everything removes your plan and history from this phone only. The reset doesn’t remove the server’s copy, but setting up again on this phone can overwrite it with an empty history. Workouts and weigh-ins can then be lost for good, so export a backup before you reset.</p>
-        <p>To remove everything WorkStep keeps on this phone, clear this site’s data in your browser’s settings.</p>
+        <p>To remove everything Formitari keeps on this phone, clear this site’s data in your browser’s settings.</p>
         <p>The app can’t yet delete your account or the server’s copy. How to ask for that, and how long it is kept: to confirm.</p>
       </section>
     </main>

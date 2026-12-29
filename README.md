@@ -1,6 +1,8 @@
-# WorkStep
+# Formitari
 
 A strength app for phones that decides today's workout from your goal, experience, gear, time and history, then tells you what to lift and why. React 19 + TypeScript + Vite, with Better Auth and Turso on the server.
+
+It was called WorkStep until December 2026. The repository, the keys the phone saves under (`workstep-v1` and the rest), the `workstep_state` table and the calendar events' `UID`s keep that name on purpose: changing them would lose people's data or double their reminders.
 
 ## Run
 
@@ -33,7 +35,7 @@ The full check looks for Edge, Chrome or Chromium where each is usually installe
 - **Progression:** double progression with starting-weight estimates, strength carried between similar exercises, reps in reserve, added load for bodyweight moves, comeback after a break, stalls and deloads. Every number says why.
 - **Stretch and circuit:** timed sessions picked from Today.
 - **In the gym:** set logging, rest timer, supersets, warm-up ramps, plate maths, swaps, skips, notes, PR targets, finisher and cool-down. A session can be put away and come back to.
-- **Plan:** Auto (WorkStep picks) or Custom (you build Monday to Sunday), an exercise library with more, less and never, and program codes.
+- **Plan:** Auto (Formitari picks) or Custom (you build Monday to Sunday), an exercise library with more, less and never, and program codes.
 - **Progress:** weekly sets per muscle, strength over time, history, records, streak and logged cardio.
 - **Body:** weigh-ins, waist, and a weight-loss plan with a calorie floor, checked against your real trend.
 - **Settings:** training, schedule, tight spots, gear, units, calendar reminders (.ics), account, backup and restore, CSV import, reset.

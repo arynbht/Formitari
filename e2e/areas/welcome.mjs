@@ -5,7 +5,7 @@ export const complete = true
 export default async function welcome({ open, ok, axe, errors }) {
   const email = `welcome-${Date.now()}@example.test`, password = 'check-password-workstep'
   const landing = p => p.getByRole('heading', { name: 'Know what to lift today' })
-  const setup = p => p.getByRole('heading', { name: 'Set up WorkStep' })
+  const setup = p => p.getByRole('heading', { name: 'Set up Formitari' })
   const failed = p => p.getByRole('heading', { name: 'Couldn’t load your account' })
   const press = (p, name) => p.getByRole('button', { name, exact: typeof name === 'string' }).click()
   const submit = (p, name) => p.locator('form').getByRole('button', { name })
@@ -188,7 +188,7 @@ export default async function welcome({ open, ok, axe, errors }) {
 
   await press(four, 'Create account')
   await four.getByLabel('Account email').fill(email)
-  await four.getByRole('link', { name: 'What WorkStep stores' }).click()
+  await four.getByRole('link', { name: 'What Formitari stores' }).click()
   await four.getByRole('heading', { name: 'Privacy' }).waitFor()
   await says(four, 'the privacy page is marked as a draft', 'Draft, waiting for approval')
   for (const part of ['What is kept on this phone', 'What is kept on the server', 'Where it is', 'Why it is kept', 'How to export it', 'How to delete it'])
