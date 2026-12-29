@@ -1,0 +1,68 @@
+/* Motion. Loads last. It says something or is left out: a press, what opens and where from, a set
+   done, the rest timer, a muscle filling. Screens and lists are simply there. Everything can be
+   interrupted, and all of it stops when the phone asks for reduced motion. Text never fades through
+   low contrast: reveals use clip and height. */
+
+@keyframes m-row { from { clip-path: inset(0 0 100% 0); transform: translateY(-4px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+
+/* ---- Things that open: height grows, content unrolls inside it ---- */
+.m-open { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms var(--ease-out); }
+.m-open > * { min-height: 0; overflow: hidden; }
+@starting-style { .m-open { grid-template-rows: 0fr; } }
+.m-open > * > * { animation: m-row 220ms var(--ease-out) 20ms backwards; }
+
+/* Settings sections open and close both ways */
+.st-fold-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 180ms var(--ease-out), visibility 0s 180ms; }
+.st-fold-body[data-open='true'] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 240ms var(--ease-out), visibility 0s; }
+.st-fold-clip { min-height: 0; overflow: hidden; }
+.st-fold-in { transform: translateY(-6px); transition: transform 180ms var(--ease-out); }
+.st-fold-body[data-open='true'] .st-fold-in { transform: none; transition-duration: 240ms; }
+.st-fold-btn[aria-expanded='true'] .st-fold-sum { visibility: visible; opacity: 0; transition: opacity 120ms ease; }
+.st-fold-sum { transition: opacity 160ms ease 60ms; }
+
+/* Native <details> (Plan's weekday chooser), where the browser supports it */
+@supports selector(::details-content) {
+  .plan-days { interpolate-size: allow-keywords; }
+  .plan-days::details-content { height: 0; overflow: clip; transition: height 240ms var(--ease-out), content-visibility 240ms allow-discrete; }
+  .plan-days[open]::details-content { height: auto; }
+}
+
+/* Notices arrive the same way */
+.notice { animation: m-row 220ms var(--ease-out) backwards; }
+
+/* Chevrons turn on a slightly longer curve than presses */
+.td-chev, .st-fold-chev, .ss-hint-chev, .prog-more svg, .ss-card .ss-open svg { transition: transform 200ms var(--ease-out); }
+.prog-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+/* ---- A press shrinks. Colours change at once: text fading between two grounds is unreadable halfway ---- */
+.btn, .icon-btn, .chip, .seg button, .choice, .plan-btn {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.tab { transition: transform var(--dur-press) var(--ease-out); }
+.plan-rot li { transition: background-color 160ms ease; }
+
+/* ---- Finishing a set: the check springs in and a ring goes out ---- */
+.check { position: relative; transition: transform var(--dur-press) var(--ease-out), background-color 160ms ease, color 160ms ease; }
+.check[aria-pressed='true'] svg { animation: m-tick 240ms cubic-bezier(0.34, 1.25, 0.64, 1); }
+@keyframes m-tick { from { transform: scale(0.3) rotate(-20deg); } }
+.check[aria-pressed='true']::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--ok); pointer-events: none; animation: m-ring 250ms var(--ease-out) both; }
+@keyframes m-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
+.set { transition: background-color 160ms ease; }
+.ss-done-ic { animation: m-tick 240ms cubic-bezier(0.34, 1.25, 0.64, 1); }
+
+/* The rest timer rises from the bottom edge */
+.ss-dock[role='timer'] { animation: m-up 240ms var(--ease-drawer) both; }
+@keyframes m-up { from { transform: translateY(100%); } }
+
+/* ---- Data draws itself ---- */
+.prog-vol .bar > i { transform-origin: left center; animation: m-grow 250ms var(--ease-out) 40ms both; }
+@keyframes m-grow { from { transform: scaleX(0); } }
+.mm-fig .mm-on { animation: m-fill 250ms var(--ease-out) 60ms both; }
+@keyframes m-fill { from { fill: var(--muscle); } }
+
+/* Reduced motion: nothing moves; colours still ease. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0s !important; }
+  .st-fold-in { transform: none; }
+  .check[aria-pressed='true']::after { display: none; }
+}

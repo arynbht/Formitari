@@ -1,0 +1,8 @@
+/* Today's emphasis: round choices, two by two. */
+.td-emph { display: grid; gap: var(--s2); padding: 0 var(--s4); }
+.td-emph-note { font-size: var(--t-sm); color: var(--text-2); }
+.td-emph-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s2); }
+.td-emph-list li { display: grid; }
+.chip.td-emph-opt { flex-direction: column; gap: 0; min-height: 56px; padding: var(--s2) var(--s3); white-space: normal; text-align: center; line-height: 1.25; }
+.td-emph-hint { font-size: var(--t-xs); font-weight: 450; color: var(--text-2); }
+.chip[aria-pressed='true'] .td-emph-hint { color: var(--worked-ink); }

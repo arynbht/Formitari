@@ -52,12 +52,16 @@ describe('store', () => {
   })
 
   it('expires a workout idle for 6+ hours (saved if it has sets, plan not advanced) and keeps a recent one', async () => {
-    const { actions, getState, g } = await fresh()
-    actions.start(g, 'home', 45); actions.toggleDone(0, 0)
-    const last = getState().current!.lastActiveAt!
-    actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
-    actions.expireStale(last + 7 * 3_600_000)
-    expect(getState().current).toBeNull(); expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(0)
+    // Local noon, so "an hour later" never crosses midnight (which expires a workout on its own)
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 0, 14, 12, 0, 0))
+    try {
+      const { actions, getState, g } = await fresh()
+      actions.start(g, 'home', 45); actions.toggleDone(0, 0)
+      const last = getState().current!.lastActiveAt!
+      actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
+      actions.expireStale(last + 7 * 3_600_000)
+      expect(getState().current).toBeNull(); expect(getState().history.length).toBe(1); expect(getState().cursor).toBe(0)
+    } finally { vi.useRealTimers() }
   })
 
   it('expires an empty stale workout without saving it', async () => {
@@ -90,6 +94,70 @@ describe('store', () => {
     const json = actions.exportJSON()
     expect(actions.importJSON('not json')).toBe(false); expect(actions.importJSON('{"history":5}')).toBe(false)
     expect(actions.importJSON(json)).toBe(true)
+  })
+})
+
+describe('stretch sessions (T-0046)', () => {
+  beforeEach(() => { mem.clear() })
+  const stretches = async () => {
+    const { generateMobility } = await import('./mobility')
+    return generateMobility({ minutes: 10, areas: ['Hips'], history: [], today: '2026-01-20', now: Date.now(), ctx: { level: 3, gentle: false, caps: new Set() } })
+  }
+
+  it('saves a finished stretch session as kind mobility without moving the plan', async () => {
+    const { actions, getState } = await fresh()
+    actions.jumpTo(2)
+    const xs = await stretches()
+    actions.startStretch(xs, 10, 'home')
+    expect(getState().current?.kind).toBe('mobility'); expect(getState().current?.exercises).toEqual([])
+    actions.toggleExtra(0); actions.toggleExtra(1)
+    expect(actions.finishStretch()).toBe(true)
+    const s = getState()
+    expect(s.current).toBeNull(); expect(s.cursor).toBe(2)
+    expect(s.history).toHaveLength(1)
+    expect(s.history[0]).toMatchObject({ kind: 'mobility', status: 'completed', name: 'Stretch', minutes: 10 })
+    expect(s.history[0].extras!.filter(x => x.done).map(x => x.id)).toEqual([xs[0].id, xs[1].id])
+  })
+
+  it('drops a stretch session where nothing was done, and leaves a lift workout alone', async () => {
+    const { actions, getState, g } = await fresh()
+    actions.startStretch(await stretches(), 10, 'home')
+    expect(actions.finishStretch()).toBe(false)
+    expect(getState().history).toHaveLength(0); expect(getState().current).toBeNull(); expect(getState().cursor).toBe(0)
+    actions.start(g, 'home', 45)
+    actions.startStretch(await stretches(), 10, 'home')
+    expect(getState().current?.kind).toBeUndefined()
+    expect(actions.finishStretch()).toBe(false); expect(getState().current).not.toBeNull()
+  })
+
+  it('expires a stale stretch session with a held stretch as a saved mobility session, plan not advanced', async () => {
+    // Local noon, so "an hour later" never crosses midnight
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 0, 14, 12, 0, 0))
+    try {
+      const { actions, getState } = await fresh()
+      actions.jumpTo(1)
+      actions.startStretch(await stretches(), 10, 'home'); actions.toggleExtra(0)
+      const last = getState().current!.lastActiveAt!
+      actions.expireStale(last + 3_600_000); expect(getState().current).not.toBeNull()
+      actions.expireStale(last + 7 * 3_600_000)
+      const s = getState()
+      expect(s.current).toBeNull(); expect(s.cursor).toBe(1)
+      expect(s.history).toHaveLength(1); expect(s.history[0]).toMatchObject({ kind: 'mobility', status: 'completed', endedAt: last })
+    } finally { vi.useRealTimers() }
+  })
+
+  it('expires a stretch session past local midnight: saved with a held stretch, dropped with none', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 0, 14, 23, 30, 0))
+    try {
+      const { actions, getState } = await fresh()
+      const afterMidnight = new Date(2026, 0, 15, 0, 30, 0).getTime()
+      actions.startStretch(await stretches(), 10, 'home'); actions.toggleExtra(2)
+      actions.expireStale(afterMidnight)
+      expect(getState().current).toBeNull(); expect(getState().history).toHaveLength(1); expect(getState().cursor).toBe(0)
+      actions.startStretch(await stretches(), 10, 'home')
+      actions.expireStale(afterMidnight)
+      expect(getState().current).toBeNull(); expect(getState().history).toHaveLength(1)
+    } finally { vi.useRealTimers() }
   })
 })
 

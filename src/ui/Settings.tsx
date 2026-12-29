@@ -1,103 +1,112 @@
-import { useRef, useState } from 'react'
-import { CalendarPlus, Download, FileUp, Upload } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Profile } from '../types'
-import { trainingCalendar } from '../lib/ics'
-import { importCsv } from '../lib/importCsv'
+import { useAccount } from '../lib/auth'
+import { stretchDays } from '../lib/schedule'
 import { actions } from '../lib/store'
-import { connect, disconnect, hasSyncKey, syncNow, useSyncStatus } from '../lib/sync'
-import { Notice } from './kit'
-import { Choices, EXPERIENCE, Gear, GOALS, Schedule, UnitAndBody } from './ProfileFields'
+import { hasSyncKey, useSyncStatus } from '../lib/sync'
+import { fmtWeight } from '../lib/units'
+import { Row } from './kit'
+import { EQUIPMENT, FAVOR, Gear, Schedule, TIGHT_SPOTS, TightSpots, UnitAndBody } from './ProfileFields'
+import { AccountPage, RemindersPage, SyncPage, TrainingPage } from './settings/Sections'
+import { DangerPage, DataPage } from './settings/Data'
+import './settings.css'
 
-export function Settings({ profile }: { profile: Profile }) {
+type Entry = { id: string; title: string; value: string; danger?: boolean; body: ReactNode }
+
+/** Which section's page is open. Each has a history entry, so the phone's Back returns to the list. */
+function useSectionPage() {
+  const [page, setPage] = useState<string | null>(null)
+  const listAt = useRef(0)
+  const last = useRef<string | null>(null)
+  const alive = useRef(false)
+
+  useEffect(() => {
+    alive.current = true
+    // A reload keeps the entry's state but starts at the list.
+    if (history.state?.settings) history.replaceState({ ...history.state, settings: undefined }, '')
+    const pop = () => {
+      const next = history.state?.settings ?? null
+      // Fields save on blur, and a page removed while one has focus never sends it. A sheet closing steps back too,
+      // but leaves the page as it is, with the focus on what opened the sheet.
+      if (next !== last.current && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setPage(next)
+    }
+    window.addEventListener('popstate', pop)
+    return () => {
+      alive.current = false
+      window.removeEventListener('popstate', pop)
+      // Left by a tab: step off the page's entry, so Back isn't spent on nothing.
+      queueMicrotask(() => { if (!alive.current && history.state?.settings && !history.state.session && !history.state.sheet) history.back() })
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, page ? 0 : listAt.current)
+    const target = page ? '.st-page h1' : last.current && `#${last.current}-h button`
+    if (target) document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
+    last.current = page
+  }, [page])
+
+  const open = (id: string) => {
+    listAt.current = window.scrollY
+    history.pushState({ ...history.state, settings: id }, '')
+    setPage(id)
+  }
+  return { page, open }
+}
+
+export function Settings({ profile, onBack }: { profile: Profile; onBack: () => void }) {
   const set = actions.patchProfile
-  const file = useRef<HTMLInputElement>(null)
-  const csv = useRef<HTMLInputElement>(null)
+  const { page, open } = useSectionPage()
   const [time, setTime] = useState('18:00')
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
-  const [confirm, setConfirm] = useState(false)
-  const [syncKey, setSyncKey] = useState('')
   const sync = useSyncStatus()
+  const { user } = useAccount()
 
-  const exportData = () => {
-    const url = URL.createObjectURL(new Blob([actions.exportJSON()], { type: 'application/json' }))
-    const a = document.createElement('a'); a.href = url; a.download = `workstep-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url)
-    setMsg({ tone: 'ok', text: 'Backup downloaded.' })
-  }
-  const importData = async (f?: File) => {
-    if (!f) return
-    const ok = actions.importJSON(await f.text())
-    setMsg(ok ? { tone: 'ok', text: 'Backup restored.' } : { tone: 'bad', text: 'That file isn’t a WorkStep backup, so nothing changed.' })
-  }
+  const gear = EQUIPMENT.every(e => profile.equipment.includes(e)) ? 'Full gym'
+    : profile.equipment.length === 0 ? 'Bodyweight only' : profile.equipment.join(', ')
+  const favor = profile.favor && profile.favor !== 'any' ? FAVOR.find(f => f.v === profile.favor)?.label : undefined
+  const tight = (profile.tightSpots ?? []).map(r => TIGHT_SPOTS.find(t => t.v === r)?.label ?? r).join(', ') || 'None'
+  const stretchCount = stretchDays(profile).length
+  const syncValue = !hasSyncKey() ? 'Off' : sync.phase === 'error' ? 'Needs attention' : sync.phase === 'synced' ? 'On, up to date' : 'On'
 
-  const save = (name: string, mime: string, text: string) => {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }))
-    const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url)
-  }
-  const importCsvFile = async (f?: File) => {
-    if (!f) return
-    const r = importCsv(await f.text(), profile.unit)
-    if (r.error) return setMsg({ tone: 'bad', text: r.error })
-    const added = actions.importHistory(r.records)
-    setMsg({ tone: 'ok', text: `Imported ${r.imported} sets across ${added} workout days.${r.skipped ? ` ${r.skipped} rows skipped.` : ''}${r.unmatched.length ? ` Not recognised: ${r.unmatched.join(', ')}.` : ''}` })
-  }
+  const groups: Entry[][] = [
+    [
+      { id: 'training', title: 'Training', value: `${profile.goal} · ${profile.experience}${favor ? ` · ${favor} first` : ''}`, body: <TrainingPage profile={profile} /> },
+      {
+        id: 'schedule', title: 'Schedule', value: `${profile.daysPerWeek} days · ${profile.sessionMinutes} min${stretchCount ? ` · ${stretchCount} stretch` : ''}`,
+        body: <><p className="st-note">Changing days per week starts the split at day 1. Everything else keeps your place.</p><Schedule p={profile} set={set} /></>,
+      },
+      { id: 'tight', title: 'Tight spots', value: tight, body: <TightSpots p={profile} set={set} /> },
+      { id: 'gear', title: 'Gear', value: gear, body: <Gear key={profile.unit} p={profile} set={set} /> },
+      { id: 'units', title: 'Units and body', value: `${profile.unit === 'kg' ? 'Kilograms' : 'Pounds'} · ${fmtWeight(profile.bodyweightKg, profile.unit)}`, body: <UnitAndBody p={profile} set={set} /> },
+    ],
+    [
+      { id: 'reminders', title: 'Reminders', value: stretchCount ? 'Training and stretch days in your calendar' : 'Training days in your calendar', body: <RemindersPage profile={profile} time={time} onTime={setTime} /> },
+      { id: 'account', title: 'Account', value: user ? user.email : 'Offline', body: <AccountPage /> },
+      ...(user ? [] : [{ id: 'sync', title: 'Cloud sync', value: syncValue, body: <SyncPage /> }]),
+      { id: 'data', title: 'Your data', value: 'Backup, restore, import', body: <DataPage unit={profile.unit} /> },
+    ],
+    [{ id: 'danger', title: 'Danger zone', value: 'Reset everything', danger: true, body: <DangerPage /> }],
+  ]
+  const current = groups.flat().find(e => e.id === page)
 
   return (
-    <div className="stack-lg">
-      <div className="page-head"><h1>Settings</h1><p className="muted">Changing days per week restarts the split at day 1. Everything else keeps your place.</p></div>
-      <section className="stack panel pad"><h2>Goal</h2><Choices label="Goal" items={GOALS} value={profile.goal} onPick={goal => set({ goal })} /></section>
-      <section className="stack panel pad"><h2>Experience</h2><Choices label="Experience" items={EXPERIENCE} value={profile.experience} onPick={experience => set({ experience })} /></section>
-      <section className="stack panel pad"><h2>Schedule</h2><Schedule p={profile} set={set} /></section>
-      <section className="stack panel pad">
-        <h2>Training style</h2>
-        <label className="row" style={{ gap: 'var(--s3)', minHeight: 44 }}>
-          <input type="checkbox" style={{ width: 22, height: 22, minHeight: 0, accentColor: 'var(--accent)' }} checked={profile.pairExercises !== false} onChange={e => set({ pairExercises: e.target.checked })} />
-          <span><b>Supersets to save time</b><span className="muted small" style={{ display: 'block' }}>Intermediate and Advanced, sessions of 45 minutes or less. Pairs small exercises that don’t share a muscle.</span></span>
-        </label>
-      </section>
-      <section className="stack panel pad">
-        <h2>Reminders</h2>
-        <p className="muted small">Add your training days to any calendar app. It repeats weekly and alerts you 15 minutes before. Works offline, no account needed.</p>
-        <label className="field">Usual start time<input type="text" className="input" inputMode="numeric" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time (24-hour, HH:MM)" /></label>
-        <button className="btn" disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)} onClick={() => save('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} /> Download calendar reminders</button>
-      </section>
-      <section className="stack panel pad"><h2>Units and body</h2><UnitAndBody p={profile} set={set} /></section>
-      <section className="stack panel pad"><h2>Gear</h2><Gear key={profile.unit} p={profile} set={set} /></section>
-      <section className="stack panel pad" aria-label="Cloud sync">
-        <h2>Cloud sync</h2>
-        <p className="muted small">Optional. Keep your history on every device with a private sync key. Anyone with the key can read your data, so make it long and keep it to yourself.</p>
-        {hasSyncKey() ? (
-          <div className="stack-sm">
-            <Notice tone={sync.phase === 'error' ? 'bad' : sync.phase === 'synced' ? 'ok' : 'info'}>
-              <span>{sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'synced' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}` : sync.phase === 'error' ? sync.message : 'Connected'}</span>
-            </Notice>
-            <div className="row"><button className="btn grow" onClick={() => syncNow()}>Sync now</button><button className="btn quiet grow" onClick={() => disconnect()}>Disconnect</button></div>
+    <div className="st-page">
+      <button type="button" className="btn quiet sm st-back" onClick={current ? () => history.back() : onBack}><ChevronLeft size={20} aria-hidden="true" /> Back</button>
+      <div className="page-head"><h1 tabIndex={-1}>{current?.title ?? 'Settings'}</h1></div>
+
+      {current
+        ? <section key={current.id} id={`${current.id}-body`} className="st-body" aria-label={current.title}>{current.body}</section>
+        : groups.map(group => (
+          <div key={group[0].id} className="st-group">
+            {group.map(e => (
+              <section key={e.id} id={e.id} className={e.danger ? 'st-danger' : undefined} aria-labelledby={`${e.id}-h`}>
+                <h2 id={`${e.id}-h`}><Row name={e.title} meta={e.value} trail={<ChevronRight size={20} aria-hidden="true" />} onClick={() => open(e.id)} /></h2>
+              </section>
+            ))}
           </div>
-        ) : (
-          <div className="stack-sm">
-            <label className="field">Sync key (16+ characters)
-              <input type="text" className="input" autoComplete="off" spellCheck={false} value={syncKey} onChange={e => setSyncKey(e.target.value)} placeholder="e.g. a passphrase only you know" /></label>
-            {sync.phase === 'error' && <Notice tone="bad"><span>{sync.message}</span></Notice>}
-            <button className="btn primary" disabled={syncKey.trim().length < 16 || sync.phase === 'syncing'} onClick={() => connect(syncKey)}>Connect</button>
-            <span className="muted xs">On a new device, enter the same key to pull your data down. The newest copy wins.</span>
-          </div>
-        )}
-      </section>
-      <section className="stack panel pad">
-        <h2>Your data</h2>
-        <p className="muted small">Everything lives on this device unless you turn on sync. CSV import reads set-per-row exports (date, exercise, weight, reps) from apps like Strong or Hevy.</p>
-        {msg && <Notice tone={msg.tone}><span>{msg.text}</span></Notice>}
-        <div className="row wrap">
-          <button className="btn" onClick={exportData}><Download size={18} /> Export backup</button>
-          <button className="btn" onClick={() => file.current?.click()}><Upload size={18} /> Import backup</button>
-          <button className="btn" onClick={() => csv.current?.click()}><FileUp size={18} /> Import CSV history</button>
-          <input ref={csv} type="file" accept=".csv,text/csv" hidden onChange={e => { importCsvFile(e.target.files?.[0]); e.target.value = '' }} />
-          <input ref={file} type="file" accept="application/json" hidden onChange={e => { importData(e.target.files?.[0]); e.target.value = '' }} />
-        </div>
-        {!confirm
-          ? <button className="btn quiet danger" onClick={() => setConfirm(true)}>Reset everything</button>
-          : <div className="stack-sm"><Notice tone="bad"><b>This deletes your profile and all history.</b><span>Export a backup first if you might want it back.</span></Notice>
-            <div className="row"><button className="btn danger grow" onClick={() => actions.reset()}>Delete everything</button><button className="btn grow" onClick={() => setConfirm(false)}>Keep my data</button></div></div>}
-      </section>
+        ))}
     </div>
   )
 }

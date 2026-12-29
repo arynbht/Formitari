@@ -1,0 +1,5 @@
+/* The week's or the day's body, and the small one beside an exercise. */
+.mm { width: 100%; max-width: 140px; margin: 0 auto; display: grid; gap: var(--s2); }
+.mm figcaption { display: flex; justify-content: center; gap: var(--s6); font-size: var(--t-xs); color: var(--text-2); }
+.mm-thumb { display: block; flex: none; width: 56px; height: 56px; }
+.mm-thumb .bf { height: 100%; }

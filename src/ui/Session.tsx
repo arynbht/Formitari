@@ -1,16 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, Plus, RotateCcw, SkipForward, X } from 'lucide-react'
-import type { AppState, Profile, WorkoutRecord } from '../types'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { AppState, Exercise, Profile, WorkoutRecord } from '../types'
 import { BY_ID } from '../data/exercises'
-import { rankedReplacements } from '../lib/generator'
-import { actions } from '../lib/store'
-import { describePlates } from '../lib/plates'
-import { bestSet, beats } from '../lib/pr'
-import { doneSets, lastNote } from '../lib/stats'
-import { SWITCH_SEC } from '../lib/supersets'
-import { describeRamp, rampSets } from '../lib/warmup'
-import { displayWeight, fmtWeight, toKg } from '../lib/units'
-import { fmtDuration, NumField, Notice, Seg, Sheet } from './kit'
+import { freeWeightOptions, isMachineLike, withLoad, type FreeWeightOption } from '../lib/freeweight'
+import { actions, getState } from '../lib/store'
+import { clearRest, restView, startRest, useRest } from '../lib/rest'
+import { positionOf, progressOf, restAfter, setInHand } from '../lib/session'
+import { lastNote } from '../lib/stats'
+import { fmtWeight } from '../lib/units'
+import './session.css'
+import { useMachinesBusy } from './busy'
+import { fmtDuration, MainButton, QuietButton, Sheet } from './kit'
+import { useWakeLock } from '../lib/wakelock'
+import { WorkoutDock } from './workout/RestTimer'
+import { SetPanel } from './workout/SetPanel'
+import { MorePanel } from './workout/MorePanel'
+import { Notices, SwapSheet } from './workout/SwapSheet'
+import { Finish } from './workout/Finish'
+import { AfterLifting, ComingUp, factsFor, partnerOf, Turns, useWarmUp } from './workout/Extras'
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now())
@@ -22,141 +28,173 @@ function useNow(active: boolean) {
   return now
 }
 
+/** The keyboard and the dock above it leave little room: the field being typed in goes up under the head. */
+function useFieldInView() {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = root.current, vv = window.visualViewport
+    if (!el || !vv) return
+    const reveal = () => requestAnimationFrame(() => {
+      const field = document.activeElement
+      if (!document.documentElement.hasAttribute('data-kb') || !(field instanceof HTMLInputElement) || !el.contains(field)) return
+      // In a sheet, the sheet stands on the keyboard and scrolls itself.
+      if (field.closest('dialog')) { field.scrollIntoView({ block: 'nearest' }); return }
+      const head = el.querySelector('.ss-head')?.getBoundingClientRect().bottom ?? 0
+      const dock = el.querySelector('.ss-dock')?.getBoundingClientRect().top ?? window.innerHeight
+      const box = field.getBoundingClientRect()
+      if (box.top < head || box.bottom > dock) window.scrollBy(0, box.top - head - 8)
+    })
+    vv.addEventListener('resize', reveal)
+    el.addEventListener('focusin', reveal)
+    return () => { vv.removeEventListener('resize', reveal); el.removeEventListener('focusin', reveal) }
+  }, [])
+  return root
+}
+
 export function Session({ state, profile, onDone }: { state: AppState; profile: Profile; onDone: (saved: boolean) => void }) {
   const cur = state.current as WorkoutRecord
-  const [rest, setRest] = useState<{ end: number; total: number } | null>(null)
   const [swapIdx, setSwapIdx] = useState<number | null>(null)
-  const [confirmCancel, setConfirmCancel] = useState(false)
-  const [feedback, setFeedback] = useState<WorkoutRecord['feedback']>('about-right')
+  const [finishing, setFinishing] = useState(false)
+  const [feedback, setFeedback] = useState<NonNullable<WorkoutRecord['feedback']>>('about-right')
+  // The exercise More was opened for. It stays on that one when the set in hand moves on, so a second tap never reaches the next exercise.
+  const [moreFor, setMoreFor] = useState<number | null>(null)
+  // Kept here so the rows stay as they were after a look at the wrap up.
+  const [opened, setOpened] = useState<Record<number, boolean>>({})
+  // The head is bare over the muscle, and takes the room's colour once the page moves under it.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 8)
+    window.addEventListener('scroll', read, { passive: true })
+    return () => window.removeEventListener('scroll', read)
+  }, [])
+  const pendingScroll = useRef(false)
+  const root = useFieldInView()
   const now = useNow(true)
+  useWakeLock(true)
 
-  const totalSets = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.performed.length), 0)
-  const done = cur.exercises.reduce((n, e) => n + (e.skipped ? 0 : doneSets(e).length), 0)
+  const { done, total: totalSets } = progressOf(cur.exercises)
   const elapsed = Math.floor((now - cur.startedAt) / 1000)
-  const remaining = rest ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0
-  useEffect(() => { if (rest && now >= rest.end + 4000) setRest(null) }, [now, rest])
+  const rest = restView(useRest(), now)
+  // A short buzz when rest ends (phones that support it), so the timer works with the screen face-down.
+  const restOver = rest?.remaining === 0
+  useEffect(() => { if (restOver) navigator.vibrate?.([200, 100, 200]) }, [restOver])
 
-  const swapList = useMemo(
-    () => (swapIdx === null ? [] : rankedReplacements(cur.exercises[swapIdx], cur.exercises, profile, cur.setup)),
-    [swapIdx, cur, profile],
-  )
   const unit = profile.unit
+  const [noMatch, setNoMatch] = useState<number | null>(null)
+  const closeSwap = () => { setSwapIdx(null); setNoMatch(null) }
+
+  // Swap in a free-weight option, then set its converted load on every set not yet done.
+  const [askBusyId, setAskBusyId] = useState<string | null>(null)
+  const applyOption = (ei: number, o: FreeWeightOption) => {
+    const from = cur.exercises[ei].exerciseId
+    actions.swap(ei, o.exercise)
+    // Never write a 0 load on a weighted exercise: fall back to the converted load, else keep the planned one.
+    const bw = o.exercise.equipment === 'Bodyweight'
+    const load = bw ? o.load : o.load > 0 ? o.load : o.converted
+    if (bw || load > 0) actions.patchCurrent(r => {
+      const ni = r.exercises.findIndex(e => e.exerciseId === o.exercise.id && e.swappedFrom === from)
+      if (ni >= 0) r.exercises[ni] = withLoad(r.exercises[ni], load)
+    })
+    setAskBusyId(o.exercise.id)
+    // For the exercise in hand, the question that follows is in More.
+    if (ei === activeEx && !busy) setMoreFor(setInHand(getState().current?.exercises ?? []).exercise)
+    closeSwap()
+  }
+  const busy = useMachinesBusy(cur.id)
+  const machineTaken = (ei: number) => {
+    const r = freeWeightOptions(cur.exercises[ei], cur.exercises, profile, cur.setup)
+    if (r.kind === 'options') applyOption(ei, r.options[0])
+    else { setMoreFor(null); setNoMatch(ei); setSwapIdx(ei) }
+  }
+  const pick = (ei: number, exercise: Exercise) => { actions.swap(ei, exercise); closeSwap() }
+
+  const hand = setInHand(cur.exercises)
+  const { exercise: activeEx, set: activeSet } = hand
+  // After a tick, the set in hand is back on screen.
+  useEffect(() => {
+    if (!pendingScroll.current) return
+    pendingScroll.current = false
+    window.scrollTo(0, 0)
+  }, [activeEx, activeSet, done])
+  const at = positionOf(cur.exercises, hand)
+  const where = at ? `exercise ${at.exercise} of ${at.exercises}` : 'all sets done'
+
+  const warm = useWarmUp(cur.extras, done > 0 || !!rest)
+  const showFinish = (on: boolean) => { setFinishing(on); window.scrollTo(0, 0) }
+  const next = cur.exercises.find((e, i) => i > activeEx && !e.skipped && e.performed.some(s => !s.done))
+  const nextLoad = next?.performed.find(s => !s.done)
+  const nextLine = activeEx < 0 ? 'Every set is done'
+    : next && nextLoad ? `Next, ${next.name}, ${next.performed.length} × ${nextLoad.reps}${nextLoad.weight > 0 ? ` at ${fmtWeight(nextLoad.weight, unit)}` : ''}`
+    : 'Last exercise'
+  // In a superset the two names say what is next.
+  const paired = !!partnerOf(cur.exercises, activeEx)
+  const dock = (main: ReactNode) => (
+    <WorkoutDock rest={rest} next={paired ? '' : nextLine} idle={warm.pending ? warm.row : null}>
+      {paired && <Turns all={cur.exercises} inHand={activeEx} />}
+      {main}
+    </WorkoutDock>
+  )
+
+  const tick = (ei: number, si: number) => {
+    const wasDone = cur.exercises[ei].performed[si].done
+    actions.toggleDone(ei, si)
+    if (!wasDone) { pendingScroll.current = true; startRest(restAfter(cur.exercises, ei)) }
+    else clearRest()
+  }
+
+  const stage = () => {
+    if (activeEx < 0) return dock(<MainButton onClick={() => showFinish(true)}>Wrap up</MainButton>)
+    const we = cur.exercises[activeEx]
+    return (
+      <SetPanel key={we.exerciseId + activeEx} we={we} ex={BY_ID[we.exerciseId]} ei={activeEx} si={activeSet} unit={unit}
+        onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)} onMore={() => setMoreFor(activeEx)} dock={dock} />
+    )
+  }
+
+  const more = () => {
+    const we = moreFor === null ? undefined : cur.exercises[moreFor]
+    if (moreFor === null || !we) return null
+    const left = we.performed.findIndex(s => !s.done), finished = left < 0
+    const place = positionOf(cur.exercises, { ...hand, exercise: moreFor })
+    const { ex, first, ramp, best, prTarget } = factsFor(we, state, profile)
+    return (
+      <MorePanel we={we} ex={ex} ei={moreFor} si={finished ? we.performed.length - 1 : left} unit={unit}
+        meta={`${cur.name} · ${fmtDuration(elapsed)} so far · ${done} of ${totalSets} sets done · exercise ${place?.exercise} of ${place?.exercises}`}
+        ramp={ramp} best={best} aim={prTarget ? `${fmtWeight(first.weight, unit)} × ${first.reps}` : null}
+        prevNote={lastNote(state.history, we.exerciseId)} resting={!!rest}
+        notices={<Notices we={we} cur={cur} profile={profile} busy={busy} ask={askBusyId === we.exerciseId} onAnswered={() => setAskBusyId(null)} open finished={finished} onUse={o => applyOption(moreFor, o)} />}
+        onTaken={isMachineLike(ex) && !finished ? () => machineTaken(moreFor) : undefined} />
+    )
+  }
 
   return (
-    <div className="stack-lg">
-      <div className="session-head stack-sm">
-        <div className="row between">
-          <div><h2>{cur.name}</h2><p className="muted xs">{fmtDuration(elapsed)} elapsed · {done}/{totalSets} sets</p></div>
-          <button className="btn sm" onClick={() => document.getElementById('wrap-up')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Finish</button>
-        </div>
-        <div className={`bar ${done === totalSets && totalSets > 0 ? 'ok' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed"><i style={{ width: `${totalSets ? (done / totalSets) * 100 : 0}%` }} /></div>
+    <div className="ss-root" ref={root} data-pair={paired || undefined} data-over={activeEx < 0 || undefined}>
+      <div className="ss-head" data-scrolled={scrolled || undefined}>
+        <h2 className="ss-sr">{cur.name}</h2>
+        <p className="ss-sr">{fmtDuration(elapsed)} · {done}/{totalSets} sets · {where}</p>
+        <div className="ss-sr" role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={done} aria-label="Sets completed" />
+        <QuietButton onClick={() => showFinish(!finishing)}>{finishing ? 'Back to sets' : 'Finish'}</QuietButton>
       </div>
 
-      {cur.exercises.map((we, ei) => {
-        const ex = BY_ID[we.exerciseId]
-        const hold = !!ex?.hold
-        const first = we.planned[0]
-        const ramp = ex && !we.skipped && first && we.performed.every(x => !x.done) && (we.role === 'lead' || we.role === 'compound') ? rampSets(ex, first.weight, profile) : []
-        const plates = ex?.equipment === 'Barbell' && first?.weight > 0 ? describePlates(first.weight, profile.unit) : null
-        const best = first && first.weight > 0 ? bestSet(state.history, we.exerciseId) : null
-        const prevNote = lastNote(state.history, we.exerciseId)
-        const isPairFirst = we.pair !== undefined && cur.exercises[ei + 1]?.pair === we.pair
-        return (
-          <section key={we.exerciseId + ei} className={`panel ${we.skipped ? 'ex-skipped' : ''}`} aria-label={we.name}>
-            <div className="row between" style={{ padding: 'var(--s3) var(--s4) 0' }}>
-              <div className="grow">
-                <h3>{we.name} {we.pair !== undefined && <span className="tag pair-tag">Superset</span>} {best && first && beats(best, first.weight, first.reps) && <span className="tag ok">PR target</span>}</h3>
-                <p className="muted xs">{we.swappedFrom ? 'Swapped in · ' : ''}{we.skipped ? 'Skipped' : we.planned.length ? `Target ${we.planned[0].reps}${hold ? ' s' : ' reps'}${we.planned[0].weight > 0 ? ` @ ${fmtWeight(we.planned[0].weight, unit)}` : ''}` : 'Sets done before the swap'}</p>
-              </div>
-              {!we.skipped && <button className="icon-btn" aria-label={`Swap ${we.name}`} onClick={() => setSwapIdx(ei)}><ArrowLeftRight size={18} /></button>}
-              <button className="icon-btn" aria-label={we.skipped ? `Restore ${we.name}` : `Skip ${we.name}`} onClick={() => actions.skipExercise(ei, !we.skipped)}>
-                {we.skipped ? <RotateCcw size={18} /> : <SkipForward size={18} />}
-              </button>
+      {finishing
+        ? <Finish cur={cur} history={state.history} minutes={Math.max(1, Math.round(elapsed / 60))} unit={unit} feedback={feedback} onFeedback={setFeedback}
+          onSave={() => { actions.finish(feedback); onDone(done > 0) }} onCancel={() => { actions.cancel(); onDone(false) }} />
+        : (
+          <>
+            {stage()}
+            <div className="ss-rest-of">
+              {!warm.pending && warm.row}
+              {activeEx < 0 && <AfterLifting extras={cur.extras} />}
+              <ComingUp state={state} profile={profile} inHand={activeEx} busy={busy} askId={askBusyId} opened={opened} onToggle={ei => setOpened(o => ({ ...o, [ei]: !o[ei] }))} onAnswered={() => setAskBusyId(null)}
+                onUse={applyOption} onTick={tick} onSwap={setSwapIdx} onTaken={machineTaken} />
+              {activeEx >= 0 && <AfterLifting extras={cur.extras} />}
             </div>
-            {!we.skipped && we.why && <p className="muted xs" style={{ padding: 'var(--s1) var(--s4) 0' }}>{we.why}</p>}
-            {ramp.length > 0 && <p className="hint">Warm up: {describeRamp(ramp, profile)}</p>}
-            {plates && <p className="hint">{plates}</p>}
-            {best && first && <p className="hint">Best so far {fmtWeight(best.weight, unit)} × {best.reps}</p>}
-            {!we.skipped && (
-              <>
-                <div className="set head" aria-hidden="true"><span>Set</span><span style={{ textAlign: 'center' }}>{ex?.equipment === 'Bodyweight' ? `+${unit}` : unit}</span><span style={{ textAlign: 'center' }}>{hold ? 'Sec' : 'Reps'}</span><span style={{ textAlign: 'center' }}>RIR</span><span /></div>
-                {we.performed.map((s, si) => (
-                  <div className="set" key={si} data-done={s.done}>
-                    <span className="setno">{si + 1}</span>
-                    <NumField label={`Set ${si + 1} weight`} value={displayWeight(s.weight, unit)} step={unit === 'lb' ? 5 : 2.5}
-                      onCommit={n => actions.logSet(ei, si, { weight: toKg(n, unit) })} />
-                    <NumField label={`Set ${si + 1} ${hold ? 'seconds' : 'reps'}`} value={s.reps} max={1000} onCommit={n => actions.logSet(ei, si, { reps: Math.round(n) })} />
-                    <select className="input rir" aria-label={`Set ${si + 1} reps in reserve`} value={s.rir ?? ''} onChange={e => actions.logSet(ei, si, { rir: e.target.value === '' ? undefined : Number(e.target.value) })}>
-                      <option value="">–</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option>
-                    </select>
-                    <button className="check" aria-pressed={s.done} aria-label={s.done ? `Undo set ${si + 1}` : `Complete set ${si + 1}`}
-                      onClick={() => {
-                        const wasDone = s.done
-                        actions.toggleDone(ei, si)
-                        if (!wasDone) { const sec = isPairFirst ? SWITCH_SEC : we.restSec; setRest({ end: Date.now() + sec * 1000, total: sec }) }
-                        else setRest(null)
-                      }}><Check size={20} strokeWidth={3} /></button>
-                  </div>
-                ))}
-                <div style={{ padding: 'var(--s2) var(--s4) 0' }}>
-                  <input type="text" className="note" maxLength={120} aria-label={`Note for ${we.name}`} placeholder={prevNote ? `Last time: ${prevNote}` : 'Note for next time (seat height, grip…)'} value={we.note ?? ''} onChange={e => actions.setNote(ei, e.target.value)} />
-                </div>
-                <div className="row" style={{ padding: 'var(--s2) var(--s4) var(--s3)' }}>
-                  <button className="btn quiet sm" onClick={() => actions.addSet(ei)}><Plus size={16} /> Add set</button>
-                  {we.performed.length > 1 && <button className="btn quiet sm" onClick={() => actions.removeSet(ei, we.performed.length - 1)}>Remove last</button>}
-                </div>
-              </>
-            )}
-          </section>
-        )
-      })}
+          </>
+        )}
 
-      {cur.extras && cur.extras.length > 0 && (
-        <section className="panel" aria-label="Finisher and cool-down">
-          <div style={{ padding: 'var(--s3) var(--s4) 0' }}><h2>After the lifting</h2></div>
-          {cur.extras.map((x, i) => (
-            <label key={x.id} className="check-row">
-              <input type="checkbox" checked={x.done} onChange={() => actions.toggleExtra(i)} />
-              <span className="grow"><b>{x.name}</b> <span className="muted small">· {x.seconds >= 120 ? `${Math.round(x.seconds / 60)} min` : `${x.seconds}s`}</span><span className="muted small" style={{ display: 'block' }}>{x.cue}</span></span>
-            </label>))}
-        </section>
-      )}
-
-      <section id="wrap-up" className="panel pad stack" aria-label="Finish workout">
-        <h2>Wrap up</h2>
-        {done === 0
-          ? <Notice tone="info"><span>No sets are marked done yet. Finishing now discards this workout and keeps your place in the plan.</span></Notice>
-          : <p className="muted small">{done} sets logged in {Math.max(1, Math.round(elapsed / 60))} min. How did it feel?</p>}
-        <Seg label="How did it feel" value={feedback ?? 'about-right'} onChange={setFeedback}
-          options={[{ value: 'too-much', label: 'Too much' }, { value: 'about-right', label: 'About right' }, { value: 'too-little', label: 'Too little' }]} />
-        <button className="btn primary block" onClick={() => { actions.finish(feedback); onDone(done > 0) }}>{done === 0 ? 'Discard workout' : 'Save workout'}</button>
-        {!confirmCancel
-          ? <button className="btn quiet" onClick={() => setConfirmCancel(true)}>Cancel workout</button>
-          : <div className="row"><button className="btn danger grow" onClick={() => { actions.cancel(); onDone(false) }}>Yes, throw it away</button><button className="btn grow" onClick={() => setConfirmCancel(false)}>Keep going</button></div>}
-      </section>
-
-      {rest && (
-        <div className="rest session-rest" role="timer" aria-label="Rest timer">
-          <div className="row between">
-            <span className="time num">{remaining > 0 ? fmtDuration(remaining) : 'Go'}</span>
-            <span className="row" style={{ gap: 'var(--s2)' }}>
-              <button className="btn sm" onClick={() => setRest({ end: rest.end + 30000, total: rest.total + 30 })}>+30s</button>
-              <button className="btn sm" onClick={() => setRest(null)} aria-label="Dismiss rest timer"><X size={16} /></button>
-            </span>
-          </div>
-          <div className="bar"><i style={{ width: `${Math.min(100, (1 - remaining / Math.max(1, rest.total)) * 100)}%` }} /></div>
-        </div>
-      )}
-      {rest && <div style={{ height: 96 }} aria-hidden="true" />}
-
-      <Sheet open={swapIdx !== null} onClose={() => setSwapIdx(null)} title="Swap exercise">
-        {swapList.length === 0
-          ? <p className="muted">No other exercise for this muscle fits your gear. Add equipment in Settings.</p>
-          : <ul className="list">{swapList.map(r => (
-            <li key={r.id}><button className="ex-row" style={{ gridTemplateColumns: '1fr auto' }} onClick={() => { actions.swap(swapIdx as number, r); setSwapIdx(null) }}>
-              <span><span className="ex-name">{r.name}</span><span className="ex-meta" style={{ display: 'block' }}>{r.equipment} · {r.cue}</span></span><span className="tag">{r.tier}</span>
-            </button></li>))}</ul>}
-      </Sheet>
+      <Sheet open={moreFor !== null} onClose={() => setMoreFor(null)} title="More">{more()}</Sheet>
+      {warm.sheet}
+      <SwapSheet index={swapIdx} cur={cur} profile={profile} noMatch={swapIdx !== null && noMatch === swapIdx} onOption={applyOption} onPick={pick} onClose={closeSwap} />
     </div>
   )
 }

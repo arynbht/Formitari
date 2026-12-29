@@ -1,0 +1,13 @@
+/* Circuit: Today's station preview, and the runner's own touch on the shared timed screen (stretch.css). */
+
+/* ---- Preview on Today ---- */
+.cir-station { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: 60px; padding: var(--s3) var(--s4); }
+.cir-no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); background: var(--raised); color: var(--muted); font-size: var(--t-sm); font-weight: 680; }
+.cir-station-text { display: grid; gap: 2px; min-width: 0; }
+.cir-name { font-size: var(--t-md); line-height: 1.3; font-weight: 640; overflow-wrap: break-word; }
+.cir-meta { font-size: var(--t-sm); color: var(--muted); }
+.cir-load { font-size: var(--t-sm); font-weight: 620; color: var(--ink); white-space: nowrap; }
+.cir-foot { padding: var(--s3) var(--s4); border-top: 1px solid var(--line); }
+
+/* ---- Runner: a rest is calm green, with its word ---- */
+.cir[data-phase='rest']:not([data-paused]) .str-label { color: var(--ok); }
