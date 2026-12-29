@@ -27,6 +27,8 @@ const active = () => account || hasSyncKey()
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let lastSeen = getState().updatedAt ?? 0
+/** The phone holds no plan, or was set up again since it held one: the server's copy may have workouts it has never seen, so it is pulled and merged before anything is sent. */
+let pullFirst = !getState().profile
 
 type Target = 'account' | 'key'
 /** The account endpoint answers 409 when its row is newer than the one sent: pull, merge and send again. */
@@ -63,6 +65,7 @@ export async function syncNow() {
       const remote = await call(t, 'GET')
       if (t !== target()) return // sign-in or sign-out during the request: the session subscriber has started a fresh run
       const local = getState()
+      pullFirst = false
       if (!remote.data) {
         if (local.profile) { const at = local.updatedAt || Date.now(); await call(t, 'PUT', { data: snapshot(local), updatedAt: at }); lastSeen = at }
       } else {
@@ -103,10 +106,12 @@ export function disconnect() { localStorage.removeItem(KEY); clearTimeout(timer)
 export function startSync() {
   subscribe(() => {
     const at = getState().updatedAt ?? 0
-    if (!active() || at === lastSeen || !getState().profile) return
+    if (!getState().profile) { pullFirst = true; clearTimeout(timer); return } // a waiting send would send the emptied state
+    if (!active() || at === lastSeen) return
     lastSeen = at
     clearTimeout(timer)
     timer = setTimeout(async () => {
+      if (pullFirst) return void syncNow()
       const t = target()
       try { setStatus({ phase: 'syncing' }); await call(t, 'PUT', { data: snapshot(getState()), updatedAt: at }); if (t === target()) setStatus({ phase: 'synced', at: Date.now() }) }
       catch (e) { if (t !== target()) return; if (e instanceof Conflict) return void syncNow(); setStatus({ phase: 'error', message: e instanceof Error ? e.message : 'Sync failed' }) }
