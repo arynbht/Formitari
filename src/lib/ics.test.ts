@@ -28,10 +28,15 @@ describe('trainingCalendar', () => {
 
   it('has the custom days with their names while the custom week is followed', () => {
     expect(events({ ...profile, follow: 'custom', custom: { days, editedAt: 1 } })).toEqual([
-      { days: 'TU', summary: 'WorkStep: Push day', start: '20260210T073000' },
-      { days: 'SA', summary: 'WorkStep: Legs\\, back\\; core\\\\more', start: '20260214T073000' },
-      { days: 'WE', summary: 'WorkStep stretch day', start: '20260211T073000' },
+      { days: 'TU', summary: 'Formitari: Push day', start: '20260210T073000' },
+      { days: 'SA', summary: 'Formitari: Legs\\, back\\; core\\\\more', start: '20260214T073000' },
+      { days: 'WE', summary: 'Formitari stretch day', start: '20260211T073000' },
     ])
+  })
+
+  it('keeps the identity its events have always had, so importing again replaces them', () => {
+    const uids = trainingCalendar({ ...profile, follow: 'custom', custom: { days, editedAt: 1 } }).match(/(?<=UID:).*(?=\r)/g)
+    expect(uids).toEqual(['workstep-1@workstep.local', 'workstep-5@workstep.local', 'workstep-stretch-2@workstep.local'])
   })
 
   it('goes back to Auto’s days when Auto is followed', () => {

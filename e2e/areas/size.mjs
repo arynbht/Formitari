@@ -65,7 +65,7 @@ export default async function size({ open, ok }) {
     // The app when it was measured, and a little room: a screen may not quietly grow past it.
     const firstScreens = [
       { who: 'signed out', limit: 410, selector: 'button', says: 'Sign in' },
-      { who: 'setting up a new account', limit: 425, signedIn: true, selector: 'h2', says: 'Set up WorkStep' },
+      { who: 'setting up a new account', limit: 425, signedIn: true, selector: 'h2', says: 'Set up Formitari' },
       { who: 'on Today', limit: 505, data: await demoData(open), selector: '.td button', says: '' },
       { who: 'in a workout', limit: 535, data: await demoData(open, true), selector: '[role="progressbar"]', says: '' },
     ]

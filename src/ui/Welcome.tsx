@@ -4,6 +4,7 @@ import { authClient } from '../lib/auth'
 import { pullAccount } from '../lib/sync'
 import { AccountForm, type Mode } from './Account'
 import { BodyFigure } from './BodyFigure'
+import { Logo } from './Logo'
 import { MainButton, Notice, QuietButton, State } from './kit'
 import './welcome.css'
 
@@ -27,7 +28,7 @@ export function Welcome({ offline, local }: { offline: boolean; local: LocalData
   if (!page) {
     return (
       <main className="welcome welcome-first">
-        <p className="welcome-name">WorkStep</p>
+        <Logo />
         <div className="welcome-figure">
           <BodyFigure crop="thighs" load={{ Quads: 1, Glutes: 1, Hamstrings: 1 }} />
           <p className="welcome-sr">The figure shows quads, glutes and hamstrings.</p>
@@ -56,7 +57,7 @@ export function Welcome({ offline, local }: { offline: boolean; local: LocalData
       {note}
       <AccountForm key={page} mode={page} />
       <QuietButton onClick={() => setPage(up ? 'in' : 'up')}>{up ? 'I already have an account' : 'Create an account instead'}</QuietButton>
-      <a className="welcome-privacy" href="#privacy">What WorkStep stores</a>
+      <a className="welcome-privacy" href="#privacy">What Formitari stores</a>
     </main>
   )
 }
@@ -65,7 +66,7 @@ export function Welcome({ offline, local }: { offline: boolean; local: LocalData
 export function Loading({ failed, userId }: { failed: boolean; userId: string | null }) {
   return (
     <main className="welcome-wait" aria-busy={!failed}>
-      <p className="welcome-name">WorkStep</p>
+      <Logo />
       {failed ? (
         <State kind="error" title="Couldn’t load your account" action={<>
           <MainButton onClick={() => { if (userId) void pullAccount(userId) }}>Try again</MainButton>

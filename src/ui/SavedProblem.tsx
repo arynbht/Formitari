@@ -13,7 +13,7 @@ export function SavedProblem() {
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `workstep-unreadable-${todayISO()}.json`
+    a.download = `formitari-unreadable-${todayISO()}.json`
     a.click()
     URL.revokeObjectURL(url)
     setDownloaded(true)

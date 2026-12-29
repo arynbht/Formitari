@@ -32,7 +32,7 @@ export function RemindersPage({ profile, time, onTime }: { profile: Profile; tim
     <>
       <p className="st-note">A calendar file that repeats weekly and alerts you 15 minutes before{stretchDays(profile).length ? ', with your stretch days as their own shorter events' : ''}. Works offline, no account needed.</p>
       <label className="field">Usual start time<input type="time" className="input st-time" value={time} onChange={e => onTime(e.target.value)} /></label>
-      <MainButton disabled={!time} onClick={() => download('workstep-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} aria-hidden="true" /> Download calendar reminders</MainButton>
+      <MainButton disabled={!time} onClick={() => download('formitari-training.ics', 'text/calendar', trainingCalendar(profile, time))}><CalendarPlus size={18} aria-hidden="true" /> Download calendar reminders</MainButton>
     </>
   )
 }

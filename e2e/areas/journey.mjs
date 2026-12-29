@@ -18,7 +18,7 @@ await axe(page, 'sign-up')
 await page.locator('form').getByRole('button', { name: 'Create account' }).click()
 
 // ---- Onboarding
-await page.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
+await page.getByRole('heading', { name: 'Set up Formitari' }).waitFor()
 await axe(page, 'onboarding')
 await page.getByRole('textbox', { name: /name/i }).fill('Test')
 await page.getByRole('button', { name: /Get Stronger/ }).click()
@@ -174,5 +174,5 @@ await p2.getByRole('button', { name: 'Progress' }).last().click()
 await p2.getByRole('button', { name: 'History', exact: true }).click()
 const hist2 = await p2.locator('section[aria-label="History"] li').count()
 ok('second device receives history from the first (merged, nothing lost)', hist2 >= 3, `${hist2} entries`)
-ok('second device skipped setup', (await p2.getByRole('heading', { name: 'Set up WorkStep' }).count()) === 0)
+ok('second device skipped setup', (await p2.getByRole('heading', { name: 'Set up Formitari' }).count()) === 0)
 }

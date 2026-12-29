@@ -23,7 +23,7 @@ export default async function setup({ open, ok, axe }) {
       window.__control = (...args) => document.querySelector('.onboard:not(.welcome)') ? tell(...args) : undefined
     })
     await page.reload()
-    await page.getByRole('heading', { name: 'Set up WorkStep' }).waitFor()
+    await page.getByRole('heading', { name: 'Set up Formitari' }).waitFor()
     return page
   }
   const page = await phone()

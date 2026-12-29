@@ -51,7 +51,7 @@ export const renameSaved = (week: CustomWeek, id: string, name: string, now = Da
 export const deleteSaved = (week: CustomWeek, id: string, now = Date.now()): CustomWeek =>
   ({ ...week, editedAt: now, saved: week.saved?.filter(s => s.id !== id) })
 
-/** The week WorkStep would give from today on: the next workout falls on the first training day from today. */
+/** The week Formitari would give from today on: the next workout falls on the first training day from today. */
 export function autoWeek(profile: Profile, history: WorkoutRecord[], cursor: number, today = todayISO(), now = Date.now()): CustomWeek {
   const training = new Set(trainingDays(profile))
   const stretch = new Set(stretchDays(profile))
