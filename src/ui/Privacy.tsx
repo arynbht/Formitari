@@ -74,7 +74,7 @@ export function Privacy() {
 
       <section>
         <h2>How to delete it</h2>
-        <p>Settings, then Danger zone, then Reset everything removes your plan and history from this phone only. The reset doesn’t remove the server’s copy, but setting up again on this phone can overwrite it with an empty history. Workouts and weigh-ins can then be lost for good, so export a backup before you reset.</p>
+        <p>Settings, then Danger zone, then Reset everything removes your plan and history from this phone only. The reset doesn’t remove the server’s copy. If you are signed in, that copy comes back when you set up again on this phone. If you aren’t, there is no other copy, so export a backup before you reset.</p>
         <p>To remove everything Formitari keeps on this phone, clear this site’s data in your browser’s settings.</p>
         <p>The app can’t yet delete your account or the server’s copy. How to ask for that, and how long it is kept: to confirm.</p>
       </section>
