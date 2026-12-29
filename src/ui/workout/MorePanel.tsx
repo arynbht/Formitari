@@ -6,7 +6,7 @@ import { addRest } from '../../lib/rest'
 import { Seg } from '../kit'
 import { PlateStack, platesText } from '../plate'
 
-/** Everything about the exercise in hand that its first view leaves out. */
+/** Everything about an exercise that its first view leaves out. */
 export function MorePanel({ we, ex, ei, si, unit, meta, ramp, best, aim, prevNote, resting, notices, onTaken }: {
   we: WorkoutExercise; ex?: Exercise; ei: number; si: number; unit: Unit
   meta: string; ramp: string | null; best: string | null
@@ -39,7 +39,7 @@ export function MorePanel({ we, ex, ei, si, unit, meta, ramp, best, aim, prevNot
       <input type="text" className="note" maxLength={120} aria-label={`Note for ${we.name}`} placeholder={prevNote ? `Last time: ${prevNote}` : 'Note for next time (seat height, grip…)'} value={we.note ?? ''} onChange={e => actions.setNote(ei, e.target.value)} />
       <div className="ss-panel-row">
         <button type="button" className="btn" onClick={() => actions.addSet(ei)}><Plus size={16} aria-hidden="true" />Add set</button>
-        {we.performed.length > 1 && <button type="button" className="btn quiet" onClick={() => actions.removeSet(ei, we.performed.length - 1)}>Remove last</button>}
+        {we.performed.length > 1 && <button type="button" className="btn quiet" disabled={we.performed.every(s => s.done)} onClick={() => actions.removeSet(ei, we.performed.length - 1)}>Remove last</button>}
         {onTaken && <button type="button" className="btn" aria-label={`Machine taken: ${we.name}`} onClick={onTaken}><Dumbbell size={18} aria-hidden="true" />Machine taken</button>}
         {resting && <button type="button" className="btn quiet" onClick={() => addRest(30)}>+30s rest</button>}
       </div>
