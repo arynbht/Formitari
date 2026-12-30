@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeftRight, Check, Minus, Plus, SkipForward } from 'lucide-react'
+import { Check, Minus, Plus } from 'lucide-react'
 import type { Exercise, Unit, WorkoutExercise } from '../../types'
 import { actions } from '../../lib/store'
 import { closeUp } from '../../lib/figure'
@@ -74,9 +74,11 @@ function Lift({ label, value, unit, step, max, less, more, onChange }: {
   )
 }
 
-export function SetPanel({ we, ex, ei, si, unit, onTick, onSwap, onMore, dock }: {
+export function SetPanel({ we, ex, ei, si, unit, onTick, onHowTo, onSwap, onMore, dock }: {
   we: WorkoutExercise; ex?: Exercise; ei: number; si: number; unit: Unit
   onTick: (si: number) => void; onSwap: () => void; onMore: () => void
+  /** Not for an exercise the app no longer knows. */
+  onHowTo?: () => void
   dock: (complete: ReactNode) => ReactNode
 }) {
   const set = we.performed[si]
@@ -91,8 +93,9 @@ export function SetPanel({ we, ex, ei, si, unit, onTick, onSwap, onMore, dock }:
         <div className="ss-numbers">
           <h3 data-long={we.name.length > 28 || undefined}>{we.name}</h3>
           <div className="ss-acts">
-            <button type="button" className="btn quiet" aria-label={`Swap ${we.name}`} onClick={onSwap}><ArrowLeftRight size={19} aria-hidden="true" />Swap</button>
-            <button type="button" className="btn quiet" aria-label={`Skip ${we.name}`} onClick={() => actions.skipExercise(ei, true)}><SkipForward size={19} aria-hidden="true" />Skip</button>
+            {onHowTo && <button type="button" className="btn quiet" aria-label={`How to do ${we.name}`} aria-haspopup="dialog" onClick={onHowTo}>How to</button>}
+            <button type="button" className="btn quiet" aria-label={`Swap ${we.name}`} onClick={onSwap}>Swap</button>
+            <button type="button" className="btn quiet" aria-label={`Skip ${we.name}`} onClick={() => actions.skipExercise(ei, true)}>Skip</button>
             <button type="button" className="btn quiet ss-more" aria-haspopup="dialog" onClick={onMore}>More</button>
           </div>
           <Lift label={`Set ${si + 1} weight`} value={displayWeight(set.weight, unit)} unit={unitLabel} step={step}

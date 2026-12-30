@@ -1,5 +1,7 @@
 // What a person does in a workout, from the warm-up to History. The workout is a fixed one, so every kind of
 // exercise is in it whatever day the check runs: a barbell, machines, a superset and a hold.
+import { howTo } from '../howto.mjs'
+
 export const complete = true
 // Rows in the swap sheet are alike, and so are the offers to use a free weight instead.
 export const same = [/^button "\*.* · /, /^button "Use it: /]
@@ -38,7 +40,7 @@ async function screenful(page, ok) {
   })
   const stage = page.locator('[data-active-set="true"]')
   const parts = () => [stage.locator('h3'), stage.getByLabel(/^Set \d+ weight$/), stage.getByLabel(/^Set \d+ reps$/), stage.locator('.set-go')]
-  const tools = () => [/^Swap /, /^Skip (?!warm-up)/, /^More$/].map(name => stage.getByRole('button', { name }))
+  const tools = () => [/^How to do /, /^Swap /, /^Skip (?!warm-up)/, /^More$/].map(name => stage.getByRole('button', { name }))
   const sheet = page.locator('dialog.sheet[open]')
   const openMore = () => stage.getByRole('button', { name: 'More', exact: true }).click()
   const closeMore = () => sheet.getByRole('button', { name: 'Close', exact: true }).click()
@@ -51,8 +53,7 @@ async function screenful(page, ok) {
   await page.setViewportSize({ width: 360, height: 640 })
   const go = stage.locator('.set-go')
   const place = async () => JSON.stringify([await go.boundingBox(), await page.evaluate(() => scrollY)])
-  const start = await place()
-  const places = []
+  const start = await place(), places = []
   for (let n = 1; n <= 3; n++) {
     await go.click()
     places.push(await place())
@@ -113,8 +114,7 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     await page.goto(`${base}/?demo`)
     await page.locator('nav[aria-label="Main"]').waitFor()
     const data = await page.evaluate(() => localStorage.getItem('workstep-v1'))
-    await context.close()
-    await blank.close()
+    await Promise.all([context.close(), blank.close()])
     errors.splice(before) // a bare image asks for a favicon.ico the app doesn't have
     return JSON.parse(data)
   }
@@ -275,6 +275,8 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
   await chest.locator('.ss-hint').click()
   await toggle(chest).click()
   ok('it folds away again', await chest.getByLabel('Set 2 weight').isHidden())
+
+  await howTo({ card: bench, name: 'Barbell Bench Press', muscle: 'Chest', sheet: sheet(page), ok, axe, page })
 
   // Swap
   await button(bench, 'Swap Barbell Bench Press').click()
@@ -481,10 +483,10 @@ export default async function workoutArea({ base, open, ok, axe, errors }) {
     const controls = [...document.querySelectorAll('.sh-session :is(button, input, select, a, [role="progressbar"])')].filter(seen).map(el => el.getAttribute('aria-label') ?? el.textContent)
     return { words: words.join(' ').replace(/\d:\d\d/, 'TIME'), controls }
   })
-  const expected = ['Put the workout away', 'Finish', 'Undo set 1', 'Undo set 2', 'Swap Back Squat', 'Skip Back Squat', 'More', 'Set 3 weight', 'Minus 5 lb, set 3', 'Plus 5 lb, set 3', 'Set 3 reps', 'Minus 1 rep, set 3', 'Plus 1 rep, set 3', 'Minus 15 seconds', 'Plus 15 seconds', 'Dismiss rest timer', 'Complete set 3']
+  const expected = ['Put the workout away', 'Finish', 'Undo set 1', 'Undo set 2', 'How to do Back Squat', 'Swap Back Squat', 'Skip Back Squat', 'More', 'Set 3 weight', 'Minus 5 lb, set 3', 'Plus 5 lb, set 3', 'Set 3 reps', 'Minus 1 rep, set 3', 'Plus 1 rep, set 3', 'Minus 15 seconds', 'Plus 15 seconds', 'Dismiss rest timer', 'Complete set 3']
   const extraControls = firstView.controls.filter(c => !expected.includes(c)), gone = expected.filter(c => !firstView.controls.includes(c))
   ok('the first view has the drawing’s controls and no others', !extraControls.length && !gone.length, `extra: ${extraControls.join(', ')}; missing: ${gone.join(', ')}`)
-  const drawn = /^Finish( 125 × 4| Set \d){5} Back Squat Swap Skip More lb reps Next, [^·]+ TIME rest −15 \+15 Skip Complete set 3$/
+  const drawn = /^Finish( 125 × 4| Set \d){5} Back Squat How to Swap Skip More lb reps Next, [^·]+ TIME rest −15 \+15 Skip Complete set 3$/
   ok('the first view has the drawing’s words and no others', drawn.test(firstView.words), firstView.words)
   const place = async locator => { const b = await locator.boundingBox(); return [b.x, b.y, b.width, b.height].map(Math.round) }
   const places = {
