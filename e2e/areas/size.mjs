@@ -67,7 +67,7 @@ export default async function size({ open, ok }) {
       { who: 'signed out', limit: 410, selector: 'button', says: 'Sign in' },
       { who: 'setting up a new account', limit: 425, signedIn: true, selector: 'h2', says: 'Set up Formitari' },
       { who: 'on Today', limit: 505, data: await demoData(open), selector: '.td button', says: '' },
-      { who: 'in a workout', limit: 535, data: await demoData(open, true), selector: '[role="progressbar"]', says: '' },
+      { who: 'in a workout', limit: 536, data: await demoData(open, true), selector: '[role="progressbar"]', says: '' },
     ]
     for (const { who, limit, data, signedIn = !!data, selector, says } of firstScreens) {
       app.signedIn = signedIn

@@ -15,9 +15,9 @@
 .ss-numbers { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; min-width: 0; margin: 0 calc(18px - var(--s-screen)) 0 calc(158px - var(--s-screen)); padding-top: 6px; }
 .ss-numbers h3 { font-size: var(--t-hand); font-weight: 550; line-height: 1.08; letter-spacing: -0.028em; overflow-wrap: break-word; }
 .ss-numbers h3[data-long] { font-size: 1.375rem; }
-.ss-acts { display: flex; flex-wrap: wrap; column-gap: 18px; }
-.ss-acts .btn { min-height: 48px; padding: 0; gap: 7px; color: var(--text-2); font-size: var(--t-sm); font-weight: 550; }
-.ss-acts .ss-more { min-width: 48px; }
+/* Words alone, so that all four stay on one line of a small phone. */
+.ss-acts { display: flex; flex-wrap: wrap; column-gap: 4px; margin: 0 -8px 0 -6px; }
+.ss-acts .btn { min-width: 48px; min-height: 48px; padding: 0 6px; color: var(--text-2); font-size: var(--t-sm); font-weight: 550; }
 
 .ss-lift { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); }
 .ss-lift + .ss-lift { margin-top: 22px; }
@@ -169,7 +169,7 @@ dialog.sheet .ss-choices .k-row-meta { display: -webkit-box; -webkit-box-orient:
 dialog.sheet:has(.ss-panel) { margin-bottom: max(calc(var(--kb, 0px) + var(--sheet-gap)), env(safe-area-inset-bottom)); max-height: calc(88dvh - var(--kb, 0px)); }
 
 /* Narrow phones: the muscle sits further off the edge, and the numbers move over */
-@media (max-width: 380px) { .ss-numbers { margin-inline: calc(146px - var(--s-screen)) calc(14px - var(--s-screen)); } .ss-gauge { --nudge: -12px; } .ss-acts { column-gap: var(--s3); } }
+@media (max-width: 380px) { .ss-numbers { margin-inline: calc(146px - var(--s-screen)) calc(14px - var(--s-screen)); } .ss-gauge { --nudge: -12px; } .ss-acts { column-gap: 0; } }
 /* A short screen: the numbers close up */
 @media (max-height: 650px) { .ss-lift input[type='text'] { height: 88px; } .ss-lift + .ss-lift { margin-top: var(--s2); } }
 /* A landscape phone: the head scrolls away */

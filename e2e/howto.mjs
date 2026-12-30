@@ -1,0 +1,21 @@
+/** Opens How to for the exercise in `card`: it plays, stops where it is put, plays on, and closes. `sheet` is the open sheet. */
+export async function howTo({ card, name, muscle, sheet, ok, axe, page }) {
+  const button = label => sheet.getByRole('button', { name: label, exact: true })
+  await card.getByRole('button', { name: `How to do ${name}`, exact: true }).click()
+  const point = sheet.getByRole('slider', { name: 'Point in the movement' })
+  await point.waitFor()
+  ok('with reduced motion on, How to shows the start and the end and nothing moves', await sheet.locator('svg.fm').count() === 2 && await point.inputValue() === '0')
+  await button('Play').click()
+  await page.waitForFunction(() => Number(document.querySelector('.ht-play input').value) > 0)
+  ok('Play plays the movement', await sheet.locator('svg.fm').count() === 1 && await sheet.locator('svg.fm path').count() > 20)
+  await button('Slow').click()
+  await button('Pause').click()
+  await point.fill('100')
+  const drawn = () => sheet.locator('svg.fm').innerHTML()
+  const held = await drawn()
+  await page.waitForTimeout(300)
+  ok('putting it at a point holds it there', await point.inputValue() === '100' && await drawn() === held)
+  ok('How to says which muscle it is for', (await sheet.innerText()).includes(`Works ${muscle}`))
+  await axe(page, 'how to sheet')
+  await button('Close').click()
+}

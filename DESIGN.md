@@ -89,7 +89,7 @@ back to what opened it. The dock sits above the keyboard when that is open.
 
 ### Body (`src/ui/BodyFigure.tsx`, facts in `src/lib/figure.ts`)
 
-The one drawing of a body. Don't draw another.
+The one drawing of a body, for what is worked. Don't draw another. (A body doing an exercise is Form, below.)
 
 | To | Use |
 | --- | --- |
@@ -107,6 +107,16 @@ It is as wide as its container, from 40 px to the whole phone; the screen sets t
 
 The figure is hidden from screen readers. **The screen names the muscles in words**, and
 anything tapped on a body is also a button.
+
+### Form (`src/ui/workout/HowTo.tsx`, facts in `src/lib/form/`)
+
+A body doing the exercise, opened by "How to" in a workout. It uses the body's colours: the muscle
+worked and those that help are lit, the rest is skin, and equipment is dark with light handles.
+Each exercise is a few positions in `moves.ts`, from the side, front or back, whichever shows it.
+`rig.ts` keeps every bone its length and hands and feet where they are placed; `body.ts` and
+`gear.ts` draw. A new exercise needs a line in `moves.ts`, or `form.test.ts` fails. With reduced
+motion on, the start and the end are shown side by side and it moves only when Play is pressed.
+The drawings load when first opened, so a workout never waits for them.
 
 ### Logo (`src/ui/Logo.tsx`, `public/favicon.svg`)
 
@@ -137,7 +147,8 @@ Drawn:
   one at a large text size. Nothing may ever overlap.
 - **Workout.** The muscle in hand on the left fills from the bottom, one band per set; the
   weight and reps on the right. Done sets are on the muscle and are undone there. An exercise
-  with more than six sets shows the bands it has room for and a count.
+  with more than six sets shows the bands it has room for and a count. How to, Swap, Skip and
+  More are words on one line; "How to" was asked for by the owner on 2026-12-29 and is not in the drawing.
 - **Custom week.** Seven small bodies, each lit by its day; the picked day's exercises under
   them, and the sets per muscle for the week on one larger body.
 
