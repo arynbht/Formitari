@@ -32,6 +32,8 @@ export default async function shell({ base, open, ok, axe, errors }) {
   // ---- Tabs and the gear, for someone with weeks of history
   const page = await phone('/?demo')
   await nav(page).waitFor()
+  // Today offers no gear on a stretch day, so the demo's week has none, whatever day the check runs.
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('workstep-v1')); s.profile.stretchDays = []; localStorage.setItem('workstep-v1', JSON.stringify(s)) })
   await page.goto(`${base}/?noauth`)
   await nav(page).waitFor()
   const screens = {
@@ -297,13 +299,14 @@ export default async function shell({ base, open, ok, axe, errors }) {
   ok('once removed, the message is gone', await problem.count() === 0)
 
   // ---- Screens that load later, on a real build
-  const app = await builtApp()
+  const app = await builtApp(), phones = []
   try {
     app.signedIn = true
-    const data = await demoData(open)
+    const data = (await demoData(open)).replace(/"stretchDays":\[[^\]]*\]/, '"stretchDays":[]') // a lift is offered whatever day it is
     /** A phone with weeks of history, on the built app. */
     const built = async options => {
       const p = await phone('/manifest.webmanifest', options)
+      phones.push(p)
       await p.context().addInitScript(saved => { if (!localStorage.getItem('workstep-v1')) localStorage.setItem('workstep-v1', saved) }, data)
       return p
     }
@@ -383,6 +386,8 @@ export default async function shell({ base, open, ok, axe, errors }) {
       for (let i = errors.length - 1; i >= from; i--) if (/net::ERR_FAILED|dynamically imported module/.test(errors[i])) errors.splice(i, 1)
     }
   } finally {
+    // Closed first: a page fetches the other screens ahead, and would find nobody there.
+    await Promise.all(phones.map(p => p.close()))
     await app.stop()
   }
 
