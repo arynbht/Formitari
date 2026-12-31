@@ -50,6 +50,11 @@ out comments that narrate or excuse code.
 - Never merge a PR or mark one ready, and never push to `develop` or `main` by hand. The runner
   may merge and push low-risk cards itself.
 - One topic per PR, as a draft, into the integration branch. Tell the owner when it is ready.
+- Commits and PRs are credited to the owner. Before the first commit, set in this clone:
+  `git config user.name "Aryan Bhatia"` and
+  `git config user.email "151797123+arynbht@users.noreply.github.com"`. If the machine signs commits
+  with a key that isn't the owner's (a cloud session does), also `git config commit.gpgsign false`.
+  No "Co-Authored-By", session link or "Generated with" line in a commit or PR.
 - Phones only: "There needs to be no consideration for laptop, ipad, or website users."
 - Do what was asked and nothing extra. Keep status short, and don't go quiet.
 - Never read or copy `.env.local`: it holds the live Turso token. `api/sync.ts` talks to the
