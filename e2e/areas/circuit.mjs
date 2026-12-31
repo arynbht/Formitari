@@ -1,5 +1,6 @@
 // Circuit: picking the time and the gear, then a circuit of two rounds or more played with the
 // clock moved on, from start to History. Also the ways out that save nothing.
+import { fromNoon } from '../screens/shared.mjs'
 import { dayOf } from '../screens/stretch.mjs'
 
 export const complete = true
@@ -67,7 +68,7 @@ export default async function circuit({ regular, ok, axe }) {
   const total = await rounds()
   const all = list.length * total
   ok('the circuit has at least two rounds', total >= 2, `${total}`)
-  await page.clock.install()
+  await fromNoon(page)
   await press(/^Start circuit/)
   await phase('Get ready')
   ok('starting gets ready for the first station', await current() === list[0] && (await meta()).startsWith(`Round 1 of ${total}`), `${await current()}, ${await meta()}`)

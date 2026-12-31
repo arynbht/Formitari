@@ -13,6 +13,7 @@ import { fmtDuration, MainButton, QuietButton, Sheet } from './kit'
 import { useWakeLock } from '../lib/wakelock'
 import { WorkoutDock } from './workout/RestTimer'
 import { SetPanel } from './workout/SetPanel'
+import { HowTo } from './workout/HowTo'
 import { MorePanel } from './workout/MorePanel'
 import { Notices, SwapSheet } from './workout/SwapSheet'
 import { Finish } from './workout/Finish'
@@ -56,6 +57,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
   const [swapIdx, setSwapIdx] = useState<number | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [feedback, setFeedback] = useState<NonNullable<WorkoutRecord['feedback']>>('about-right')
+  const [howTo, setHowTo] = useState<Exercise | null>(null)
   // The exercise More was opened for. It stays on that one when the set in hand moves on, so a second tap never reaches the next exercise.
   const [moreFor, setMoreFor] = useState<number | null>(null)
   // Kept here so the rows stay as they were after a look at the wrap up.
@@ -144,9 +146,9 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
 
   const stage = () => {
     if (activeEx < 0) return dock(<MainButton onClick={() => showFinish(true)}>Wrap up</MainButton>)
-    const we = cur.exercises[activeEx]
+    const we = cur.exercises[activeEx], ex = BY_ID[we.exerciseId]
     return (
-      <SetPanel key={we.exerciseId + activeEx} we={we} ex={BY_ID[we.exerciseId]} ei={activeEx} si={activeSet} unit={unit}
+      <SetPanel key={we.exerciseId + activeEx} we={we} ex={ex} onHowTo={ex && (() => setHowTo(ex))} ei={activeEx} si={activeSet} unit={unit}
         onTick={si => tick(activeEx, si)} onSwap={() => setSwapIdx(activeEx)} onMore={() => setMoreFor(activeEx)} dock={dock} />
     )
   }
@@ -193,6 +195,7 @@ export function Session({ state, profile, onDone }: { state: AppState; profile: 
         )}
 
       <Sheet open={moreFor !== null} onClose={() => setMoreFor(null)} title="More">{more()}</Sheet>
+      <Sheet open={!!howTo} onClose={() => setHowTo(null)} title={howTo?.name ?? ''}>{howTo && <HowTo ex={howTo} />}</Sheet>
       {warm.sheet}
       <SwapSheet index={swapIdx} cur={cur} profile={profile} noMatch={swapIdx !== null && noMatch === swapIdx} onOption={applyOption} onPick={pick} onClose={closeSwap} />
     </div>
