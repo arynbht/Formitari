@@ -9,7 +9,8 @@
    `in progress`, push, and start from the "Next step" line. (A v1 card has `Status:`
    and `Held by:` lines instead.)
 2. **Edit only the card's "Files in scope".** If the work needs another file, stop and ask,
-   naming the file and why.
+   naming the file and why. An older test that fails only because of what the card
+   changes is not a stop: update it, and name it with why in the commit message.
    Read the skills the card names under "Skills" from `skills/`, and no others.
    Before writing code, read `CONSTRAINTS.md` when the repo has one, and follow its
    "Structure" and "Slop" sections.
@@ -35,10 +36,15 @@
 7. **Never merge, never push to the integration branch or the default branch.** The
    integration branch is `develop` (or its like) when the repo has one, else the default
    branch. Cut the card's branch from it and open a draft PR against it. The one
-   exception is `rachetari run`: it merges low-risk cards into the integration branch and
+   exception is `operatari run`: it merges low-risk cards into the integration branch and
    pushes it. A session never does.
-8. **Tool problems are not this session's work.** If a tool (Rachetari, the shell, CI) gets
+8. **Tool problems are not this session's work.** If a tool (Operatari, the shell, CI) gets
    in the way, work around it, park it with `[tool]`, and continue.
+9. **Don't agree by default.** If a request is wrong, wasteful or bad for the project, say
+   so before writing the card: what's wrong, the evidence, what it costs, and what to do
+   instead. This includes changes asked for mid-run. Hold your own earlier claims to the
+   same test. Don't invent objections; if there are none, say what you checked. Once the
+   owner decides, record it and build it without arguing again.
 
 Commands: `/card <request>` drafts a card, `/park <note>` parks a line, `/done` runs the
 done check, `/handoff` saves and releases the card (or `NOW.md`) for another machine, and
@@ -59,13 +65,11 @@ out comments that narrate or excuse code.
 - Do what was asked and nothing extra. Keep status short, and don't go quiet.
 - Never read or copy `.env.local`: it holds the live Turso token. `api/sync.ts` talks to the
   real database, so tests use a local `file:` database only.
-- Rachetari is a public repo and this one is private. WorkStep details, run records and anything
+- Operatari is a public repo and this one is private. WorkStep details, run records and anything
   about the owner's PC stay here.
 
-## The overhaul (until it is merged into `develop`)
+## Working here
 
-- The integration branch is `overhaul` (`rachetari.json`). Cut from it, never from `develop`.
-- The job is `days/2026-12-26.md`, the plan `days/2026-12-26-plan.md`, the look `DESIGN.md` with
-  `design/look.html`.
+- The look is `DESIGN.md` with `design/look.html`.
 - Check a screen with `node e2e/check.mjs --only <area>`. It starts and stops the app itself. Don't
   start the dev server to check something, and never read `.env.local`.
