@@ -1,6 +1,7 @@
 // Stretch: picking the time and the areas, then a session played with the clock moved on, from
 // start to History. Also the ways out that save nothing.
 import { readFileSync } from 'node:fs'
+import { fromNoon } from '../screens/shared.mjs'
 import { dayOf } from '../screens/stretch.mjs'
 
 export const complete = true
@@ -76,7 +77,7 @@ export default async function stretch({ regular, ok, axe }) {
 
   // ---- Start, countdown, pause, next
   const list = await names()
-  await page.clock.install()
+  await fromNoon(page)
   await press(/^Start stretching/)
   await at(1)
   ok('starting opens the first stretch of the list', await current() === list[0] && await page.getByText(`1 of ${list.length} ·`).count() === 1, await current())
