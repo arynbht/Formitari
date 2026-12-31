@@ -1,4 +1,4 @@
-import { gear, press, tabs } from './shared.mjs'
+import { fromNoon, gear, press, tabs } from './shared.mjs'
 
 /** Saved data that opens Today on `kind`, with no lifting history. */
 export function dayOf(kind) {
@@ -27,7 +27,7 @@ export async function openOn(page, kind) {
 
 /** Starts the session with a clock the check can move. */
 export async function start(page) {
-  await page.clock.install()
+  await fromNoon(page)
   await page.locator('.td-start').click()
   await page.getByRole('timer').waitFor()
 }
