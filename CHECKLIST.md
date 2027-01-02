@@ -72,8 +72,8 @@ rather than deleting it, so a re-run doesn't add it back.
 
 ## documentation
 
-- [x] the README says how to run it · stage: foundation · check: README.md "Run" section (`npm install`, `npm run migrate`, `npm run dev`)
-- [x] `docs.onboarding-guide` Onboarding / getting-started guide present · stage: foundation · check: README.md "Run" and "Server" sections
+- [x] the README says how to run it · stage: foundation · check: README.md "Try it" and "Run it with accounts" sections
+- [x] `docs.onboarding-guide` Onboarding / getting-started guide present · stage: foundation · check: README.md "Try it" and "Run it with accounts" sections
 - [ ] `docs.changelog-present` Changelog present · stage: building · check: `git ls-files` (no CHANGELOG)
 
 ## hygiene
