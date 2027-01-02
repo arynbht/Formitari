@@ -10,7 +10,7 @@ if (!url) {
   process.exit(1)
 }
 // MIGRATIONS_DIR overrides the folder (used to test failure handling).
-const dir = process.env.MIGRATIONS_DIR ? process.env.MIGRATIONS_DIR.replace(/[\/]*$/, '/') : fileURLToPath(new URL('../migrations/', import.meta.url))
+const dir = process.env.MIGRATIONS_DIR ? process.env.MIGRATIONS_DIR.replace(/[/]*$/, '/') : fileURLToPath(new URL('../migrations/', import.meta.url))
 const u = new URL(url)
 console.log(`target: ${u.protocol === 'file:' ? url : `${u.protocol}//${u.host}`}`)
 const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })

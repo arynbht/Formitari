@@ -1,34 +1,53 @@
-/* Body screen. */
-.body-card .body-weigh { display: grid; gap: var(--s3); container-type: inline-size; }
-.body-card .body-weigh-label { color: var(--muted); font-size: var(--t-sm); font-weight: 600; }
-.body-card .body-adj { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: var(--s2); }
-.body-card .body-step { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-ctl); border: 0; background: var(--field); color: var(--ink); cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
-.body-card .body-step:active { transform: scale(0.92); }
-.body-card .body-val { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; }
-.body-card .body-val input.body-num { width: 5.5ch; flex: 0 1 auto; min-width: 0; min-height: 60px; text-align: right; background: transparent; border-color: transparent; padding: 0; font-size: 2.75rem; font-weight: 740; line-height: 1; letter-spacing: -0.035em; }
-.body-card .body-val input.body-num:focus-visible { background: var(--field); }
-.body-card .body-unit { flex: none; color: var(--muted); font-size: var(--t-sm); font-weight: 600; min-width: 2.4ch; }
-.body-card .btn.body-log { width: 100%; min-height: 56px; border-radius: var(--r-ctl); }
+/* Body: two words for a title, then one thing per view, on the bare room. The weight is the huge light number, the trend a line under it. */
+.body-screen, .body-view, .body-weigh, .body-form, .body-group, .body-running, .body-sheet { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.body-screen { gap: var(--s3); margin-top: calc(-1 * var(--s4)); }
+/* The gear sits level with the two words. The selector has to beat shell.css. */
+.shell .main-page > .gear:has(~ .body-screen) { top: calc(env(safe-area-inset-top) + var(--s2) + var(--badge)); right: var(--s2); width: 48px; height: 48px; }
+.body-screen [hidden] { display: none; }
+.body-gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.body-card .body-row { min-height: 48px; padding: 2px 0; }
-.body-card .body-list .icon-btn { width: 44px; height: 44px; }
+/* Weight | Plan: large words, the picked one underlined */
+.body-screen .k-header { min-height: 48px; margin: 0; }
+.body-screen .k-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.body-words .seg { column-gap: var(--s4); row-gap: 0; }
+.body-words .seg button, .body-words .seg button[aria-pressed='true'] { min-width: 44px; padding: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 1.8125rem; font-weight: 400; letter-spacing: -0.03em; }
+.body-words .seg button[aria-pressed='true'] { color: var(--text); font-weight: var(--w-strong); text-decoration: underline 3px var(--worked); text-underline-offset: 8px; }
 
-.body-form .body-group { display: grid; gap: var(--s3); padding: var(--s4); background: var(--raised); border-radius: var(--r-card); }
-.body-form .body-group h3 { font-size: var(--t-md); font-weight: 660; }
-.body-form .body-group .seg { background: var(--bg); }
-.body-form .body-group select, .body-form .body-group input.input { background: var(--bg); }
-.body-form .body-dock { position: sticky; bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: var(--s2); }
-.body-form .body-dock .notice { box-shadow: var(--elev-2); }
-.body-form .btn.body-start { min-height: 56px; border-radius: var(--r-ctl); }
+.body-view { gap: var(--s5); }
+.body-quiet { color: var(--text-2); font-size: var(--t-sm); font-weight: 450; }
 
-.body-card .body-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.body-card .body-facts > div { background: var(--raised); border-radius: var(--r-card); padding: var(--s3) var(--s4); }
-.body-card .body-facts dd { font-size: var(--t-3xl); line-height: 1.1; font-weight: 720; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.body-card .body-facts small { display: block; }
+/* The number, held inside the phone at large text sizes */
+.body-weigh { gap: var(--s1); padding-top: var(--s3); }
+.body-weigh .k-stepper input[type='text'] { font-size: min(var(--t-huge), 31vw); }
+.body-screen .btn.body-waist { justify-self: start; padding: 0; }
 
-@media (prefers-reduced-motion: reduce) { .body-card .body-step { transition: none; } }
+.body-list { list-style: none; margin: 0; padding: 0; }
+.body-screen .icon-btn.body-delete { background: transparent; color: var(--text-2); }
 
-/* Keep the focused field clear of the sticky dock; stack the weigh-in at large text */
-.body-form .body-group :is(input, select, button) { scroll-margin-bottom: calc(var(--tabbar-h) + var(--s3) + env(safe-area-inset-bottom) + 8rem); }
-.body-form .body-dock:has(.notice.bad) { position: static; }
-@container (max-width: 12rem) { .body-card .body-adj { grid-template-columns: 1fr 1fr; } .body-card .body-val { grid-column: 1 / -1; grid-row: 1; } .body-card .body-step { justify-self: center; } }
+/* The plan form: nothing sticks or floats, so no field is ever covered */
+.body-form { gap: var(--s6); }
+.body-group { gap: var(--s3); }
+.body-group h3 { font-size: var(--t-hand); font-weight: var(--w-name); }
+.body-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); align-items: end; gap: var(--s3); }
+.body-screen input.body-big[type='text'] { min-height: 72px; padding: 0 var(--s5); border-radius: var(--r-big); font-size: var(--t-title); font-weight: var(--w-light); letter-spacing: -0.04em; }
+.body-pace .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); justify-self: stretch; }
+.body-pace .seg button { padding: 0 var(--s1); }
+.body-preview { color: var(--text-2); }
+.body-preview b { display: block; color: var(--text); font-size: var(--t-title); line-height: 1.15; font-weight: var(--w-light); letter-spacing: -0.04em; }
+
+/* A running plan: the calories are the huge number, the rest three across under it */
+.body-running { gap: var(--s4); }
+.body-screen .body-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s3); overflow-wrap: anywhere; }
+.body-screen .body-facts > div:first-child { grid-column: 1 / -1; }
+.body-screen .body-facts dd { font-size: var(--t-xl); line-height: 1.15; }
+.body-screen .body-facts > div:first-child dd { font-size: min(var(--t-huge), 28vw); line-height: 1; letter-spacing: -0.06em; }
+.body-screen .body-facts small { display: block; font-size: var(--t-sm); letter-spacing: 0; }
+/* Room for the big number's comma, which hangs below its line */
+.body-screen .body-facts > div:first-child small { margin-top: var(--s3); }
+/* The longest activity is cut on a small phone; the list that opens has it whole */
+.body-form select { text-overflow: ellipsis; }
+.body-acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.body-screen .btn.body-stop { color: var(--bad); }
+.body-note { color: var(--text-2); font-size: var(--t-xs); }
+
+.body-sheet { gap: var(--s3); padding: 0 var(--s5) var(--s2); }

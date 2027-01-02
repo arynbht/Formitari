@@ -1,56 +1,63 @@
-/* Stretch: the runner (sticky head, the countdown ring, the dock). Today picks the length and areas. */
-
-/* ---- Runner ---- */
-.str { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.str-head { position: sticky; top: 0; z-index: 15; display: grid; gap: var(--s3); margin: calc(-1 * var(--s5)) calc(-1 * var(--s-screen)) 0; padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s-screen) var(--s3); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px); border-bottom: 1px solid var(--line); }
-.str-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 52px; }
-.str-head-text { display: grid; gap: 1px; min-width: 0; }
-.str-head h1 { font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.02em; }
-.str-meta { font-size: var(--t-sm); color: var(--muted); }
-.str-finish { flex: none; }
-.str-head .k-marks-group { flex: 1; gap: 3px; }
-.str-head .k-mark { flex: 1 1 0; width: auto; min-width: 3px; }
-
-.str-stage { display: grid; gap: var(--s4); }
-.str-title { display: grid; gap: var(--s1); }
-.str-where { font-size: var(--t-sm); color: var(--muted); font-weight: 560; }
-.str-title h2 { font-size: var(--t-2xl); line-height: 1.12; font-weight: 720; letter-spacing: -0.025em; }
-
-/* The countdown: the arc left is the time left. A notch marks the switch on stretches done on each side. */
-.str-clock { position: relative; justify-self: center; width: min(264px, 72vw); aspect-ratio: 1; margin: var(--s2) 0; }
-.str-clock svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.str-track, .str-ring { fill: none; stroke-width: 12; }
-.str-track { stroke: var(--raised); }
-.str-ring { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 200ms linear, stroke 240ms ease; }
-.str-notch { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-.str[data-phase='prep'] .str-ring { stroke: var(--line-strong); }
-.str[data-paused] .str-ring { stroke: var(--muted); }
-.str-clock-in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s1); text-align: center; }
-.str-secs { font-size: 4.5rem; line-height: 1; font-weight: 740; letter-spacing: -0.045em; transition: color 240ms ease; }
-.str[data-phase='prep'] .str-secs, .str[data-paused] .str-secs { color: var(--muted); }
-.str-label { font-size: var(--t-sm); font-weight: 620; color: var(--muted); padding: 3px 10px; border-radius: var(--r-pill); }
-.str-label[data-switch] { background: var(--accent-soft); color: var(--accent-text); }
+/* The timed screen (Timed.tsx), for stretches and circuits: the move across the top, its muscle filling with the clock
+   beside the time left, and one dock with what comes next, Skip and Pause. */
+.str { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); padding-bottom: 6rem; }
 .str-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-.str-cue { color: var(--muted); max-width: 52ch; }
-.str-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
-.str-next b { font-weight: 620; }
+/* Pulled up onto the row of the put-away button: where the session stands, and Finish. Large text wraps it downward. */
+.str-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2); min-height: 48px; margin: calc(var(--s2) - var(--s7) - var(--s3)) calc(var(--float-gap) - var(--s-screen)) 0 44px; }
+/* The lines above the time, and the time, are capped by the screen's height too, so large text leaves the whole time
+   above the dock. At the usual text size no cap is reached. */
+.str-meta { color: var(--text-2); font-size: min(var(--t-sm), 3dvh); }
+.str-finish { flex: none; margin-left: auto; }
 
-.str-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(640px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s2); padding: var(--s3) var(--s-screen) calc(var(--s3) + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
-.str-dock .btn { min-height: 56px; }
+/* The first view ends above the dock; the marks come below it */
+.str-first { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; min-height: calc(100dvh - 190px); }
+.str-title { display: grid; gap: var(--s1); }
+.str-title h2 { font-size: min(var(--t-title), 12.5vw, 7dvh); line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; overflow-wrap: break-word; }
+.str-where { color: var(--text-2); font-size: min(var(--t-sm), 3dvh); }
+.str-load { font-size: min(var(--t-xl), 4dvh); line-height: 1.2; }
 
-/* A new stretch, its cue and each change of label unroll the same way the rest of the app does */
+.str-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.str-stage[data-body] { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
+/* The close-up runs to the screen's edge, and is as tall as the screen allows */
+.str-gauge { position: relative; min-height: clamp(220px, 44dvh, 380px); margin-left: calc(-1 * var(--s-screen)); overflow: hidden; }
+.str-gauge .bf { position: absolute; inset: 0; height: 100%; }
+/* The muscle in hand is lit from the start, and turns full as the time runs */
+.str-gauge .bf clipPath ~ .bf-m { fill: color-mix(in srgb, var(--worked-2) 45%, var(--muscle)); }
+.str-gauge .bf-fill { transition: transform 200ms linear; }
+
+.str-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; container-type: inline-size; min-width: 0; }
+.str-clock { display: grid; justify-items: start; }
+.str-secs { font-size: min(var(--t-huge), 18dvh, calc(100cqi / (var(--len) * 0.6))); line-height: 1; font-weight: var(--w-light); letter-spacing: -0.06em; }
+.str-label { font-size: var(--t-xl); line-height: 1.2; font-weight: var(--w-name); }
+.str-label[data-switch] { padding: 2px var(--s3); margin-left: calc(-1 * var(--s3)); border-radius: var(--r-pill); background: var(--float-press); }
+.str[data-phase='prep'] .str-secs, .str[data-phase='ready'] .str-secs, .str[data-paused] .str-secs { color: var(--text-2); }
+.str-works { color: var(--text-2); font-size: var(--t-sm); }
+.str-cue { max-width: 52ch; font-size: var(--t-sm); }
+
+.str > .k-marks { justify-content: center; }
+
+.str-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; width: min(640px, 100%); margin: 0 auto; display: grid; gap: var(--s2); padding: var(--s2) var(--float-gap) max(var(--s2), env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--deep) 85%, transparent); }
+.str-dock .btn { min-height: 48px; }
+.str-dock .btn.primary { min-height: 60px; }
+.str-up { display: flex; align-items: center; gap: var(--s2); min-height: 56px; padding: var(--s1) var(--s1) var(--s1) var(--s5); border-radius: var(--r-big); background: var(--float); }
+.str-up p { flex: 1; min-width: 0; font-size: var(--t-sm); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.str-up .btn { flex: none; color: var(--text); padding: 0 var(--s4); }
+
+/* A new move and each change of label come in the way the rest of the app does */
 .str-title, .str-cue, .str-label { animation: m-row 220ms var(--ease-out) backwards; }
 
 /* ---- Finished ---- */
-.str-done { display: grid; gap: var(--s3); justify-items: start; padding-top: var(--s6); }
-.str-done h1 { font-size: var(--t-2xl); }
-.str-done p { margin-bottom: var(--s3); max-width: 46ch; }
-.str-done-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-pill); background: var(--ok-bg); color: var(--ok); animation: m-tick 240ms cubic-bezier(0.34, 1.4, 0.64, 1); }
-.str-discard-row { width: 100%; margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.str-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); justify-items: start; padding-bottom: 140px; }
+.str-done h1 { font-size: var(--t-title); }
+.str-done p { color: var(--text-2); max-width: 46ch; }
+/* Sized by the screen's height, so the body and its names end above the buttons */
+.str-done-body { width: clamp(80px, calc((100dvh - 420px) * 0.4), 170px); justify-self: center; }
+.str-done .str-works { justify-self: center; text-align: center; }
+.str-ask { display: grid; gap: var(--s2); padding: var(--s2) var(--s5) 0; }
 
-/* Reduced motion: nothing slides or springs; a new stretch, label or cue simply appears. */
+/* Reduced motion: a new move, label or filling simply appears. */
 @media (prefers-reduced-motion: reduce) {
-  .str-ring { transition: none; }
-  .str-title, .str-cue, .str-label, .str-done-ic { animation: none; }
+  .str-gauge .bf-fill { transition: none; }
+  .str-title, .str-cue, .str-label { animation: none; }
 }

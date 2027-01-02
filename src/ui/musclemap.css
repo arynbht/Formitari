@@ -1,8 +1,5 @@
-.mm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
-.mm-fig { margin: 0; display: grid; justify-items: center; gap: var(--s1); }
-.mm-fig svg { width: 100%; max-width: 116px; height: auto; display: block; }
-.mm-fig figcaption { font-size: var(--t-xs); color: var(--muted); font-weight: 560; letter-spacing: 0.02em; }
-.mm-body > * { fill: var(--body); }
-.mm-off { fill: var(--muscle); }
-.mm-on { fill: var(--accent); }
-.mm-thumb { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 12px; background: var(--raised); overflow: hidden; } .mm-thumb svg { width: 100%; height: 100%; display: block; padding: 4px; }
+/* The week's or the day's body, and the small one beside an exercise. */
+.mm { width: 100%; max-width: 140px; margin: 0 auto; display: grid; gap: var(--s2); }
+.mm figcaption { display: flex; justify-content: center; gap: var(--s6); font-size: var(--t-xs); color: var(--text-2); }
+.mm-thumb { display: block; flex: none; width: 56px; height: 56px; }
+.mm-thumb .bf { height: 100%; }

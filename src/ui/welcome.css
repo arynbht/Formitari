@@ -1,25 +1,38 @@
-/* Sign-in landing, sign-in and sign-up pages, and the account loading screen (T-0039). Namespaced welcome-.
-   Builds on the onboarding page, hero and dock from onboarding.css. */
+/* Welcome, sign-in, account loading and privacy (T-0130, DESIGN.md "Body"). Namespaced welcome- and priv-. */
+.welcome, .welcome-wait, .priv {
+  display: flex; flex-direction: column; width: 100%; max-width: 520px; min-height: 100dvh; margin: 0 auto;
+  padding: calc(var(--s3) + env(safe-area-inset-top)) var(--s-screen) calc(var(--s3) + env(safe-area-inset-bottom));
+}
+.logo { display: flex; align-items: center; gap: 0.45em; font-size: 20px; font-weight: var(--w-strong); letter-spacing: -0.02em; }
+.logo svg { height: 1.2em; fill: currentColor; }
 
-/* Landing: the photograph fills most of the first screen; the two buttons sit in the dock below it. */
-.welcome-hero { min-height: min(68dvh, 600px); }
-.welcome-hero .ob-mark { align-self: start; }
-.welcome-hero .ob-title { max-width: 30ch; }
-.welcome-note { align-content: end; }
-.welcome-dock { flex-direction: column; align-items: stretch; }
-.welcome-dock .btn { width: 100%; }
+/* First screen: the body takes all the room there is and runs off both sides; the sentence and two buttons stand under it */
+.welcome-figure { position: relative; flex: 1; min-height: 220px; margin: var(--s2) calc(-1 * var(--s-screen)) var(--s3); }
+.welcome-figure .bf { position: absolute; inset: 0; height: 100%; }
+.welcome-first h1 { max-width: 9em; margin-bottom: var(--s5); }
+.welcome-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-inline: calc(var(--float-gap) - var(--s-screen)); }
+.welcome-acts .btn { min-height: 56px; }
+.welcome-acts .btn.primary { min-height: 64px; }
+.welcome-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.welcome-offline { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); justify-items: start; margin-bottom: var(--s4); }
+.welcome-offline .notice { justify-self: stretch; }
 
-/* Sign-in and sign-up pages */
-.onboard.ob-page.welcome-form { grid-template-rows: auto 1fr; padding-top: calc(var(--s4) + env(safe-area-inset-top)); }
-.welcome-back { justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--s3)); padding-inline: var(--s3); gap: var(--s1); }
-.welcome-form > .stack, .welcome-form .acct { align-content: start; }
-.welcome-form .acct { max-width: none; }
-.welcome-form .acct-submit { min-height: 56px; border-radius: var(--r-ctl); }
-.welcome-switch { min-height: 44px; justify-self: center; }
+/* Sign-in and sign-up: the column is as tall as what the keyboard leaves, so the button stays above it */
+.welcome-form { min-height: calc(100dvh - var(--kb, 0px)); margin-bottom: var(--kb, 0px); }
+.welcome-back { flex: none; width: 48px; height: 48px; margin: 0 0 var(--s4) calc(-1 * var(--s3)); }
+.welcome-lead { margin: var(--s2) 0 var(--s6); color: var(--text-2); }
+.welcome-warn { margin: calc(-1 * var(--s4)) 0 var(--s5); padding: var(--s3) var(--s4); border-radius: var(--r-big); background: var(--warn-bg); font-size: var(--t-sm); }
+.welcome-form > .btn.quiet { margin-top: var(--s2); }
+.welcome-privacy { display: inline-flex; align-items: center; align-self: center; min-height: 44px; padding: 0 var(--s3); color: var(--text-2); font-size: var(--t-sm); }
 
-/* Loading and the failed-pull retry */
-.welcome-wait { min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: calc(var(--s6) + env(safe-area-inset-top)) var(--s-screen) var(--s7); display: grid; grid-template-rows: auto 1fr; gap: var(--s5); }
-.welcome-wait > p, .welcome-wait-body { align-self: center; }
-.welcome-wait > p { justify-self: center; }
-.welcome-wait-body h1 { font-size: var(--t-2xl); }
-.welcome-wait-body .btn { min-height: 48px; }
+/* Loading and the failed pull: one state, low on the bare room, near the thumb */
+.welcome-wait .k-state { margin-block: auto 0; padding-bottom: var(--s7); }
+.welcome-wait .k-state h2 { font-size: var(--t-title); font-weight: 500; line-height: 1.1; }
+.welcome-wait .k-state-action .btn { min-height: 56px; }
+
+/* Privacy: a page to read, space between the parts and nothing around them */
+.priv { gap: var(--s4); padding-bottom: calc(var(--s7) + env(safe-area-inset-bottom)); overflow-wrap: break-word; }
+.priv .welcome-back { align-self: flex-start; margin-bottom: 0; }
+.priv section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-top: var(--s5); }
+.priv ul { display: grid; gap: var(--s2); margin: 0; padding-left: var(--s5); }
+.priv li::marker { color: var(--line); }

@@ -25,20 +25,27 @@ export const stretchSeconds = (s: Stretch) => s.seconds * (s.perSide ? 2 : 1)
 /**
  * Greedy pick: each step takes the stretch that reaches the most targets not yet covered, earlier targets weighing more,
  * and loses a little for each area it works that isn't a target.
- * A stretch the last session of this day didn't use gets a small edge, and the same set is never repeated when another option fits.
+ * A stretch the last session of this day didn't use gets an edge of `fresh` points, and the same set is never repeated when another option fits.
  * Each `must` area (a tight spot) is reached first, one at a time, before the rest of the targets; it weighs above them all.
+ * At least one stretch reaches a `oneOf` area: the last place, and the time for it, are held until one does.
  */
-function pick(pool: Stretch[], targets: Region[], count: number, previous: Set<string>, budget = Infinity, must: Region[] = []): Stretch[] {
+function pick(pool: Stretch[], targets: Region[], count: number, previous: Set<string>,
+  { budget = Infinity, must = [] as Region[], oneOf = [] as Region[], fresh = 2 } = {}): Stretch[] {
   const ranked = must.length ? [...must, ...targets.filter(r => !must.includes(r))] : targets
   const weight = (r: Region) => { const i = ranked.indexOf(r); return i < 0 ? 0 : ranked.length - i }
   const out: Stretch[] = [], covered = new Set<Region>()
   let left = budget
+  const reaches = (s: Stretch) => s.regions.some(r => oneOf.includes(r))
+  const oneOfSeconds = Math.min(...pool.filter(reaches).map(stretchSeconds))
+  const owed = () => oneOf.length > 0 && !out.some(reaches)
   while (out.length < count) {
-    const need = must.find(r => !covered.has(r) && pool.some(s => !out.includes(s) && s.regions.includes(r) && stretchSeconds(s) <= left))
+    const open = pool.filter(s => !out.includes(s) && stretchSeconds(s) <= left &&
+      (!owed() || reaches(s) || (out.length < count - 1 && left - stretchSeconds(s) >= oneOfSeconds)))
+    const need = must.find(r => !covered.has(r) && open.some(s => s.regions.includes(r)))
     let top: Stretch | null = null, topScore = -Infinity
-    for (const s of pool) {
-      if (out.includes(s) || stretchSeconds(s) > left || (need && !s.regions.includes(need))) continue
-      const sc = s.regions.reduce((t, r) => t + (covered.has(r) ? 0 : weight(r) * 4) + (weight(r) > 0 ? 1 : -2), 0) + (previous.has(s.name) ? 0 : 2)
+    for (const s of open) {
+      if (need && !s.regions.includes(need)) continue
+      const sc = s.regions.reduce((t, r) => t + (covered.has(r) ? 0 : weight(r) * 4) + (weight(r) > 0 ? 1 : -2), 0) + (previous.has(s.name) ? 0 : fresh)
       if (sc > topScore) { topScore = sc; top = s }
     }
     if (!top) break
@@ -49,7 +56,7 @@ function pick(pool: Stretch[], targets: Region[], count: number, previous: Set<s
     const shared = (s: Stretch) => s.regions.filter(r => last.regions.includes(r)).length
     // a tight spot only the dropped stretch reached must stay reached
     const lost = must.filter(r => last.regions.includes(r) && !out.some(s => s.regions.includes(r)))
-    const alt = pool.filter(s => !out.includes(s) && !previous.has(s.name) && stretchSeconds(s) <= left + stretchSeconds(last) && lost.every(r => s.regions.includes(r)))
+    const alt = pool.filter(s => !out.includes(s) && !previous.has(s.name) && stretchSeconds(s) <= left + stretchSeconds(last) && lost.every(r => s.regions.includes(r)) && (!owed() || reaches(s)))
       .sort((a, b) => shared(b) - shared(a))[0]
     out.push(alt ?? last)
   }
@@ -63,22 +70,25 @@ const toExtra = (s: Stretch, kind: 'warmup' | 'mobility', prefix: string): Extra
 const inOrder = (list: Stretch[], order: Stretch['position'][]) => [...list].sort((a, b) => order.indexOf(a.position) - order.indexOf(b.position))
 
 /** 3 to 5 dynamic drills for the day's focus muscles, inside the warm-up time the session already allows.
- *  With tight spots, one of them works the first spot. */
+ *  With tight spots, one of them works the first spot. A drill from the last session of this day comes back only when no
+ *  other fits. */
 export function warmUp(focus: Muscle[], minutes: number, ctx: MobilityCtx): Extra[] {
   if (minutes < 30) return []
   const targets: Region[] = focus
   const must = ctx.tight?.slice(0, 1) ?? []
   const pool = STRETCHES.filter(s => s.style === 'dynamic' && usable(s, ctx) && s.regions.some(r => targets.includes(r) || must.includes(r)))
-  const picks = pick(pool, targets, minutes >= 60 ? 5 : minutes > 30 ? 4 : 3, names(ctx.previous, 'warmup'), warmUpSec(minutes), must)
+  // `fresh` outweighs any coverage score, so every unused drill ranks above every used one.
+  const picks = pick(pool, targets, minutes >= 60 ? 5 : minutes > 30 ? 4 : 3, names(ctx.previous, 'warmup'), { budget: warmUpSec(minutes), must, fresh: 1000 })
   return inOrder(picks, ['floor', 'seated', 'wall', 'standing']).map(s => toExtra(s, 'warmup', 'warm'))
 }
 
-/** Static stretches for the muscles trained, the first ones first. Each tight spot gets one of them first, while the count allows. */
-export function coolDown(trained: Muscle[], count: number, ctx: MobilityCtx): Extra[] {
+/** Static stretches for the muscles trained, the first ones first, holding for at most `budget` seconds in all. Each tight
+ *  spot gets one of them first, while the count allows; one stretch is always for a trained muscle. */
+export function coolDown(trained: Muscle[], count: number, ctx: MobilityCtx, budget = Infinity): Extra[] {
   const targets: Region[] = trained
   const must = ctx.tight ?? []
   const pool = STRETCHES.filter(s => s.style === 'static' && usable(s, ctx) && s.regions.some(r => targets.includes(r) || must.includes(r)))
-  return inOrder(pick(pool, targets, count, names(ctx.previous, 'mobility'), Infinity, must), ['standing', 'wall', 'seated', 'floor']).map(s => toExtra(s, 'mobility', 'cool'))
+  return inOrder(pick(pool, targets, count, names(ctx.previous, 'mobility'), { budget, must, oneOf: targets }), ['standing', 'wall', 'seated', 'floor']).map(s => toExtra(s, 'mobility', 'cool'))
 }
 
 /** The time shown for an extra: per side for a stretch done on each side. */

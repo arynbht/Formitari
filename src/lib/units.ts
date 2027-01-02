@@ -13,6 +13,8 @@ export function fmtWeight(kg: number, unit: Unit): string {
   if (kg <= 0) return 'Bodyweight'
   return `${displayWeight(kg, unit)} ${unit}`
 }
+/** A bodyweight keeps the tenth a scale reads, unlike a weight to lift. */
+export const bodyWeight = (kg: number, unit: Unit) => Math.round(fromKg(kg, unit) * 10) / 10
 export const todayISO = (d = new Date()) => {
   const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`

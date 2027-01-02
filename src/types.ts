@@ -69,6 +69,28 @@ export interface Profile {
   favor?: 'any' | 'free-weights' | 'dumbbells' | 'bodyweight'  // equipment the picker leans toward (default 'any')
   tightSpots?: Region[]       // up to 4 areas that get extra warm-up and cool-down work
   stretchDays?: number[]      // 0=Mon..6=Sun, up to 3 off-days that lead with a stretch session (missing = none)
+  follow?: Follow             // which plan Today follows; missing means 'auto'. Write 'auto' out when leaving Custom
+  custom?: CustomWeek         // an app from before Custom doesn't know these two, keeps them and stays on Auto
+}
+
+/** Auto: Formitari picks each workout. Custom: the user's own week. */
+export type Follow = 'auto' | 'custom'
+
+/** One exercise in a custom day. For a timed hold, reps holds seconds (as everywhere else). */
+export interface CustomExercise { exerciseId: string; sets: number; reps: number }
+export type CustomDay =
+  | { kind: 'rest' }
+  | { kind: 'stretch' }
+  | { kind: 'workout'; name: string; exercises: CustomExercise[] }
+
+/** A workout day kept under a name, to put into any weekday. */
+export interface SavedDay { id: string; name: string; exercises: CustomExercise[] }
+
+/** The week the user built. It is kept when they go back to Auto. */
+export interface CustomWeek {
+  days: CustomDay[]           // seven, 0=Mon..6=Sun
+  editedAt: number            // when a day or a saved day last changed: the latest edit wins when two phones meet
+  saved?: SavedDay[]
 }
 
 export interface PlannedSet { weight: number; reps: number }
@@ -147,6 +169,7 @@ export interface WorkoutRecord {
   /** missing means 'lift'. A 'mobility' session keeps its stretches in extras; a 'circuit' keeps one 'station' extra per
    *  station per round, round by round, and its plan in `circuit`. Neither has exercises, so neither feeds progression. */
   kind?: 'lift' | 'mobility' | 'circuit'
+  custom?: true                 // from the user's own week: it never moves the automatic plan
   date: string
   slotSeq: number
   name: string
@@ -180,6 +203,7 @@ export interface WeightPlan {
 }
 
 export interface AppState {
+  version?: number              // the shape of the saved data (lib/saved.ts); missing means 1
   profile: Profile | null
   history: WorkoutRecord[]      // newest first
   current: WorkoutRecord | null

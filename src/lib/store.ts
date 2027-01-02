@@ -7,21 +7,29 @@ import { paramsFor, roleOf } from './goals'
 import { GENTLE_DAYS } from './plan'
 import { effectiveProfile } from './kit'
 import { prescribe } from './progression'
+import { readSaved } from './saved'
 import { doneSets } from './stats'
 import { todayISO } from './units'
 
 const KEY = 'workstep-v1'
 const empty: AppState = { profile: null, history: [], current: null, cursor: 0 }
 
+/** Saved data that can't be read is moved here, not thrown away, so it can still be downloaded. */
+const DAMAGED_KEY = 'workstep-damaged'
+
 function load(): AppState {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return empty
-    const s = JSON.parse(raw) as AppState
-    if (!Array.isArray(s.history)) return empty
-    return { ...empty, ...s }
-  } catch { return empty }
+  let raw: string | null = null
+  try { raw = localStorage.getItem(KEY) } catch { return empty }
+  if (!raw) return empty
+  const read = readSaved(raw)
+  if (read.ok) return { ...empty, ...read.state }
+  // A copy that is already there came first and is the one nobody has looked at yet.
+  try { if (!localStorage.getItem(DAMAGED_KEY)) localStorage.setItem(DAMAGED_KEY, raw) } catch { /* no room: the original stays until something is saved */ }
+  return empty
 }
+/** The unreadable data set aside on this phone, or null. */
+export const damagedData = (): string | null => { try { return localStorage.getItem(DAMAGED_KEY) } catch { return null } }
+export const dropDamagedData = () => { try { localStorage.removeItem(DAMAGED_KEY) } catch { /* blocked: nothing to remove */ } }
 
 let state: AppState = load()
 if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo')) {
@@ -89,7 +97,7 @@ export const actions = {
   start(g: Generated, setup: Setup, minutes: number) {
     if (!state.profile || state.current) return
     const rec: WorkoutRecord = {
-      id: uid(), date: todayISO(), slotSeq: state.cursor, name: g.day.name, status: 'active', setup, minutes, deload: g.deload,
+      id: uid(), date: todayISO(), slotSeq: state.cursor, name: g.day.name, status: 'active', setup, minutes, deload: g.deload, ...(g.custom ? { custom: true } : {}),
       exercises: g.exercises.map(e => structuredClone(e)), extras: g.extras.map(x => ({ ...x })), startedAt: Date.now(), lastActiveAt: Date.now(),
     }
     set({ ...state, current: rec })
@@ -146,12 +154,13 @@ export const actions = {
       if (doneKept.length) r.exercises.splice(ei + 1, 0, swapped); else r.exercises[ei] = swapped
     })
   },
+  /** Saves a lifting workout. An automatic one moves the plan on; a custom one leaves it where it was. */
   finish(feedback?: WorkoutRecord['feedback']) {
     const cur = state.current; if (!cur) return
     const rec: WorkoutRecord = { ...cur, status: 'completed', endedAt: Date.now(), feedback }
     const anyDone = rec.exercises.some(e => doneSets(e).length > 0)
     if (!anyDone) { set({ ...state, current: null }); return }
-    set({ ...state, current: null, history: [rec, ...state.history], cursor: state.cursor + 1 })
+    set({ ...state, current: null, history: [rec, ...state.history], cursor: state.cursor + (cur.custom ? 0 : 1) })
   },
   /** A stretch session runs as the current record, with its stretches in extras and no exercises. */
   startStretch(extras: Extra[], minutes: number, setup: Setup) {
@@ -216,12 +225,11 @@ export const actions = {
     return fresh.length
   },
   exportJSON: () => JSON.stringify(state, null, 2),
+  /** Restores a backup file. Anything that can't be read changes nothing. */
   importJSON(text: string): boolean {
-    try {
-      const s = JSON.parse(text) as AppState
-      if (!s || !Array.isArray(s.history) || (s.profile && typeof s.profile.daysPerWeek !== 'number')) return false
-      set({ ...empty, ...s }); return true
-    } catch { return false }
+    const read = readSaved(text)
+    if (read.ok) set({ ...empty, ...read.state })
+    return read.ok
   },
   reset() { set(empty) },
 }

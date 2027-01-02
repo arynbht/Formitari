@@ -1,0 +1,2354 @@
+{
+  "date": "2026-12-26",
+  "budget": {
+    "lines": 3000,
+    "cards": 12,
+    "minutes": 135
+  },
+  "deliver": "merge",
+  "riskPaths": {
+    "auth": [
+      "**/auth/**",
+      "**/*auth*",
+      "api/**",
+      "src/lib/sync.ts"
+    ],
+    "personalData": [
+      "**/pii/**",
+      "**/personal-data/**",
+      "**/privacy/**",
+      "src/lib/store.ts",
+      "src/lib/merge.ts",
+      "src/lib/importCsv.ts",
+      "src/lib/sync.ts",
+      "api/**"
+    ],
+    "migrations": [
+      "**/migrations/**",
+      "**/migrate/**",
+      "**/*.sql"
+    ],
+    "contracts": [
+      "**/contracts/**",
+      "**/*.proto",
+      "**/openapi.*",
+      "**/*.graphql"
+    ],
+    "ciAgentConfig": [
+      ".github/**",
+      ".claude/**",
+      "**/CLAUDE.md",
+      "**/AGENTS.md",
+      "rachetari.json",
+      ".env*",
+      "**/.env*",
+      "skills-lock.json",
+      ".impeccable/**"
+    ],
+    "dependencies": [
+      "**/package.json",
+      "**/pnpm-lock.yaml",
+      "**/package-lock.json",
+      "**/yarn.lock",
+      "pnpm-workspace.yaml",
+      "**/.npmrc",
+      "**/requirements*.txt",
+      "**/pyproject.toml",
+      "**/poetry.lock",
+      "**/uv.lock",
+      "**/go.mod",
+      "**/go.sum",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "**/Gemfile",
+      "**/Gemfile.lock",
+      "package.json",
+      "package-lock.json",
+      "skills-lock.json"
+    ],
+    "secrets": [
+      ".env*",
+      "**/.env*",
+      "api/**"
+    ]
+  },
+  "cards": [
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0100",
+      "title": "test(check): welcome, accounts and setup",
+      "why": "Every way into the app is used on every run: a new account, signing in, and setup.",
+      "files": [
+        "e2e/areas/welcome.mjs",
+        "e2e/areas/setup.mjs",
+        "e2e/screens/welcome.mjs",
+        "e2e/screens/setup.mjs",
+        "e2e/known/welcome.json",
+        "e2e/known/setup.json"
+      ],
+      "criteria": [
+        {
+          "text": "Welcome covers: create an account, an email already used, a wrong password, sign in, sign out, and signing in on a second phone that gets everything back.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        },
+        {
+          "text": "Setup covers every step and every choice, going back without losing an answer, tight spots, suggested stretch days, and ends on Today with a plan that fits the answers.",
+          "check": "`node e2e/check.mjs --only setup` exits 0"
+        },
+        {
+          "text": "Both areas are `complete`: no control is left unused.",
+          "check": "the output has `every control is used` as PASS for both"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`quality/deslop`: take out leftovers nobody asked for"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0101",
+      "title": "test(check): Today and the workout",
+      "why": "Today and the workout are what people use most, so every control on them is tried.",
+      "files": [
+        "e2e/areas/today.mjs",
+        "e2e/areas/workout.mjs",
+        "e2e/screens/today.mjs",
+        "e2e/screens/workout.mjs",
+        "e2e/known/today.json",
+        "e2e/known/workout.json"
+      ],
+      "criteria": [
+        {
+          "text": "Today covers time, gear (all four), focus, kind of session, the reason behind a weight, muscles worked, warm-up, finisher and cool-down, logging cardio, skip this day, and start.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        },
+        {
+          "text": "Workout covers: weight and rep steppers, typing a weight, complete, undo, reps in reserve, add set, a changed weight carrying on, the rest timer (minus 15, plus 15, dismiss), plates, note, swap, machine taken, skip and restore, supersets, finisher and cool-down, how it felt, save, cancel, and a reload in the middle.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "A saved workout is in History with the sets that were logged, and is still there after a reload.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "Both areas are `complete`.",
+          "check": "the output has `every control is used` as PASS or KNOWN for both"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`ux/flows-and-states`: empty, loading, error and done states"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [
+        "Playwright's clock (`page.clock`) moves the timers on, so no check waits in real time."
+      ],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0102",
+      "title": "test(check): stretch and circuit sessions",
+      "why": "Both kinds of timed session are played from start to History.",
+      "files": [
+        "e2e/areas/stretch.mjs",
+        "e2e/areas/circuit.mjs",
+        "e2e/screens/stretch.mjs",
+        "e2e/screens/circuit.mjs",
+        "e2e/known/stretch.json",
+        "e2e/known/circuit.json"
+      ],
+      "criteria": [
+        {
+          "text": "Stretch covers time, areas to focus on, start, the countdown, next, back, pause, finish, discard, and the session in History.",
+          "check": "`node e2e/check.mjs --only stretch` exits 0"
+        },
+        {
+          "text": "Circuit covers the same steps for a circuit, over at least two rounds.",
+          "check": "`node e2e/check.mjs --only circuit` exits 0"
+        },
+        {
+          "text": "Both sessions are measured on three phones like the other screens.",
+          "check": "the output has `accessibility` and `tap targets` lines for both areas"
+        },
+        {
+          "text": "Both areas are `complete`.",
+          "check": "the output has `every control is used` as PASS or KNOWN for both"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0103",
+      "title": "test(check): Plan and Progress",
+      "why": "The plan, the library and the records are read back and checked, not just opened.",
+      "files": [
+        "e2e/areas/plan.mjs",
+        "e2e/areas/progress.mjs",
+        "e2e/screens/plan.mjs",
+        "e2e/screens/progress.mjs",
+        "e2e/known/plan.json",
+        "e2e/known/progress.json"
+      ],
+      "criteria": [
+        {
+          "text": "Plan covers this week, what is next, changing the split and weekdays, a wrong program code, search, muscle filter, show all, an exercise's page, and more, less and never, each still set after a reload.",
+          "check": "`node e2e/check.mjs --only plan` exits 0"
+        },
+        {
+          "text": "A right program code on a signed-in account unlocks its program.",
+          "check": "`node e2e/check.mjs --only plan` exits 0"
+        },
+        {
+          "text": "Progress covers the weekly review, sets per muscle, the strength chart for a chosen exercise, strength by muscle, history and its details, show more, records and the streak.",
+          "check": "`node e2e/check.mjs --only progress` exits 0"
+        },
+        {
+          "text": "Both areas are `complete`.",
+          "check": "the output has `every control is used` as PASS or KNOWN for both"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0104",
+      "title": "test(check): Settings",
+      "why": "All ten sections of Settings are used, and what they change is checked where it shows.",
+      "files": [
+        "e2e/areas/settings.mjs",
+        "e2e/screens/settings.mjs",
+        "e2e/known/settings.json"
+      ],
+      "criteria": [
+        {
+          "text": "Training, schedule, tight spots, gear with owned dumbbells, and units: each change shows on Today or Plan and is still set after a reload.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "The calendar file has the right days and time; a backup is exported, everything is reset, and the backup brings it all back; a damaged backup changes nothing and says so.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "A CSV file with rows it doesn't know reports what it skipped. Reset can be backed out of.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "Sync covers connecting with a key, sync now, disconnect, and the account section signed in and signed out.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "The area is `complete`.",
+          "check": "the output has `every control is used` as PASS or KNOWN"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0100",
+        "T-0101",
+        "T-0102",
+        "T-0103",
+        "T-0104"
+      ],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `src/` or `api/`"
+      ],
+      "skipSkills": [
+        "observability/observability-and-instrumentation",
+        "cloud/hosting-changes"
+      ],
+      "id": "T-0105",
+      "title": "test(check): the app frame, two phones, and the list of what is proven",
+      "why": "Some things belong to no single screen: tabs, Back, working offline, a second phone.",
+      "files": [
+        "e2e/areas/shell.mjs",
+        "e2e/areas/journey.mjs",
+        "e2e/known/shell.json",
+        "docs/system-check.md"
+      ],
+      "criteria": [
+        {
+          "text": "Covers all tabs and the settings gear, Back closing an open sheet, the offline badge, the app opening and logging a set with no network, a planned deload week, and what is needed to install it to the home screen.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        },
+        {
+          "text": "A workout open on one phone survives a sync with another phone that finished a different one, and neither loses anything.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        },
+        {
+          "text": "`docs/system-check.md` lists every feature in the day doc with the area and the check that proves it, what can only be tried by hand on a real phone, and \"forgot my password\" as missing.",
+          "check": "every area it names is printed by `node e2e/check.mjs --list`"
+        },
+        {
+          "text": "The whole check passes.",
+          "check": "`node e2e/check.mjs` exits 0"
+        }
+      ],
+      "lines": 260,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "`e2e/areas/body.mjs` is the example: do what a person does, check what it led to, and check again after a reload where it should last. Give the area `export const complete = true`, so any control it never used fails by name. Use `same` only for rows or choices that are truly alike.",
+        "When the app itself is wrong, do not change the app: add a line to `e2e/known/<area>.json` with the exact check name and the card that rebuilds that screen (T-0122 app frame, T-0123 and T-0132 workout, T-0124 Today, T-0125 Plan, T-0126 Progress, T-0127 Body, T-0128 setup, T-0129 Settings, T-0130 welcome and account, T-0131 stretch and circuit), and name it in the commit message.",
+        "An area finishes in about a minute. Prefer waiting for something on screen over fixed pauses."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`ux/flows-and-states`: empty, loading, error and done states"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0110",
+      "title": "refactor(engine): split the workout generator",
+      "why": "`src/lib/generator.ts` is 460 lines and half of it is one function. The engine fixes need it in parts that can be read and tested alone.",
+      "files": [
+        "src/lib/generator.ts",
+        "src/lib/picker.ts",
+        "src/lib/fit.ts",
+        "src/lib/swaps.ts",
+        "src/lib/golden.test.ts",
+        "src/lib/golden.json",
+        "src/ui/Session.tsx"
+      ],
+      "criteria": [
+        {
+          "text": "Before anything moves, a test records a digest of the workouts for at least 500 mixes of goal, level, days, minutes, gear, split and history. After the split every digest is the same.",
+          "check": "`npx vitest run src/lib/golden.test.ts` passes"
+        },
+        {
+          "text": "Picking exercises, fitting them to the time and ranking swaps each have their own file. `generator.ts` puts them together, and no function is longer than 80 lines.",
+          "check": "read the diff"
+        },
+        {
+          "text": "Every existing test passes unchanged.",
+          "check": "`npm test` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "This moves code; it does not change what the app does. Existing tests are not edited, except the path in an import.",
+        "Keep the exports other files use working from where they are now, or update the import.",
+        "The golden test runs in under 5 seconds."
+      ],
+      "lines": 300,
+      "disciplines": [
+        "quality"
+      ],
+      "skills": [
+        "`quality/code-simplification`: same behaviour, easier to read",
+        "`ui/impeccable`: layout, type and craft",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0110"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0111",
+      "title": "refactor(engine): split how the next weight is worked out",
+      "why": "`prescribe` in `src/lib/progression.ts` is one function of over 100 lines that decides every weight in the app.",
+      "files": [
+        "src/lib/progression.ts",
+        "src/lib/progression.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "Each rule (first time, transfer, more reps, more weight, stalled, comeback, deload) is a named function, and `prescribe` reads as the order they are tried in.",
+          "check": "read the diff"
+        },
+        {
+          "text": "Each rule has a test that names it.",
+          "check": "`npx vitest run src/lib/progression.test.ts` passes"
+        },
+        {
+          "text": "The recorded workouts are unchanged.",
+          "check": "`npx vitest run src/lib/golden.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "This moves code; it does not change what the app does. Existing tests are not edited, except the path in an import."
+      ],
+      "lines": 260,
+      "disciplines": [
+        "quality"
+      ],
+      "skills": [
+        "`quality/code-simplification`: same behaviour, easier to read",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0101"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0113",
+      "title": "refactor(today): move the rules out of the Today screen",
+      "why": "`Today.tsx` works out the workout, the stretch, the circuit and the recovery offer itself. The new screen should only have to deal with layout.",
+      "files": [
+        "src/ui/Today.tsx",
+        "src/lib/today.ts",
+        "src/lib/today.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "What Today shows is worked out by `src/lib/today.ts`, which imports nothing from `src/ui`. It returns the day's kind, workout or stretch or circuit, minutes, gear, focus and notes.",
+          "check": "`rg -n \"ui/\" src/lib/today.ts` prints nothing"
+        },
+        {
+          "text": "Tests cover a lifting day, a stretch day, a circuit, a deload week and a day with too little gear.",
+          "check": "`npx vitest run src/lib/today.test.ts` passes"
+        },
+        {
+          "text": "Today behaves as before.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "This moves code; it does not change what the app does. Existing tests are not edited, except the path in an import."
+      ],
+      "lines": 240,
+      "disciplines": [
+        "quality"
+      ],
+      "skills": [
+        "`quality/code-simplification`: same behaviour, easier to read",
+        "`ui/impeccable`: layout, type and craft",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0101",
+        "T-0110"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0114",
+      "title": "refactor(workout): move the rules out of the workout screen",
+      "why": "`Session.tsx` holds the rest timer, which set is next, supersets and records in one 424-line file. Putting a workout away needs the timer to live outside the screen.",
+      "files": [
+        "src/ui/Session.tsx",
+        "src/lib/session.ts",
+        "src/lib/session.test.ts",
+        "src/lib/rest.ts",
+        "src/lib/rest.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "The set in hand, what comes next, superset order and progress are worked out in `src/lib/session.ts`.",
+          "check": "`npx vitest run src/lib/session.test.ts` passes"
+        },
+        {
+          "text": "The rest timer lives in `src/lib/rest.ts` as an end time, so it is right after the screen was gone for a while, and it is cleared when the workout ends.",
+          "check": "`npx vitest run src/lib/rest.test.ts` passes"
+        },
+        {
+          "text": "The workout behaves as before.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "This moves code; it does not change what the app does. Existing tests are not edited, except the path in an import."
+      ],
+      "lines": 280,
+      "disciplines": [
+        "quality"
+      ],
+      "skills": [
+        "`quality/code-simplification`: same behaviour, easier to read",
+        "`ui/impeccable`: layout, type and craft",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0110"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0115",
+      "title": "test(engine): ten people, before and after",
+      "why": "I want to judge the engine changes without reading code.",
+      "files": [
+        "src/lib/ten-people.ts",
+        "src/lib/ten-people.test.ts",
+        "docs/engine-before.json",
+        "docs/engine-changes.md"
+      ],
+      "criteria": [
+        {
+          "text": "Ten example people cover beginners to advanced, all four goals, 30 to 90 minutes, a full gym, a hotel gym, one kettlebell and no gear. Their first two weeks from today's engine are saved in `docs/engine-before.json`.",
+          "check": "`npx vitest run src/lib/ten-people.test.ts` passes"
+        },
+        {
+          "text": "`docs/engine-changes.md` shows each person's week before and after with the changed lines marked, in plain words. The test fails when the page is out of date and says how to write it again.",
+          "check": "`npx vitest run src/lib/ten-people.test.ts` passes"
+        }
+      ],
+      "lines": 220,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`src/lib/ten-people.ts` is used by the test only."
+      ],
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/test-driven-development`: a failing test first",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0111",
+        "T-0115"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0116",
+      "title": "fix(engine): sessions fit the time, and the cool-down matches the workout",
+      "why": "A 30-minute gentle session can run up to 3 minutes over, and a cool-down can stretch a muscle whose exercise was dropped.",
+      "files": [
+        "src/lib/generator.ts",
+        "src/lib/fit.ts",
+        "src/lib/extras.ts",
+        "src/lib/mobility.ts",
+        "src/lib/session-time.test.ts",
+        "src/lib/golden.json",
+        "docs/engine-changes.md"
+      ],
+      "criteria": [
+        {
+          "text": "Every session, gentle ones included, fits its minutes for all lengths, levels and gear.",
+          "check": "`npx vitest run src/lib/session-time.test.ts` passes"
+        },
+        {
+          "text": "Cool-down stretches are chosen after the exercises are final, and at least one is for a muscle that was trained even with four tight spots.",
+          "check": "`npx vitest run src/lib/session-time.test.ts` passes"
+        },
+        {
+          "text": "Warm-up drills differ from the last session of the same day when there is another that fits.",
+          "check": "`npx vitest run src/lib/session-time.test.ts` passes"
+        },
+        {
+          "text": "A short session drops its least important accessory before the main lift loses a set.",
+          "check": "`npx vitest run src/lib/session-time.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "A change on purpose updates `src/lib/golden.json` in the same commit, and the commit message says what changed and why.",
+        "Regenerate `docs/engine-changes.md` when a workout in it changes."
+      ],
+      "lines": 240,
+      "disciplines": [
+        "development"
+      ],
+      "skills": [
+        "`development/debugging-and-error-recovery`: find the cause, then fix it",
+        "`testing/test-driven-development`: a failing test first",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0116"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0117",
+      "title": "fix(engine): beginners and light gear get exercises they can do",
+      "why": "A beginner with only a kettlebell is given Nordic curls, and in a hotel gym their lying leg curl starts at 10 kg.",
+      "files": [
+        "src/lib/picker.ts",
+        "src/lib/progression.ts",
+        "src/lib/kit.ts",
+        "src/data/exercises-db.ts",
+        "src/lib/beginners.test.ts",
+        "src/lib/golden.json",
+        "docs/engine-changes.md"
+      ],
+      "criteria": [
+        {
+          "text": "A beginner is never given an exercise of level 3 when one of level 1 or 2 works the same muscle with their gear.",
+          "check": "`npx vitest run src/lib/beginners.test.ts` passes"
+        },
+        {
+          "text": "With light gear, a beginner gets the easier bodyweight steps (walkouts, sliding curls) before Nordic curls, and the scapular pull-up is not treated as a full pull-up.",
+          "check": "`npx vitest run src/lib/beginners.test.ts` passes"
+        },
+        {
+          "text": "When the lightest dumbbell in the gym is too heavy for a beginner's isolation exercise, another exercise is picked.",
+          "check": "`npx vitest run src/lib/beginners.test.ts` passes"
+        },
+        {
+          "text": "A beginner who favours bodyweight gets at least 60% bodyweight exercises on every split.",
+          "check": "`npx vitest run src/lib/beginners.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "A change on purpose updates `src/lib/golden.json` in the same commit, and the commit message says what changed and why.",
+        "Regenerate `docs/engine-changes.md` when a workout in it changes.",
+        "Someone who favours dumbbells with the goal Get Stronger keeps dumbbell main lifts; that is on purpose."
+      ],
+      "lines": 220,
+      "disciplines": [
+        "development"
+      ],
+      "skills": [
+        "`development/debugging-and-error-recovery`: find the cause, then fix it",
+        "`testing/test-driven-development`: a failing test first",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0117"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0118",
+      "title": "fix(library): the exercise list is right",
+      "why": "Several exercises have a wrong tag, a missing need or a name nobody searches for.",
+      "files": [
+        "src/data/exercises2.ts",
+        "src/data/exercises3.ts",
+        "src/data/exercises-bw.ts",
+        "src/data/stretches.ts",
+        "src/lib/library.test.ts",
+        "src/lib/golden.json",
+        "docs/engine-changes.md"
+      ],
+      "criteria": [
+        {
+          "text": "Searching \"spider curl\" finds the prone incline curl, the Copenhagen plank needs a bench, and figure-four stretches list the glutes.",
+          "check": "`npx vitest run src/lib/library.test.ts` passes"
+        },
+        {
+          "text": "Bodyweight ladders go from easier to harder in every family: incline push-up before knee push-up, and box pistol before skater squat only if its level is lower.",
+          "check": "`npx vitest run src/lib/library.test.ts` passes"
+        },
+        {
+          "text": "Every exercise has a cue, a real need for each piece of gear its cue names, and a family whose reference it can be compared with.",
+          "check": "`npx vitest run src/lib/library.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "A change on purpose updates `src/lib/golden.json` in the same commit, and the commit message says what changed and why.",
+        "Regenerate `docs/engine-changes.md` when a workout in it changes.",
+        "Exercise ids never change: saved workouts refer to them."
+      ],
+      "lines": 160,
+      "disciplines": [
+        "data"
+      ],
+      "skills": [
+        "`data/safe-migrations`: schema changes that lose nothing",
+        "`testing/test-driven-development`: a failing test first",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0118"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0119",
+      "title": "test(engine): every kind of person, every kind of week",
+      "why": "One test that builds workouts for everybody is what makes the engine trustworthy.",
+      "files": [
+        "src/lib/everyone.test.ts",
+        "src/lib/generator.ts",
+        "src/lib/picker.ts",
+        "src/lib/fit.ts",
+        "src/lib/progression.ts",
+        "src/lib/golden.json",
+        "docs/engine-changes.md",
+        "docs/engine-notes.md"
+      ],
+      "criteria": [
+        {
+          "text": "For every goal, level, days a week, session length and gear set, over four weeks, each workout fits the time, uses only gear the person has and suits their level, and a weight never jumps by more than the rules allow.",
+          "check": "`npx vitest run src/lib/everyone.test.ts` passes"
+        },
+        {
+          "text": "Every main muscle is trained each week whenever the gear allows it.",
+          "check": "`npx vitest run src/lib/everyone.test.ts` passes"
+        },
+        {
+          "text": "The test runs in under 20 seconds.",
+          "check": "the time vitest prints"
+        },
+        {
+          "text": "`docs/engine-notes.md` lists all 34 `[product]` lines of `BACKLOG.md`, each with \"fixed\" and its card or one line on why it stays.",
+          "check": "`docs/engine-notes.md` has 34 rows"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "A change on purpose updates `src/lib/golden.json` in the same commit, and the commit message says what changed and why.",
+        "Regenerate `docs/engine-changes.md` when a workout in it changes.",
+        "Do not edit `BACKLOG.md`."
+      ],
+      "lines": 240,
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/test-driven-development`: a failing test first",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0101",
+        "T-0103"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0120",
+      "title": "fix(week): stretch days and lifting days are counted apart",
+      "why": "A stretch marks a training day as done and pushes the lift on, and Progress shows two different session counts.",
+      "files": [
+        "src/lib/schedule.ts",
+        "src/lib/review.ts",
+        "src/lib/stats.ts",
+        "src/lib/week-count.test.ts",
+        "src/ui/Movement.tsx"
+      ],
+      "criteria": [
+        {
+          "text": "A stretch or circuit on a lifting day leaves that lift still to do.",
+          "check": "`npx vitest run src/lib/week-count.test.ts` passes"
+        },
+        {
+          "text": "The weekly review and the streak count the same lifting sessions, and stretch sessions are counted on their own.",
+          "check": "`npx vitest run src/lib/week-count.test.ts` passes"
+        },
+        {
+          "text": "The movement card says that stretch minutes count too (T-0053).",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        }
+      ],
+      "lines": 140,
+      "disciplines": [
+        "development"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only."
+      ],
+      "skills": [
+        "`development/debugging-and-error-recovery`: find the cause, then fix it",
+        "`ui/impeccable`: layout, type and craft",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0105",
+        "T-0113",
+        "T-0114"
+      ],
+      "assumptions": [
+        "Class names the old screens use keep working until the screen is rebuilt; T-0161 removes what is left."
+      ],
+      "outOfScope": [],
+      "id": "T-0121",
+      "title": "feat(look): the new shared parts",
+      "why": "One set of parts in the new design, used by every screen, is what makes the redesign consistent.",
+      "files": [
+        "src/ui/kit.tsx",
+        "src/ui/kit.css",
+        "src/ui/styles.css",
+        "src/ui/motion.css",
+        "src/ui/kit.test.ts",
+        "DESIGN.md"
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "criteria": [
+        {
+          "text": "There is one of each: main button, quiet button, card, list row, sheet, number stepper, choice control, bottom dock, and one way to show empty, loading, error and done. Each is documented in `DESIGN.md` with when to use it.",
+          "check": "read the diff"
+        },
+        {
+          "text": "Colour, type, spacing, shape and motion are tokens in `styles.css`, dark only. Text on every surface has a contrast of at least 4.5 to 1.",
+          "check": "`npx vitest run src/ui/kit.test.ts` passes"
+        },
+        {
+          "text": "A sheet closes by its button, by Back, by tapping outside and by dragging down, and gives focus back to what opened it.",
+          "check": "`node e2e/check.mjs --only today,plan` exits 0"
+        },
+        {
+          "text": "Every screen still works while it waits for its own redesign.",
+          "check": "`node e2e/check.mjs` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0122",
+      "title": "feat(shell): new tabs, and a workout you can put away",
+      "why": "You can look at another tab in the middle of a workout and come back from a bar above the tabs.",
+      "files": [
+        "src/App.tsx",
+        "src/ui/shell.css",
+        "src/ui/OfflineBadge.tsx",
+        "src/ui/pwa.css",
+        "src/ui/Session.tsx",
+        "src/ui/SavedProblem.tsx",
+        "e2e/areas/shell.mjs",
+        "e2e/known/shell.json"
+      ],
+      "criteria": [
+        {
+          "text": "A lifting, stretch or circuit session can be put away. A bar above the tabs then names it with the set or step in hand and the rest time left, and tapping it goes back to that place.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        },
+        {
+          "text": "Timers keep the right time while a session is away. The phone's Back puts a session away instead of leaving the app, and opening the app with one running opens it.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        },
+        {
+          "text": "When data on the phone was damaged (`damagedData` in `src/lib/store.ts`), a plain message says so, offers to download it, and stays until it is dealt with.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        },
+        {
+          "text": "Tabs keep their place when you come back to them, and nothing jumps while a screen loads.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0122"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0123",
+      "title": "feat(workout): the set in hand fills the screen",
+      "why": "In a workout the weight and reps to lift are what you look at, so they are the biggest thing, and Complete set is always under your thumb.",
+      "files": [
+        "src/ui/Session.tsx",
+        "src/ui/workout/SetPanel.tsx",
+        "src/ui/workout/RestTimer.tsx",
+        "src/ui/session.css",
+        "src/ui/plate.tsx",
+        "src/ui/plate.css",
+        "e2e/areas/workout.mjs",
+        "e2e/screens/workout.mjs",
+        "e2e/known/workout.json"
+      ],
+      "criteria": [
+        {
+          "text": "The exercise, weight, reps and Complete set are all visible without scrolling at 390x664, 360x640 and 430x739, and this card's lines in `e2e/known/workout.json` are gone.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "Three sets in a row are completed with one tap each, without scrolling and without the button moving.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "While resting, the time left, minus 15, plus 15 and skip are in the same dock as Complete set and cover nothing.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "Sets done are shown with a way to undo each. Plates, reps in reserve, notes and add set are one tap away.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "With the keyboard open, the field being typed in stays visible.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0123"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0132",
+      "title": "feat(workout): the rest of the workout screen",
+      "why": "Swapping, skipping, supersets, the finisher and finishing get the same design as the set in hand.",
+      "files": [
+        "src/ui/Session.tsx",
+        "src/ui/workout/SwapSheet.tsx",
+        "src/ui/workout/Finish.tsx",
+        "src/ui/workout/Extras.tsx",
+        "src/ui/session.css",
+        "e2e/areas/workout.mjs",
+        "e2e/screens/workout.mjs",
+        "e2e/known/workout.json"
+      ],
+      "criteria": [
+        {
+          "text": "Swap, machine taken, skip and restore, and the list of what is still to come are in the new design, and all of them work.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "Supersets show both exercises and whose turn it is.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "Finishing asks how it felt and shows what was done and any record. Discarding asks first and says what will be lost.",
+          "check": "`node e2e/check.mjs --only workout` exits 0"
+        },
+        {
+          "text": "No file of the workout screen is over 250 lines.",
+          "check": "`wc -l src/ui/Session.tsx src/ui/workout/*.tsx`"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0120"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0124",
+      "title": "feat(today): the new Today",
+      "why": "Today answers one question at a glance: what do I do now, and how long will it take.",
+      "files": [
+        "src/ui/Today.tsx",
+        "src/ui/today/TodayLift.tsx",
+        "src/ui/today/TodayTimed.tsx",
+        "src/ui/today.css",
+        "src/ui/EmphasisPick.tsx",
+        "src/ui/emphasis.css",
+        "src/ui/Movement.tsx",
+        "e2e/areas/today.mjs",
+        "e2e/screens/today.mjs",
+        "e2e/known/today.json"
+      ],
+      "criteria": [
+        {
+          "text": "The day's name, its length, at least three exercises and Start are visible without scrolling at 390x664.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        },
+        {
+          "text": "Time, gear, focus and kind of session are each one tap away and show their value.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        },
+        {
+          "text": "A tap on an exercise shows why it has that weight, the warm-up sets and the last note.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        },
+        {
+          "text": "Lifting, stretch, circuit, rest and a day with too little gear each have their own clear state.",
+          "check": "`node e2e/check.mjs --only today` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0125",
+      "title": "feat(plan): the new Plan and exercise library",
+      "why": "Plan shows the week first and makes the library quick to search.",
+      "files": [
+        "src/ui/Plan.tsx",
+        "src/ui/plan/Week.tsx",
+        "src/ui/plan/Library.tsx",
+        "src/ui/plan.css",
+        "src/lib/plan.ts",
+        "e2e/areas/plan.mjs",
+        "e2e/screens/plan.mjs",
+        "e2e/known/plan.json"
+      ],
+      "criteria": [
+        {
+          "text": "The week with what is done, missed and next is visible without scrolling.",
+          "check": "`node e2e/check.mjs --only plan` exits 0"
+        },
+        {
+          "text": "The library is its own component that a card can reuse to pick exercises: search, muscle filter, and a callback for the exercise chosen.",
+          "check": "`node e2e/check.mjs --only plan` exits 0"
+        },
+        {
+          "text": "The split called \"Auto\" is called \"Best for my days\" everywhere; its saved value stays `auto`.",
+          "check": "`rg -n \"'Auto'\" src/lib/plan.ts` prints nothing"
+        },
+        {
+          "text": "Changing the split or weekdays says what happens to the running plan before it is saved.",
+          "check": "`node e2e/check.mjs --only plan` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0120"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0126",
+      "title": "feat(progress): Week, Strength and History",
+      "why": "Progress answers three questions, one at a time: how was my week, am I getting stronger, what did I do.",
+      "files": [
+        "src/ui/Progress.tsx",
+        "src/ui/BeyondScale.tsx",
+        "src/ui/MuscleMap.tsx",
+        "src/ui/progress.css",
+        "src/ui/musclemap.css",
+        "src/ui/Chart.tsx",
+        "src/ui/Body.tsx",
+        "e2e/areas/progress.mjs",
+        "e2e/screens/progress.mjs",
+        "e2e/known/progress.json"
+      ],
+      "criteria": [
+        {
+          "text": "Progress has Week, Strength and History, and each shows its main content without scrolling at 390x664: the numbers and body map, the chart, and at least five workouts.",
+          "check": "`node e2e/check.mjs --only progress` exits 0"
+        },
+        {
+          "text": "The chart has its own file (Body uses it too), names its line and its unit, and can be read by a screen reader.",
+          "check": "`node e2e/check.mjs --only progress,body` exits 0"
+        },
+        {
+          "text": "Muscles without a weekly target are shown as extra, not as missed.",
+          "check": "`node e2e/check.mjs --only progress` exits 0"
+        },
+        {
+          "text": "Before the first workout there is one friendly empty state with a way to start.",
+          "check": "`node e2e/check.mjs --only progress` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0126"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0127",
+      "title": "feat(body): Weight and Plan",
+      "why": "Logging a weigh-in takes two taps, and the weight-loss plan has its own place.",
+      "files": [
+        "src/ui/Body.tsx",
+        "src/ui/body.css",
+        "src/lib/units.ts",
+        "src/lib/weightloss-floor.test.ts",
+        "e2e/areas/body.mjs",
+        "e2e/screens/body.mjs",
+        "e2e/known/body.json"
+      ],
+      "criteria": [
+        {
+          "text": "Body has Weight and Plan. Weight shows the number, its steppers, Log weigh-in and the start of the trend without scrolling.",
+          "check": "`node e2e/check.mjs --only body` exits 0"
+        },
+        {
+          "text": "A weigh-in is listed with the decimal it was logged with, and this card's line in `e2e/known/body.json` is gone. Weights to lift are shown as before.",
+          "check": "`node e2e/check.mjs --only body` exits 0"
+        },
+        {
+          "text": "On Plan no field is ever covered by the preview or a button. Stopping the plan asks first.",
+          "check": "`node e2e/check.mjs --only body` exits 0"
+        },
+        {
+          "text": "For every sex, age, height, weight, activity and pace the form allows, the plan never suggests eating below its safe floor. The note that this is not medical advice stays.",
+          "check": "`npx vitest run src/lib/weightloss-floor.test.ts` passes"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0128",
+      "title": "feat(setup): a setup that explains itself",
+      "why": "A new user gets from sign-up to a plan without help.",
+      "files": [
+        "src/ui/Onboarding.tsx",
+        "src/ui/onboarding.css",
+        "src/ui/ProfileFields.tsx",
+        "src/ui/fields.css",
+        "e2e/areas/setup.mjs",
+        "e2e/screens/setup.mjs",
+        "e2e/known/setup.json"
+      ],
+      "criteria": [
+        {
+          "text": "Each step asks one thing, shows how far along you are, and keeps every answer when you go back.",
+          "check": "`node e2e/check.mjs --only setup` exits 0"
+        },
+        {
+          "text": "Setup can be finished with at most 12 taps, and ends by showing the first workout.",
+          "check": "`node e2e/check.mjs --only setup` exits 0"
+        },
+        {
+          "text": "The shared fields (goal, level, schedule, gear, tight spots) still work in Settings, a limit is announced to a screen reader, and a choice that is off looks off.",
+          "check": "`node e2e/check.mjs --only setup,settings` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0128"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0129",
+      "title": "feat(settings): settings you can find your way in",
+      "why": "Ten sections in one long page are hard to scan. Each gets a clear name, its value and its own page.",
+      "files": [
+        "src/ui/Settings.tsx",
+        "src/ui/settings/Sections.tsx",
+        "src/ui/settings/Data.tsx",
+        "src/ui/settings.css",
+        "e2e/areas/settings.mjs",
+        "e2e/screens/settings.mjs",
+        "e2e/known/settings.json"
+      ],
+      "criteria": [
+        {
+          "text": "Every section shows its current value in the list, fully readable at 360px, and opens at its top.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "The reminder time uses the phone's own time picker and the calendar file still follows it; number fields open the number keyboard.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "Resetting everything asks first, says what will be lost and offers a backup. Restoring a backup says what it will replace.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        },
+        {
+          "text": "No settings file is over 250 lines.",
+          "check": "`wc -l src/ui/Settings.tsx src/ui/settings/*.tsx`"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0122"
+      ],
+      "assumptions": [
+        "Facts for the privacy page come from the code: `api/`, `migrations/` and `src/lib/store.ts`. Anything the code does not answer is marked \"to confirm\"."
+      ],
+      "outOfScope": [],
+      "id": "T-0130",
+      "title": "feat(welcome): the new first screen, account pages and privacy page",
+      "why": "The first screen says what WorkStep does, and anyone can read what it stores before signing up.",
+      "files": [
+        "src/ui/Welcome.tsx",
+        "src/ui/Account.tsx",
+        "src/ui/Privacy.tsx",
+        "src/ui/welcome.css",
+        "src/ui/account.css",
+        "src/App.tsx",
+        "e2e/areas/welcome.mjs",
+        "e2e/screens/welcome.mjs",
+        "e2e/screens/privacy.mjs",
+        "e2e/known/welcome.json"
+      ],
+      "criteria": [
+        {
+          "text": "Creating an account and signing in are each one step, show their own errors next to the field, and work with a password manager.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        },
+        {
+          "text": "The last email used on this phone is filled in on sign-in, and never the password.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        },
+        {
+          "text": "A privacy page opens without signing in and says in plain words what is stored, where, why, how to export it and how to delete it. It is marked as a draft for me to approve.",
+          "check": "`node e2e/check.mjs --only welcome,privacy` exits 0"
+        },
+        {
+          "text": "Loading, offline and a failed sign-in each have a clear state with a way on.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "disciplines": [
+        "legal"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0121",
+        "T-0122"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0131",
+      "title": "feat(timed): stretch and circuit sessions",
+      "why": "Both timed sessions share one clear screen: what to do now, how long is left, what comes next.",
+      "files": [
+        "src/ui/Stretch.tsx",
+        "src/ui/Circuit.tsx",
+        "src/ui/Timed.tsx",
+        "src/ui/stretch.css",
+        "src/ui/circuit.css",
+        "e2e/areas/stretch.mjs",
+        "e2e/areas/circuit.mjs",
+        "e2e/screens/stretch.mjs",
+        "e2e/screens/circuit.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "The move, the time left, pause and next are visible without scrolling, and readable from two metres away.",
+          "check": "`node e2e/check.mjs --only stretch,circuit` exits 0"
+        },
+        {
+          "text": "Both can be put away like a workout, and the countdown is right when you come back.",
+          "check": "`node e2e/check.mjs --only stretch,circuit` exits 0"
+        },
+        {
+          "text": "Discarding asks first and says what will be lost.",
+          "check": "`node e2e/check.mjs --only stretch,circuit` exits 0"
+        },
+        {
+          "text": "What both screens share is in one file.",
+          "check": "read the diff"
+        }
+      ],
+      "redesign": true,
+      "ui": true,
+      "lines": 300,
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "`DESIGN.md` says which design I picked and `design/look.html` is its drawing: open it and read its markup before you start. Build that design, not the old screen in new colours.",
+        "Use the shared parts from `src/ui/kit.tsx`. If one is missing, build it from the shared tokens in this card's own files and park a line about it.",
+        "What people can do stays: every feature the area checks today still works. A step in the area file may change to reach the same thing in the new layout; what it proves stays. Name each changed step in the commit message.",
+        "Motion says something or is left out, can be interrupted, and stops when the phone asks for reduced motion.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "skills": [
+        "`ui/redesign`: a new composition, not a recolor",
+        "`ui/impeccable`: layout, type and craft",
+        "`ui/taste`: what makes it look designed",
+        "`ui/emil-design-eng`: controls, motion, small details"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0119",
+        "T-0120"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0140",
+      "title": "feat(custom): the rules behind a custom week",
+      "why": "Custom lets people build their own week. This card is everything it needs to know, before any screen.",
+      "files": [
+        "src/lib/custom.ts",
+        "src/lib/custom.test.ts",
+        "src/lib/generator.ts",
+        "src/lib/schedule.ts"
+      ],
+      "criteria": [
+        {
+          "text": "A custom day becomes a workout with exactly its exercises, sets and reps in order, a suggested weight from the person's history with the reason, and rest times. It is marked `custom`.",
+          "check": "`npx vitest run src/lib/custom.test.ts` passes"
+        },
+        {
+          "text": "A week can start empty or from the week WorkStep would have given, and a day can be copied to other days.",
+          "check": "`npx vitest run src/lib/custom.test.ts` passes"
+        },
+        {
+          "text": "It works out the minutes and muscles of a day, the sets per muscle for the week, which big muscles get none, and which exercises need gear the person does not have today, each with a swap.",
+          "check": "`npx vitest run src/lib/custom.test.ts` passes"
+        },
+        {
+          "text": "Custom days belong to weekdays: today's day is the weekday's, a missed one is not pushed on, and any day can be started by hand.",
+          "check": "`npx vitest run src/lib/custom.test.ts` passes"
+        },
+        {
+          "text": "Custom workouts in the history never move or change the automatic plan, even with a day named \"Upper A\".",
+          "check": "`npx vitest run src/lib/custom.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The saved shape is in `src/types.ts` (`CustomWeek`, `Profile.custom`, `Profile.follow`) and stays as it is. Save through `actions.patchProfile`, with a new `editedAt` on every change.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each."
+      ],
+      "lines": 280,
+      "disciplines": [
+        "development"
+      ],
+      "skills": [
+        "`development/debugging-and-error-recovery`: find the cause, then fix it",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0125",
+        "T-0140"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0141",
+      "title": "feat(custom): choose Auto or Custom, and see your week",
+      "why": "Plan gets the choice between WorkStep deciding and you deciding.",
+      "files": [
+        "src/ui/Plan.tsx",
+        "src/ui/custom/CustomWeek.tsx",
+        "src/ui/custom/custom.css",
+        "e2e/areas/custom.mjs",
+        "e2e/screens/custom.mjs",
+        "e2e/areas/plan.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "Plan has a clear choice between Auto and Custom. Switching back and forth loses nothing on either side.",
+          "check": "`node e2e/check.mjs --only custom,plan` exits 0"
+        },
+        {
+          "text": "Custom shows Monday to Sunday, each Rest, Stretch or a named workout with its minutes and muscles. The first time, it offers to start from my Auto week or empty.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "The week shows sets per muscle, with a quiet note when a big muscle gets none. Notes never block anything.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "A day can be changed to Rest, Stretch or a workout, renamed, copied to other days and cleared, and clearing asks first. All of it is still there after a reload.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        }
+      ],
+      "ui": true,
+      "lines": 260,
+      "skills": [
+        "`ui/emil-design-eng`: details and motion that feel right",
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`ui/impeccable`: layout, type and craft"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The saved shape is in `src/types.ts` (`CustomWeek`, `Profile.custom`, `Profile.follow`) and stays as it is. Save through `actions.patchProfile`, with a new `editedAt` on every change.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each.",
+        "`DESIGN.md` and `design/look.html` show the Custom week in the design I picked. Use the shared parts.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0141"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0142",
+      "title": "feat(custom): build a day",
+      "why": "This is where someone puts their own workout together.",
+      "files": [
+        "src/ui/custom/CustomDay.tsx",
+        "src/ui/custom/CustomWeek.tsx",
+        "src/ui/custom/custom.css",
+        "src/ui/plan/Library.tsx",
+        "e2e/areas/custom.mjs",
+        "e2e/screens/custom.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "Exercises are added from the library with search and muscle filter, several in a row without closing it.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "Sets and reps are set for each exercise, in seconds for a timed hold. Exercises are moved up or down and removed, and a removal can be undone.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "The minutes and muscles of the day follow every change.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "An exercise that needs gear the person does not have is marked, with a swap offered. It can still be kept.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "At a limit the screen says so in words. Everything is saved as you go.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        }
+      ],
+      "ui": true,
+      "lines": 260,
+      "skills": [
+        "`ui/emil-design-eng`: details and motion that feel right",
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`ui/impeccable`: layout, type and craft"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The saved shape is in `src/types.ts` (`CustomWeek`, `Profile.custom`, `Profile.follow`) and stays as it is. Save through `actions.patchProfile`, with a new `editedAt` on every change.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each.",
+        "`DESIGN.md` and `design/look.html` show the Custom week in the design I picked. Use the shared parts.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0142",
+        "T-0124",
+        "T-0132"
+      ],
+      "assumptions": [
+        "The calendar file is made in `src/lib/ics.ts`. If the code is elsewhere, stop and ask."
+      ],
+      "outOfScope": [],
+      "id": "T-0143",
+      "title": "feat(custom): Today and reminders follow your week",
+      "why": "A week you built is only useful when Today has it ready to start.",
+      "files": [
+        "src/lib/today.ts",
+        "src/lib/today.test.ts",
+        "src/lib/ics.ts",
+        "src/lib/ics.test.ts",
+        "src/ui/Today.tsx",
+        "src/ui/today/TodayLift.tsx",
+        "e2e/areas/custom.mjs",
+        "e2e/areas/today.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "With Custom on, Today shows that weekday's workout, stretch or rest, ready to start. Another day can be picked by hand.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "From an empty week to a finished workout in History: the rest timer, swap, notes, records and the streak all work, and the automatic plan is where it was.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "Time and focus, which only make sense for Auto, are not offered on a custom day. Gear is.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "The calendar file has the custom days with their names.",
+          "check": "`npx vitest run src/lib/ics.test.ts` passes"
+        }
+      ],
+      "ui": true,
+      "lines": 260,
+      "skills": [
+        "`ui/emil-design-eng`: details and motion that feel right",
+        "`testing/test-driven-development`: a failing test first",
+        "`ui/impeccable`: layout, type and craft"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The saved shape is in `src/types.ts` (`CustomWeek`, `Profile.custom`, `Profile.follow`) and stays as it is. Save through `actions.patchProfile`, with a new `editedAt` on every change.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each.",
+        "`DESIGN.md` and `design/look.html` show the Custom week in the design I picked. Use the shared parts.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ]
+    },
+    {
+      "priority": "should",
+      "dependsOn": [
+        "T-0143"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0144",
+      "title": "feat(custom): drag to reorder",
+      "why": "Dragging is the quickest way to reorder; the buttons stay for anyone who can not drag.",
+      "files": [
+        "src/ui/custom/CustomDay.tsx",
+        "src/ui/custom/useDrag.ts",
+        "src/ui/custom/custom.css",
+        "e2e/areas/custom.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "An exercise is dragged by its handle with a finger, follows the finger, and the others make room. The new order is saved.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "The page still scrolls when the finger is not on a handle. Up and down buttons do the same as dragging, and a screen reader hears the new place.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        }
+      ],
+      "ui": true,
+      "lines": 160,
+      "skills": [
+        "`ui/emil-design-eng`: details and motion that feel right",
+        "`accessibility/accessibility-engineering`: keyboard, names, contrast, WCAG",
+        "`testing/playwright-cli`: browser tests with Playwright"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "The saved shape is in `src/types.ts` (`CustomWeek`, `Profile.custom`, `Profile.follow`) and stays as it is. Save through `actions.patchProfile`, with a new `editedAt` on every change.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each.",
+        "`DESIGN.md` and `design/look.html` show the Custom week in the design I picked. Use the shared parts.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ]
+    },
+    {
+      "priority": "could",
+      "dependsOn": [
+        "T-0144"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0145",
+      "title": "feat(custom): keep a day to use again",
+      "why": "A day that works is worth using in another week.",
+      "files": [
+        "src/types.ts",
+        "src/lib/saved.ts",
+        "src/lib/custom.ts",
+        "src/lib/custom.test.ts",
+        "src/ui/custom/CustomDay.tsx",
+        "src/ui/custom/CustomWeek.tsx",
+        "src/ui/custom/custom.css",
+        "e2e/areas/custom.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "A day can be saved under a name, put into any weekday of any week, renamed and deleted, and deleting asks first.",
+          "check": "`node e2e/check.mjs --only custom` exits 0"
+        },
+        {
+          "text": "Saved days are an optional new part of `CustomWeek`: data without them still opens, and an older app keeps them.",
+          "check": "`npx vitest run src/lib/custom.test.ts src/lib/saved.test.ts` passes"
+        }
+      ],
+      "ui": true,
+      "lines": 180,
+      "skills": [
+        "`ui/emil-design-eng`: details and motion that feel right",
+        "`testing/test-driven-development`: a failing test first",
+        "`ui/impeccable`: layout, type and craft"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "WorkStep never changes what the user chose: nothing is added, dropped or trimmed. It suggests only the weight.",
+        "Limits: 1 to 7 workout days, up to 15 exercises a day, 1 to 10 sets each.",
+        "`DESIGN.md` and `design/look.html` show the Custom week in the design I picked. Use the shared parts.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way.",
+        "The new optional field in `src/types.ts` is approved. Everything else about the saved shape stays."
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0129",
+        "T-0130"
+      ],
+      "assumptions": [
+        "It waits for T-0129 and T-0130 only because T-0152 and T-0153 are built on top of this branch and need both screens."
+      ],
+      "outOfScope": [],
+      "id": "T-0150",
+      "title": "refactor(api): one copy of the shared server helpers",
+      "why": "`api/state.ts` and `api/sync.ts` repeat the same body reading, origin check and validation, and `api/unlock.ts` repeats part of it.",
+      "files": [
+        "api/_http.ts",
+        "api/state.ts",
+        "api/sync.ts",
+        "api/unlock.ts",
+        "src/lib/http.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "Reading a body with its size limit, the origin check, JSON answers and the clock check live in `api/_http.ts` and nowhere else.",
+          "check": "read the diff"
+        },
+        {
+          "text": "The helpers have tests, and every existing server test passes unchanged.",
+          "check": "`npx vitest run src/lib/http.test.ts src/lib/api.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "This moves code; it does not change what the app does. Existing tests are not edited, except the path in an import.",
+        "Tests use a local `file:` database only, the way `src/lib/api.test.ts` does. Never read `.env.local`.",
+        "No table or column is dropped or renamed. A new one is a new file in `migrations/`; I run it on the live database myself, so say so in the pull request.",
+        "Errors never show the caller a query, a path or another person's data."
+      ],
+      "lines": 200,
+      "disciplines": [
+        "security"
+      ],
+      "skills": [
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`legal/privacy-in-code`: consent, deletion, export, opt-in",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0150"
+      ],
+      "assumptions": [
+        "The migration creates the table the installed Better Auth needs for `rateLimit.storage: \"database\"` and one for program codes."
+      ],
+      "outOfScope": [],
+      "id": "T-0151",
+      "title": "fix(security): limits on wrong passwords and codes that hold",
+      "why": "They are counted in the server's memory, so a restart or a second server forgets them.",
+      "files": [
+        "api/_auth.ts",
+        "api/_programs.ts",
+        "api/unlock.ts",
+        "migrations/0004_limits.sql",
+        "src/lib/limits.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "Wrong passwords and sign-ups are limited through the database, with the numbers used today.",
+          "check": "`npx vitest run src/lib/limits.test.ts` passes"
+        },
+        {
+          "text": "Wrong program codes are limited through the database, per account.",
+          "check": "`npx vitest run src/lib/limits.test.ts` passes"
+        },
+        {
+          "text": "Two servers on one database share the count, and it survives a restart.",
+          "check": "`npx vitest run src/lib/limits.test.ts` passes"
+        },
+        {
+          "text": "Until the migration has run, sign-in still works.",
+          "check": "`npx vitest run src/lib/limits.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Tests use a local `file:` database only, the way `src/lib/api.test.ts` does. Never read `.env.local`.",
+        "No table or column is dropped or renamed. A new one is a new file in `migrations/`; I run it on the live database myself, so say so in the pull request.",
+        "Errors never show the caller a query, a path or another person's data."
+      ],
+      "lines": 220,
+      "disciplines": [
+        "security",
+        "data"
+      ],
+      "skills": [
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`data/safe-migrations`: schema changes that lose nothing",
+        "`legal/privacy-in-code`: consent, deletion, export, opt-in"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0151",
+        "T-0129",
+        "T-0130"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0152",
+      "title": "feat(account): delete my account",
+      "why": "There is no way to delete an account today.",
+      "files": [
+        "api/_auth.ts",
+        "src/ui/Account.tsx",
+        "src/lib/auth.ts",
+        "src/lib/delete-account.test.ts",
+        "e2e/areas/welcome.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "Settings, Account has \"Delete my account\". It asks for the password, says what will be lost and offers a backup first.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        },
+        {
+          "text": "Deleting removes the account, its sessions, its saved data, its unlocked programs and its limits, and nothing of anyone else's.",
+          "check": "`npx vitest run src/lib/delete-account.test.ts` passes"
+        },
+        {
+          "text": "Afterwards the phone is back at the first screen with nothing left on it, and the same email can sign up again.",
+          "check": "`node e2e/check.mjs --only welcome` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Tests use a local `file:` database only, the way `src/lib/api.test.ts` does. Never read `.env.local`.",
+        "No table or column is dropped or renamed. A new one is a new file in `migrations/`; I run it on the live database myself, so say so in the pull request.",
+        "Errors never show the caller a query, a path or another person's data.",
+        "Rows are deleted only for the signed-in account."
+      ],
+      "ui": true,
+      "lines": 220,
+      "disciplines": [
+        "security",
+        "legal"
+      ],
+      "skills": [
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`legal/privacy-in-code`: consent, deletion, export, opt-in",
+        "`ui/impeccable`: layout, type and craft"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0152"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0153",
+      "title": "feat(sync): one way to sync, the account",
+      "why": "Two ways to sync confuse people, and the older sync key is a single secret for everything.",
+      "files": [
+        "api/sync.ts",
+        "src/lib/sync.ts",
+        "src/ui/settings/Data.tsx",
+        "src/ui/Settings.tsx",
+        "src/lib/retire-key.test.ts",
+        "e2e/areas/settings.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "A new sync key can not be connected any more, on the phone or on the server. A key already in use keeps syncing.",
+          "check": "`npx vitest run src/lib/retire-key.test.ts` passes"
+        },
+        {
+          "text": "Someone who still uses a key is offered one tap to move into their account. Everything from both sides is in the account afterwards.",
+          "check": "`npx vitest run src/lib/retire-key.test.ts` passes"
+        },
+        {
+          "text": "If the move fails half way, the key still works and nothing is lost.",
+          "check": "`npx vitest run src/lib/retire-key.test.ts` passes"
+        },
+        {
+          "text": "Settings shows one sync, with its state in plain words.",
+          "check": "`node e2e/check.mjs --only settings` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Tests use a local `file:` database only, the way `src/lib/api.test.ts` does. Never read `.env.local`.",
+        "No table or column is dropped or renamed. A new one is a new file in `migrations/`; I run it on the live database myself, so say so in the pull request.",
+        "Errors never show the caller a query, a path or another person's data.",
+        "Keep the table and its rows."
+      ],
+      "ui": true,
+      "lines": 240,
+      "disciplines": [
+        "security",
+        "data"
+      ],
+      "skills": [
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`data/safe-migrations`: schema changes that lose nothing",
+        "`legal/privacy-in-code`: consent, deletion, export, opt-in"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0154",
+      "title": "fix(sync): two phones end up the same",
+      "why": "Two phones used at once, or one offline for a week, must end up the same with nothing lost.",
+      "files": [
+        "src/lib/merge.ts",
+        "src/lib/two-phones.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "For hundreds of made-up mixes of edits on two phones, syncing in either order gives the same result, and every workout, weigh-in and movement entry is in it.",
+          "check": "`npx vitest run src/lib/two-phones.test.ts` passes"
+        },
+        {
+          "text": "A week offline, a wrong clock, a workout open on one phone, a deleted weigh-in and a custom week on one phone each have a test that names what should happen.",
+          "check": "`npx vitest run src/lib/two-phones.test.ts` passes"
+        },
+        {
+          "text": "A weigh-in or movement entry deleted on one phone may come back from the other today. If that needs a new saved field, stop and ask.",
+          "check": "`npx vitest run src/lib/two-phones.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Tests use a local `file:` database only, the way `src/lib/api.test.ts` does. Never read `.env.local`.",
+        "No table or column is dropped or renamed. A new one is a new file in `migrations/`; I run it on the live database myself, so say so in the pull request.",
+        "Errors never show the caller a query, a path or another person's data."
+      ],
+      "lines": 200,
+      "disciplines": [
+        "testing",
+        "data"
+      ],
+      "skills": [
+        "`testing/test-driven-development`: a failing test first",
+        "`data/safe-migrations`: schema changes that lose nothing",
+        "`legal/privacy-in-code`: consent, deletion, export, opt-in"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [],
+      "assumptions": [],
+      "outOfScope": [
+        "Any change under `api/`"
+      ],
+      "id": "T-0155",
+      "title": "test(security): nobody can reach someone else's data",
+      "why": "One person must never read or change another's data, on any address the server has.",
+      "files": [
+        "src/lib/isolation.test.ts"
+      ],
+      "criteria": [
+        {
+          "text": "Every file in `api/` that answers requests is tried signed out, as another account, with someone else's id in the body and in the address, and from another website.",
+          "check": "`npx vitest run src/lib/isolation.test.ts` passes"
+        },
+        {
+          "text": "The test reads the list of files from `api/`, so a new address without a test fails.",
+          "check": "`npx vitest run src/lib/isolation.test.ts` passes"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Tests use a local `file:` database only. If something can be reached, do not fix it here: write a question and stop."
+      ],
+      "lines": 200,
+      "disciplines": [
+        "security"
+      ],
+      "skills": [
+        "`security/security-and-hardening`: input, sign-in, secrets, limits",
+        "`testing/test-driven-development`: a failing test first"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0123",
+        "T-0124",
+        "T-0126",
+        "T-0129",
+        "T-0130",
+        "T-0131",
+        "T-0143"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0160",
+      "title": "perf(app): a first download under 400 kB",
+      "why": "Every screen loads at once: 539 kB of script before anything shows.",
+      "files": [
+        "src/App.tsx",
+        "vite.config.ts",
+        "public/sw.js",
+        "e2e/areas/size.mjs",
+        "e2e/areas/shell.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "The script loaded before the first screen shows is under 400 kB, measured on a real build by the check.",
+          "check": "`node e2e/check.mjs --only size` exits 0"
+        },
+        {
+          "text": "Screens that load later show no blank flash, and once the app has been opened they all work offline.",
+          "check": "`node e2e/check.mjs --only shell` exits 0"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Nothing is removed from the app to get there.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "lines": 160,
+      "disciplines": [
+        "performance"
+      ],
+      "skills": [
+        "`performance/performance-optimization`: measure, then make it faster",
+        "`ui/impeccable`: layout, type and craft",
+        "`testing/playwright-cli`: browser tests with Playwright"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0160"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0161",
+      "title": "docs: say what is true, and drop what is not used",
+      "why": "After this much change the old briefs mislead whoever reads them next.",
+      "files": [
+        "README.md",
+        "PRODUCT.md",
+        "DESIGN.md",
+        "CONSTRAINTS.md",
+        "docs/HANDOFF.md",
+        "docs/handoff/",
+        "docs/mobile-brief.md",
+        "docs/ui-overhaul-brief.md",
+        "docs/design-impeccable.md",
+        "src/ui/styles.css"
+      ],
+      "criteria": [
+        {
+          "text": "`README.md`, `PRODUCT.md`, `DESIGN.md` and `CONSTRAINTS.md` describe the app, its parts and its commands as they are now. Every path and command they name exists.",
+          "check": "each path named is found by `node -e` with `fs.existsSync`"
+        },
+        {
+          "text": "`docs/HANDOFF.md`, `docs/handoff/` and the three old design briefs are gone, and nothing links to them.",
+          "check": "`rg -n \"HANDOFF|docs/handoff|mobile-brief|ui-overhaul-brief|design-impeccable\" README.md PRODUCT.md DESIGN.md CONSTRAINTS.md src e2e` prints nothing"
+        },
+        {
+          "text": "Styles no screen uses are gone, and every screen looks the same as before.",
+          "check": "`node e2e/check.mjs` exits 0"
+        }
+      ],
+      "lines": 260,
+      "disciplines": [
+        "documentation"
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only."
+      ],
+      "skills": [
+        "`docs/documentation-and-adrs`: docs and decisions that stay true",
+        "`ui/impeccable`: layout, type and craft"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0161"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0162",
+      "title": "docs: run the checklist again",
+      "why": "The checklist was last run before all of this.",
+      "files": [
+        "CHECKLIST.md"
+      ],
+      "criteria": [
+        {
+          "text": "Every line is checked again against the code as it is now, with the command or the file that shows it. No line is ticked without one.",
+          "check": "read the diff"
+        },
+        {
+          "text": "Each line that fails says why not, in a few words, or names the open pull request that fixes it.",
+          "check": "read the diff"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "Only this file. A real problem gets a line under \"Parked\" in this card."
+      ],
+      "lines": 160,
+      "disciplines": [
+        "documentation"
+      ],
+      "skills": [
+        "`docs/native-writing`: words people will read"
+      ]
+    },
+    {
+      "priority": "must",
+      "dependsOn": [
+        "T-0161",
+        "T-0125",
+        "T-0127",
+        "T-0128",
+        "T-0132",
+        "T-0119",
+        "T-0155"
+      ],
+      "assumptions": [],
+      "outOfScope": [],
+      "id": "T-0163",
+      "title": "test(check): nothing left on the known list",
+      "why": "This work is done when the full check passes with no exceptions.",
+      "files": [
+        "e2e/known/",
+        "docs/system-check.md",
+        "e2e/areas/custom.mjs",
+        "e2e/areas/journey.mjs"
+      ],
+      "criteria": [
+        {
+          "text": "Every file in `e2e/known/` is an empty list.",
+          "check": "`node e2e/check.mjs` ends with `0 failed, 0 known`"
+        },
+        {
+          "text": "The journey also builds a custom week, does a workout from it and finds it on a second phone.",
+          "check": "`node e2e/check.mjs --only journey` exits 0"
+        },
+        {
+          "text": "`docs/system-check.md` covers Custom and everything else added since, and names what can only be tried on a real phone.",
+          "check": "every area it names is printed by `node e2e/check.mjs --list`"
+        }
+      ],
+      "constraints": [
+        "No new packages, fonts or outside services. Dark only. Phones only.",
+        "A known failure is fixed by the card it names. If one is left, stop and say which; never drop the check.",
+        "The check starts the app itself on a throwaway database. Never read `.env.local` and never start the app another way."
+      ],
+      "lines": 120,
+      "disciplines": [
+        "testing"
+      ],
+      "skills": [
+        "`testing/playwright-cli`: browser tests with Playwright",
+        "`docs/documentation-and-adrs`: docs and decisions that stay true"
+      ]
+    }
+  ],
+  "questions": []
+}

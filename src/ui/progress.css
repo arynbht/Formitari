@@ -1,30 +1,78 @@
-/* Progress screen. Classes are prog- namespaced; styles.css loads after this file. */
-.prog-cols { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* Progress: three words for a title, then one thing per view, on the bare room. Classes are prog- namespaced; styles.css loads after this file. */
+.prog, .prog-view, .prog-review, .prog-volume, .prog-strength, .prog-levels, .prog-beyond { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+/* The words sit level with the gear, as Plan's do, and the gear sits where Today's does */
+.prog { gap: var(--s3); margin-top: calc(-1 * var(--s4)); }
+.shell .main-page:has(> .prog) > .gear { top: calc(env(safe-area-inset-top) + 10px + var(--badge)); right: 10px; }
+.prog-view { gap: var(--s6); }
+.prog-week { gap: var(--s4); }
+.prog-review, .prog-volume, .prog-levels, .prog-beyond { gap: var(--s2); }
+.prog-gone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.prog-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: var(--s3); }
-.prog-nums > div { display: grid; gap: 2px; }
-.prog-num { font-size: var(--t-3xl); line-height: 1.1; font-weight: 680; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.prog-label { color: var(--muted); font-size: var(--t-sm); }
-.prog-streak { margin: 0; }
+/* Week | Strength | History: large words, the picked one underlined */
+.prog .k-header { min-height: 48px; margin: 0; }
+.prog:not(.prog-first) .k-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.prog-words .seg { column-gap: var(--s4); row-gap: 0; }
+.prog-words .seg button, .prog-words .seg button[aria-pressed='true'] { min-width: 44px; padding: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.03em; }
+.prog-words .seg button[aria-pressed='true'] { color: var(--text); font-weight: var(--w-strong); text-decoration: underline 3px var(--worked); text-underline-offset: 8px; }
 
-.vol.prog-vol { grid-template-columns: min(6.5rem, 34%) minmax(2rem, 1fr) min(4.5rem, 34%); }
-.prog-muscle { overflow-wrap: anywhere; }
-.prog-vol .bar { background: var(--sunk); }
-.vol.prog-vol .bar > i { background: color-mix(in oklch, var(--muted) 78%, var(--sunk)); }
-.vol.prog-vol.met .bar > i { background: var(--accent); }
-.vol.prog-vol .mark { width: 2px; opacity: 1; background: var(--ink); }
-.prog-val { text-align: right; color: var(--muted); }
-.prog-vol.met .prog-val { color: var(--ink); font-weight: 600; }
+.prog-note, .prog-label { color: var(--text-2); font-size: var(--t-sm); }
+.prog-note b { color: var(--text); font-weight: var(--w-strong); }
 
-.prog-select { width: 100%; min-height: 48px; font-size: var(--t-md); }
-.prog-chart .area { fill: var(--accent-soft); stroke: none; opacity: 0.8; }
-.prog-chart .line { stroke-width: 2.5; }
-.prog-chart text.last { fill: var(--ink); font-size: 13px; font-weight: 650; }
-.prog-best b { font-weight: 650; }
+/* Week: the large body with each muscle's sets beside it, then three light numbers in a row. The rest starts under the tabs. */
+.prog-review { gap: var(--s1); }
+.prog-nums { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--s5); margin-bottom: max(var(--s5), calc(100dvh - 32rem)); }
+.prog-nums > div { display: flex; align-items: baseline; gap: 6px; }
+.prog-num { font-size: 2.5rem; line-height: 1.1; font-weight: var(--w-light); letter-spacing: -0.05em; }
+.prog-volume { container-type: inline-size; }
+.prog-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(10rem, 100cqw - 11.5rem)) minmax(0, 1fr); grid-template-areas: 'front body back'; gap: var(--s2); margin-top: var(--s4); }
+.prog-body { grid-area: body; }
+.prog-body .mm { max-width: none; }
+.prog-front { grid-area: front; }
+.prog-back { grid-area: back; text-align: right; }
+.prog-side { list-style: none; margin: 0; display: grid; align-content: space-between; gap: var(--s1); min-width: 0; padding: var(--s5) 0; }
+.prog-vol { display: grid; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.prog-count { display: flex; align-items: center; gap: 3px; }
+.prog-back .prog-count, .prog-back .prog-name { justify-content: flex-end; }
+.prog-val { white-space: nowrap; font-size: 1.0625rem; font-weight: var(--w-name); letter-spacing: -0.02em; }
+.prog-name { display: flex; flex-wrap: wrap; column-gap: 4px; color: var(--text-2); font-size: var(--t-xs); }
+.prog-extra { color: var(--text-2); font-style: italic; }
+.prog-vol.met .prog-count { color: var(--ok); }
+@container (max-width: 18rem) {
+  .prog-map { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'body body' 'front back'; }
+  .prog-body { width: min(100%, 10rem); justify-self: center; }
+  .prog-side { align-content: start; padding: 0; }
+}
 
-.prog-cols .prog-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; align-items: center; }
+/* Strength: the latest number huge and light, one line under it */
+.prog-strength { gap: var(--s3); }
+/* The first view is the lift, its number and its line; the rest starts under the tabs. */
+.prog-lead { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s3); min-height: calc(100dvh - 5rem); }
+.prog-select { width: 100%; min-height: 48px; }
+.prog-latest { display: grid; }
+.prog-huge { font-size: var(--t-huge); line-height: 1; font-weight: var(--w-light); letter-spacing: -0.06em; overflow-wrap: anywhere; }
+.prog-figure { display: grid; gap: var(--s2); margin: 0; }
+.prog-figure figcaption { color: var(--text-2); font-size: var(--t-xs); }
+.chart.prog-chart .line { stroke: var(--text); stroke-width: 2.5; }
+.chart.prog-chart .dot { fill: var(--text); stroke: none; }
 
-.prog-row-text { min-width: 0; }
-.prog-tags { display: inline-flex; flex-wrap: wrap; gap: var(--s1); justify-content: flex-end; }
-.prog-map { padding: var(--s2) var(--s6); }
-.prog-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent-text); font-size: var(--t-sm); font-weight: 620; cursor: pointer; } .prog-more svg { transition: transform var(--dur-ui) var(--ease-out); } .prog-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* Plain rows: nothing around them */
+.prog-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.prog-level { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s3); min-height: 52px; padding: var(--s1) 0; }
+.prog-figure-num { font-size: 1.75rem; font-weight: var(--w-light); letter-spacing: -0.04em; }
+.prog-text { display: grid; flex: 1; min-width: 0; overflow-wrap: break-word; }
+
+/* History: a small body on each row */
+.prog-history { gap: var(--s2); }
+.prog-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 80px; padding: var(--s1) 0; border: 0; border-radius: 16px; background: none; color: var(--text); font: inherit; line-height: 1.3; text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) ease; }
+.prog-row:active { transform: scale(var(--press)); background: var(--float); }
+.prog-thumb { flex: none; width: 30px; }
+.prog-thumb[data-outline] .bf-skin { fill: none; stroke: var(--line); stroke-width: 3; }
+.prog-thumb[data-outline] .bf-m { fill: none; }
+.prog-tags { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
+.prog-detail { padding: 0 0 var(--s3) calc(30px + var(--s3)); }
+
+.prog-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; font-size: var(--t-sm); font-weight: var(--w-strong); cursor: pointer; }
+.prog-more svg { transition: transform var(--dur-ui) var(--ease-out); }
+.prog-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) { .prog-row, .prog-more svg { transition: none; } .prog-row:active { transform: none; } }
